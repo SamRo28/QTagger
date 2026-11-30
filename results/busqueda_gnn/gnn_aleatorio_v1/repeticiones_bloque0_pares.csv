@@ -1,0 +1,7 @@
+a,b,n_algoritmo,distintas_algoritmo,porcentaje_distintas_algoritmo,n_familia,distintas_familia,porcentaje_distintas_familia
+búsqueda (gnn_aleatorio_v1.intento19),repetición 1,1613,7,0.0043397396156230625,1737,9,0.0051813471502590676
+búsqueda (gnn_aleatorio_v1.intento19),repetición 2,1613,13,0.008059516429014259,1737,10,0.0057570523891767415
+búsqueda (gnn_aleatorio_v1.intento19),repetición 3,1613,9,0.005579665220086794,1737,11,0.0063327576280944155
+repetición 1,repetición 2,1613,10,0.006199628022318661,1737,9,0.0051813471502590676
+repetición 1,repetición 3,1613,6,0.0037197768133911966,1737,8,0.004605641911341394
+repetición 2,repetición 3,1613,10,0.006199628022318661,1737,7,0.004029936672423719

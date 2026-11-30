@@ -1,6 +1,7 @@
 """Report of the GNN search (phase 12): history, plateau, importances, baseline comparison."""
 
 import datetime as dt
+from types import SimpleNamespace
 
 import numpy as np
 import optuna
@@ -16,6 +17,8 @@ from qcclass.entrenamiento.informe_busqueda import (
     machine_table,
     parallel_table,
     plateau,
+    repeat_runs,
+    repeat_tables,
     search_time_estimates,
     trial_history,
     unique_complete,
@@ -177,3 +180,67 @@ def test_comparison_with_the_baseline_is_paired_and_exploratory() -> None:
     assert check["activar_contingencia"] and check["clases_bajo_umbral"][0]["clase"] == "a"
     with pytest.raises(ValueError, match="same circuits"):
         compare_with_baseline(gnn, {"otro": weak.iloc[1:]}, metadata, names, FAST, "s")
+
+
+class _FakeClient:
+    """The few MLflow client calls of :func:`repeat_runs`."""
+
+    def __init__(self, runs, tables, losses):
+        self.runs, self.tables, self.losses = runs, tables, losses
+
+    def get_experiment_by_name(self, name):
+        return SimpleNamespace(experiment_id="1") if name == "repes" else None
+
+    def search_runs(self, ids, order_by, max_results):
+        return self.runs
+
+    def get_metric_history(self, run_id, metric):
+        return [SimpleNamespace(step=k, value=v) for k, v in self.losses[run_id].items()]
+
+    def download_artifacts(self, run_id, path, directory):
+        self.tables[run_id].to_parquet(f"{directory}/{path}")
+
+
+def _run(run_id, params, start, status="FINISHED"):
+    return SimpleNamespace(
+        info=SimpleNamespace(run_id=run_id, run_name=run_id, start_time=start, status=status),
+        data=SimpleNamespace(params=params),
+    )
+
+
+def test_identical_runs_of_a_block_are_compared(tmp_path) -> None:
+    def table(accuracy, seed, block):
+        t = _predictions(accuracy, seed)
+        t["y_familia"], t["pred_familia"] = t["y_algoritmo"].clip(lower=0) % 2, 0
+        t["bloque"] = block
+        return t
+
+    oof = pd.concat([table(0.95, 1, 0), table(0.95, 9, 1).assign(id=lambda f: f["id"] + "x")])
+    params = {"modelo.dim": "128", "semilla": "42", "bloque": "0"}
+    search = _run("busq", {**params, "codigo": "viejo"}, 0)
+    runs = [
+        _run("r1", {**params, "codigo": "nuevo"}, 10),
+        _run("r2", {**params, "codigo": "nuevo"}, 20),
+        _run("r3", {**params, "codigo": "nuevo"}, 30, status="RUNNING"),  # left out
+    ]
+    tables = {"r1": table(0.95, 1, 0), "r2": table(0.9, 2, 0)}
+    losses = {
+        "busq": {1: 3.3, 10: 0.1, 30: 0.02, 100: 0.005},
+        "r1": {1: 3.3, 10: 0.11, 30: 0.03, 100: 0.006},
+        "r2": {1: 3.3, 10: 0.12},
+    }
+    client = _FakeClient(runs, tables, losses)
+    entries = repeat_runs(client, search, oof, "repes", 0, tmp_path)
+    assert [e["nombre"] for e in entries][1:] == ["repetición 1", "repetición 2"]
+    executions, pairs = repeat_tables(entries, {"algoritmo": 3, "familia": 2})
+    assert len(executions) == 3 and len(pairs) == 3
+    assert executions.loc[0, "perdida_epoca10"] == 0.1 and np.isnan(
+        executions.loc[2, "perdida_epoca100"]
+    )
+    same = pairs[(pairs["a"].str.startswith("búsqueda")) & (pairs["b"] == "repetición 1")]
+    assert same["distintas_algoritmo"].item() == 0  # the same predictions
+    assert pairs["porcentaje_distintas_algoritmo"].max() > 0
+    assert executions.loc[0, "f1_algoritmo"] == executions.loc[1, "f1_algoritmo"]
+    with pytest.raises(ValueError, match="does not repeat"):
+        client.runs = [_run("r4", {**params, "semilla": "7"}, 40)]
+        repeat_runs(client, search, oof, "repes", 0, tmp_path)

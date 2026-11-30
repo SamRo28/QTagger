@@ -79,6 +79,28 @@ F1 macro de algoritmo 97.90 % [97.26, 98.44] (bootstrap de grupos), n = 8071, 17
 
 **Punto de control (contingencia).** ninguna clase por debajo de F1 0,5; diferencia con la mejor línea base (wl (hist_gradient_boosting)): +0.15 puntos (umbral −2). No se activa.
 
+## Ejecuciones idénticas del bloque 0 del intento 19 (ruido de la GPU)
+
+Mismos hiperparámetros, semilla, datos y ajustes; cambia la versión del código (solo la escritura de los puntos de guardado). F1 calculado sobre las predicciones del bloque 0; pérdida de entrenamiento al final de cada época.
+
+| Ejecución | Código | Inicio | F1 alg. (%) | F1 fam. (%) | Pérdida ép. 1 | Pérdida ép. 10 | Pérdida ép. 30 | Pérdida ép. 100 |
+|---|---|---|---|---|---|---|---|---|
+| búsqueda (gnn_aleatorio_v1.intento19) | `f3a3e2982ce1` | 2026-11-27T14:20:53 | 97.52 | 98.52 | 3.32724 | 0.12000 | 0.02171 | 0.00431 |
+| repetición 1 | `704daf7d278f` | 2026-11-30T12:49:37 | 97.13 | 97.61 | 3.32728 | 0.10741 | 0.02367 | 0.00550 |
+| repetición 2 | `704daf7d278f` | 2026-11-30T14:37:19 | 97.52 | 98.29 | 3.32731 | 0.08707 | 0.05502 | 0.00506 |
+| repetición 3 | `704daf7d278f` | 2026-11-30T14:59:49 | 96.97 | 97.70 | 3.32741 | 0.13529 | 0.03460 | 0.00340 |
+
+| Ejecuciones | Distintas alg. (%) | Distintas fam. (%) |
+|---|---|---|
+| búsqueda (gnn_aleatorio_v1.intento19) – repetición 1 | 0.43 (7 de 1613) | 0.52 (9 de 1737) |
+| búsqueda (gnn_aleatorio_v1.intento19) – repetición 2 | 0.81 (13 de 1613) | 0.58 (10 de 1737) |
+| búsqueda (gnn_aleatorio_v1.intento19) – repetición 3 | 0.56 (9 de 1613) | 0.63 (11 de 1737) |
+| repetición 1 – repetición 2 | 0.62 (10 de 1613) | 0.52 (9 de 1737) |
+| repetición 1 – repetición 3 | 0.37 (6 de 1613) | 0.46 (8 de 1737) |
+| repetición 2 – repetición 3 | 0.62 (10 de 1613) | 0.40 (7 de 1737) |
+
+F1 macro de algoritmo: rango 0.56 puntos, desviación típica 0.28 entre las 4 ejecuciones (desviación entre bloques del intento 19: 0.61). Predicciones distintas entre dos ejecuciones: 0.37–0.81 % de los circuitos.
+
 ## Comparación con los finalistas de la línea base (EXPLORATORIA)
 
 Mismas predicciones fuera de bloque (n = 8071 circuitos con clase de algoritmo). Diferencia = GNN − finalista, en puntos de F1 macro, con bootstrap pareado por grupos (10000 remuestreos, IC 95 %). Sin corrección por comparaciones múltiples: es exploratoria; las comparaciones confirmatorias son las del pre-registro (fase 14), en test.
@@ -121,4 +143,4 @@ F1 por clase, GNN − finalista (puntos): las tres menores qpeinexact -2.8, qaoa
 
 ## Archivos
 
-`historial.csv`, `importancia.csv`, `coordenadas_paralelas.csv`, `tiempos.csv`, `modelo_tiempo.csv`, `mejor_intento.{json,md}`, `comparacion_linea_base.{json,csv}`, `figuras/*.png`.
+`historial.csv`, `importancia.csv`, `coordenadas_paralelas.csv`, `tiempos.csv`, `modelo_tiempo.csv`, `mejor_intento.{json,md}`, `comparacion_linea_base.{json,csv}`, `repeticiones_bloque0{,_pares}.csv`, `figuras/*.png`.

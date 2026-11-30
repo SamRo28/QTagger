@@ -795,6 +795,14 @@ def informe_busqueda_gnn(
     evaluacion: Annotated[Path, typer.Option(help="Evaluation configuration.")] = (
         DEFAULT_EVALUATION_CONFIG
     ),
+    repeticiones: Annotated[
+        str | None,
+        typer.Option(
+            help="MLflow experiment with identical runs of one block of the best trial "
+            "(e.g. gnn_mejor): adds the GPU noise table."
+        ),
+    ] = None,
+    bloque_repeticiones: Annotated[int, typer.Option(help="Block of those runs.")] = 0,
 ) -> None:
     """Phase 12: report of the GNN search (history, importances, parallel coordinates, times,
     held-out predictions of the best trial, exploratory comparison with the baseline
@@ -826,6 +834,8 @@ def informe_busqueda_gnn(
             evaluation,
             blocks=len(search.blocks) if search.blocks else split_config.bloques_cv,
             evaluate_every=int(search.fixed_training.get("evaluar_cada", 1)),
+            repeats=repeticiones,
+            repeat_block=bloque_repeticiones,
         )
     except (ConfigError, ServerConnectionError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)

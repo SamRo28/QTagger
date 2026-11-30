@@ -218,7 +218,11 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
   `results/medicion/tiempos_busqueda_gnn_<equipo>.json`. Comprobación del `fsync` en el
   `rtx3050`: `qcclass entrenar-gnn --experimento configs/experimentos/gnn_mejor.yaml
   --bloque 0` (el bloque 0 del intento 19 con el código nuevo, ~23 min; experimento de
-  MLflow `gnn_mejor`).
+  MLflow `gnn_mejor`). Medida del ruido de la GPU: el mismo comando tres veces, renombrando
+  antes la carpeta anterior (`results/gnn/gnn_mejor/fe8bf6a513f51b4b/bloque_0_rep1`,
+  `bloque_0_rep2` y `bloque_0` = repeticiones 1, 2 y 3, con sus predicciones); la tabla la
+  añade `qcclass informe-busqueda-gnn --repeticiones gnn_mejor --bloque-repeticiones 0`
+  (descarga las predicciones de MLflow).
 - **Fase 11b (exportación provisional para QTaggerDemo, `m3pro`, en paralelo a la fase 12).**
   Sin `git pull` en el `rtx3050` ni en el `m1pro` mientras dure la búsqueda. Pasos:
   `qcclass entrenar-gnn --experimento configs/experimentos/demo_referencia.yaml --dispositivo

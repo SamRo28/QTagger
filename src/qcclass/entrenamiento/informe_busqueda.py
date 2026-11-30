@@ -16,6 +16,12 @@ Read-only on the Optuna study and the MLflow runs. Writes ``<resultados>/busqued
 * ``comparacion_linea_base.{json,csv}``: exploratory comparison with the baseline finalists
   on the same held-out predictions: macro F1 overall, per class and per level, with a paired
   group bootstrap (GNN minus finalist); no multiple-comparison correction;
+* ``repeticiones_bloque<b>.csv`` and ``repeticiones_bloque<b>_pares.csv`` (only with
+  ``repeats``): block ``b`` of the best trial as the search trained it and every identical
+  retraining of it in another MLflow experiment (same hyperparameters, seed and settings;
+  ``configs/experimentos/gnn_mejor.yaml``): macro F1 of both heads from the predictions,
+  training loss at ``LOSS_EPOCHS`` and, for every pair of runs, the percentage of held-out
+  circuits with a different prediction. It measures the nondeterminism of the GPU;
 * ``figuras/``: history, importances and parallel coordinates (PNG);
 * ``RESUMEN.md``.
 
@@ -54,6 +60,15 @@ F1_FLOOR = 0.5  # plan, phase 12, task 7: a class below it stops the plan
 BASELINE_MARGIN = 0.02  # plan, phase 12, task 7: GNN more than 2 points below the best baseline
 MODEL_KEYS = ("tipo_capa", "dim", "capas", "nodo_virtual", "agregacion")
 LEVEL_COLUMN = "nivel"
+LOSS_EPOCHS = (1, 10, 30, 100)
+LOSS_METRIC = "perdida"
+REPEATS_FILE = "repeticiones_bloque{block}.csv"
+PAIRS_FILE = "repeticiones_bloque{block}_pares.csv"
+RUN_PREDICTIONS = "predicciones.parquet"
+# Settings that must match for a run to repeat the search trial (the code version, the
+# machine and the CPU threads may differ).
+IDENTITY_PREFIXES = ("modelo.", "entrenamiento.")
+IDENTITY_KEYS = ("semilla", "microlote_inicial", "precision_mixta_efectiva", "dispositivo")
 
 
 # --------------------------------------------------------------------------------------------
@@ -136,12 +151,13 @@ def importances(trials: list[optuna.trial.FrozenTrial], seed: int) -> pd.DataFra
 
 
 def parallel_table(trials: list[optuna.trial.FrozenTrial]) -> pd.DataFrame:
-    """Hyperparameters and values of the complete trials (parallel coordinates)."""
+    """Hyperparameters (alphabetical, so the columns do not depend on the sampling order) and
+    values of the complete trials (parallel coordinates)."""
     return pd.DataFrame(
         [
             {
                 "intento": t.number,
-                **t.params,
+                **dict(sorted(t.params.items())),
                 "f1_algoritmo": t.value,
                 "f1_familia": t.user_attrs.get("f1_familia_media"),
             }
@@ -443,6 +459,125 @@ def contingency(report: dict[str, Any], comparison: dict[str, Any]) -> dict[str,
 # --------------------------------------------------------------------------------------------
 
 
+def _identity(params: dict[str, str]) -> dict[str, str]:
+    return {
+        k: v for k, v in params.items() if k.startswith(IDENTITY_PREFIXES) or k in IDENTITY_KEYS
+    }
+
+
+def _loss_at(client: Any, run_id: str, metric: str) -> dict[int, float]:
+    history = {m.step: m.value for m in client.get_metric_history(run_id, metric)}
+    return {epoch: history.get(epoch, float("nan")) for epoch in LOSS_EPOCHS}
+
+
+def repeat_runs(
+    client: Any,
+    search_run: Any,
+    oof: pd.DataFrame,
+    experiment: str,
+    block: int,
+    cache: Path,
+) -> list[dict[str, Any]]:
+    """Block ``block`` of the best trial (from the search run and its held-out predictions)
+    and every finished run of ``experiment`` on that block, oldest first; each one
+    ``{nombre, run_id, codigo, inicio, perdidas, predicciones}``. Raises ``ValueError`` if a
+    run does not repeat the trial (different hyperparameters, seed or settings)."""
+    found = client.get_experiment_by_name(experiment)
+    if found is None:
+        raise ValueError(f"no MLflow experiment '{experiment}'")
+    reference = _identity(search_run.data.params)
+    runs = [
+        r
+        for r in client.search_runs(
+            [found.experiment_id], order_by=["attributes.start_time ASC"], max_results=1000
+        )
+        if r.info.status == "FINISHED" and r.data.params.get("bloque") == str(block)
+    ]
+    if not runs:
+        raise ValueError(f"no finished run of block {block} in '{experiment}'")
+    entries = [
+        {
+            "nombre": f"búsqueda ({search_run.info.run_name})",
+            "run_id": search_run.info.run_id,
+            "codigo": search_run.data.params.get("codigo"),
+            "inicio": pd.Timestamp(search_run.info.start_time, unit="ms"),
+            "perdidas": _loss_at(client, search_run.info.run_id, f"bloque{block}.{LOSS_METRIC}"),
+            "predicciones": oof[oof["bloque"] == block].reset_index(drop=True),
+        }
+    ]
+    for number, run in enumerate(runs, start=1):
+        identity = _identity(run.data.params)
+        if identity != reference:
+            different = sorted(
+                k for k in reference.keys() | identity.keys() if reference.get(k) != identity.get(k)
+            )
+            raise ValueError(
+                f"run {run.info.run_id} does not repeat the trial: {', '.join(different)}"
+            )
+        path = cache / run.info.run_id / RUN_PREDICTIONS
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            client.download_artifacts(run.info.run_id, RUN_PREDICTIONS, str(path.parent))
+        entries.append(
+            {
+                "nombre": f"repetición {number}",
+                "run_id": run.info.run_id,
+                "codigo": run.data.params.get("codigo"),
+                "inicio": pd.Timestamp(run.info.start_time, unit="ms"),
+                "perdidas": _loss_at(client, run.info.run_id, LOSS_METRIC),
+                "predicciones": pd.read_parquet(path),
+            }
+        )
+    return entries
+
+
+def _head_f1(table: pd.DataFrame, head: str, n_classes: int) -> float:
+    rows = head_rows(table, head)
+    matrix = confusion(rows[f"y_{head}"], rows[f"pred_{head}"], n_classes)
+    return float(scores_from_confusion(matrix)["f1_macro"])
+
+
+def repeat_tables(
+    entries: list[dict[str, Any]], n_classes: dict[str, int]
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(one row per run: macro F1 of every head and loss at ``LOSS_EPOCHS``; one row per pair
+    of runs: circuits compared and percentage with a different prediction, per head).
+    Every run must have the same held-out circuits."""
+    ids = sorted(entries[0]["predicciones"]["id"])
+    for entry in entries[1:]:
+        if sorted(entry["predicciones"]["id"]) != ids:
+            raise ValueError(f"{entry['nombre']}: not the same held-out circuits")
+    runs = pd.DataFrame(
+        [
+            {
+                "ejecucion": e["nombre"],
+                "run_id": e["run_id"],
+                "codigo": e["codigo"],
+                "inicio": e["inicio"].isoformat(timespec="seconds"),
+                **{
+                    f"f1_{head}": _head_f1(e["predicciones"], head, n)
+                    for head, n in n_classes.items()
+                },
+                **{f"perdida_epoca{k}": v for k, v in e["perdidas"].items()},
+            }
+            for e in entries
+        ]
+    )
+    pairs = []
+    for i, first in enumerate(entries):
+        for second in entries[i + 1 :]:
+            row: dict[str, Any] = {"a": first["nombre"], "b": second["nombre"]}
+            for head in n_classes:
+                a = head_rows(first["predicciones"], head).set_index("id")[f"pred_{head}"]
+                b = head_rows(second["predicciones"], head).set_index("id")[f"pred_{head}"]
+                b = b.reindex(a.index)
+                row[f"n_{head}"] = len(a)
+                row[f"distintas_{head}"] = int((a != b).sum())
+                row[f"porcentaje_distintas_{head}"] = float((a != b).mean())
+            pairs.append(row)
+    return runs, pd.DataFrame(pairs)
+
+
 def write_figures(
     study: optuna.Study,
     trials: list[optuna.trial.FrozenTrial],
@@ -623,6 +758,9 @@ def summary_markdown(figures: dict[str, Any]) -> str:
             else "No se activa."
         ),
         "",
+    ]
+    lines += _repeat_section(figures.get("repeticiones"), best)
+    lines += [
         "## Comparación con los finalistas de la línea base (EXPLORATORIA)",
         "",
         f"Mismas predicciones fuera de bloque (n = {comparison['n']} circuitos con clase de "
@@ -657,10 +795,72 @@ def summary_markdown(figures: dict[str, Any]) -> str:
         "",
         "`historial.csv`, `importancia.csv`, `coordenadas_paralelas.csv`, `tiempos.csv`, "
         "`modelo_tiempo.csv`, `mejor_intento.{json,md}`, `comparacion_linea_base.{json,csv}`, "
-        "`figuras/*.png`.",
+        + (
+            f"`repeticiones_bloque{figures['repeticiones']['bloque']}{{,_pares}}.csv`, "
+            if figures.get("repeticiones") is not None
+            else ""
+        )
+        + "`figuras/*.png`.",
         "",
     ]
     return "\n".join(lines)
+
+
+def _repeat_section(repeats: dict[str, Any] | None, best: dict[str, Any]) -> list[str]:
+    """Section of identical runs of one block (empty without ``repeats``)."""
+    if repeats is None:
+        return []
+    runs: pd.DataFrame = repeats["ejecuciones"]
+    pairs: pd.DataFrame = repeats["pares"]
+    block = repeats["bloque"]
+    spread = runs["f1_algoritmo"].max() - runs["f1_algoritmo"].min()
+    lines = [
+        f"## Ejecuciones idénticas del bloque {block} del intento {best['intento']} "
+        "(ruido de la GPU)",
+        "",
+        f"Mismos hiperparámetros, semilla, datos y ajustes; cambia la versión del código "
+        f"(solo la escritura de los puntos de guardado). F1 calculado sobre las predicciones "
+        f"del bloque {block}; pérdida de entrenamiento al final de cada época.",
+        "",
+        *_table(
+            ["Ejecución", "Código", "Inicio", "F1 alg. (%)", "F1 fam. (%)"]
+            + [f"Pérdida ép. {k}" for k in LOSS_EPOCHS],
+            [
+                [
+                    r["ejecucion"],
+                    f"`{r['codigo']}`",
+                    r["inicio"],
+                    _pct(r["f1_algoritmo"]),
+                    _pct(r["f1_familia"]),
+                ]
+                + [f"{r[f'perdida_epoca{k}']:.5f}" for k in LOSS_EPOCHS]
+                for r in runs.to_dict("records")
+            ],
+        ),
+        "",
+        *_table(
+            ["Ejecuciones", "Distintas alg. (%)", "Distintas fam. (%)"],
+            [
+                [
+                    f"{r['a']} – {r['b']}",
+                    f"{100 * r['porcentaje_distintas_algoritmo']:.2f} "
+                    f"({r['distintas_algoritmo']} de {r['n_algoritmo']})",
+                    f"{100 * r['porcentaje_distintas_familia']:.2f} "
+                    f"({r['distintas_familia']} de {r['n_familia']})",
+                ]
+                for r in pairs.to_dict("records")
+            ],
+        ),
+        "",
+        f"F1 macro de algoritmo: rango {100 * spread:.2f} puntos, desviación típica "
+        f"{100 * runs['f1_algoritmo'].std(ddof=1):.2f} entre las {len(runs)} ejecuciones "
+        f"(desviación entre bloques del intento {best['intento']}: "
+        f"{100 * best['desviacion']:.2f}). Predicciones distintas entre dos ejecuciones: "
+        f"{100 * pairs['porcentaje_distintas_algoritmo'].min():.2f}–"
+        f"{100 * pairs['porcentaje_distintas_algoritmo'].max():.2f} % de los circuitos.",
+        "",
+    ]
+    return lines
 
 
 def _paired_cells(values: dict[str, float]) -> list[str]:
@@ -718,6 +918,11 @@ def write_outputs(directory: Path, figures: dict[str, Any]) -> Path:
     comparison_rows(figures["comparacion"]).to_csv(
         directory / "comparacion_linea_base.csv", index=False
     )
+    repeats = figures.get("repeticiones")
+    if repeats is not None:
+        block = repeats["bloque"]
+        repeats["ejecuciones"].to_csv(directory / REPEATS_FILE.format(block=block), index=False)
+        repeats["pares"].to_csv(directory / PAIRS_FILE.format(block=block), index=False)
     path = directory / SUMMARY_FILE
     write_text_atomic(summary_markdown(figures), path)
     return path
@@ -742,10 +947,14 @@ def build_report(
     *,
     blocks: int,
     evaluate_every: int,
+    repeats: str | None = None,
+    repeat_block: int = 0,
 ) -> Path:
     """Every step of the report (see the module docstring); returns ``RESUMEN.md``.
 
-    ``config`` is the dataset configuration, ``search`` the search configuration.
+    ``config`` is the dataset configuration, ``search`` the search configuration;
+    ``repeats`` the MLflow experiment with identical runs of block ``repeat_block`` of the
+    best trial (``None``: no such section).
     """
     from qcclass.entrenamiento.busqueda_gnn import OOF_FILE
     from qcclass.entrenamiento.gnn_experimento import OUTPUT_DIR
@@ -788,6 +997,20 @@ def build_report(
     comparison = compare_with_baseline(
         oof, tables, metadata, vocabulary.classes, evaluation, search.name
     )
+    repeat_figures = None
+    if repeats is not None:
+        entries = repeat_runs(
+            client,
+            runs[best.user_attrs["huella"]],
+            oof,
+            repeats,
+            repeat_block,
+            results / OUTPUT_DIR / repeats / "mlflow",
+        )
+        executions, pairs = repeat_tables(
+            entries, {"algoritmo": len(vocabulary.classes), "familia": len(vocabulary.families)}
+        )
+        repeat_figures = {"bloque": repeat_block, "ejecuciones": executions, "pares": pairs}
     complete = history[(history["estado"] == "COMPLETE") & history["repite_intento"].isna()]
     top = complete.nlargest(10, "f1_algoritmo").assign(
         configuracion=lambda f: [
@@ -809,6 +1032,7 @@ def build_report(
         "evaluacion": report,
         "comparacion": comparison,
         "contingencia": contingency(report, comparison),
+        "repeticiones": repeat_figures,
         "meseta": plateau(history),
         "top": top,
         "equipos": machine_table(history),
@@ -837,6 +1061,8 @@ __all__ = [
     "measured_times",
     "parallel_table",
     "plateau",
+    "repeat_runs",
+    "repeat_tables",
     "search_time_estimates",
     "trial_history",
     "unique_complete",
