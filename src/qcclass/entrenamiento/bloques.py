@@ -10,6 +10,12 @@ so the dataset fingerprints are checked and the test set is never touched.
 the train groups of every label are capped at ``factor_mediana`` x the median (seeded
 sample); with ``ponderacion`` or ``combinado`` the loss weights are inversely proportional to
 the remaining train groups of each class (mean 1). The held-out block is always kept whole.
+
+:func:`load_split_fold` gives the same two objects for a protocol with fixed sets (phase 13:
+``por_tamano``): train as the training part (already capped when the split was built) and
+val as the held-out part, with the loss weights of ``balanceo_<protocol>.json``. Its single
+"block" is 0, so the seeds derived from the block are those of block 0. Evaluation-only
+variants are left out, as in the cross-validation pool.
 """
 
 import json
@@ -22,6 +28,8 @@ from qcclass.config import DatasetConfig, SplitsConfig
 from qcclass.data.particiones import (
     CV_PROTOCOL,
     TRAIN,
+    VAL,
+    balance_path,
     blocks_path,
     candidate_rows,
     cap_train_groups,
@@ -58,6 +66,46 @@ class FoldTraining:
     weights: dict[str, dict[str, float]]
 
 
+def _with_targets(
+    rows: pd.DataFrame, config: DatasetConfig
+) -> tuple[pd.DataFrame, LabelVocabulary]:
+    vocabulary = LabelVocabulary.from_json(
+        json.loads((config.rutas.graphs / LABEL_VOCABULARY_FILE).read_text(encoding="utf-8"))
+    )
+    targets = np.array([vocabulary.targets(row) for row in rows.to_dict("records")], dtype=int)
+    rows = rows.assign(y_algoritmo=targets[:, 0], y_familia=targets[:, 1])
+    return rows.sort_values("id").reset_index(drop=True), vocabulary
+
+
+def load_split_fold(
+    config: DatasetConfig, splits: SplitsConfig, protocol: str, experiment: str
+) -> tuple[CrossValidationPool, FoldTraining]:
+    """Train and val of a fixed-set protocol as one fold (see the module docstring).
+
+    Raises:
+        ValueError: if the protocol is the cross-validation one or a set is empty.
+    """
+    if protocol == CV_PROTOCOL:
+        raise ValueError(f"{CV_PROTOCOL} is trained by blocks (load_pool)")
+    table = split_ids(config, protocol, [TRAIN, VAL], experiment=experiment)
+    table = table[~table["solo_evaluacion"]]
+    metadata = read_table(config.rutas.metadata, METADATA_COLUMNS)
+    rows = candidate_rows(config, splits, metadata)
+    rows = rows.merge(table[["id", "conjunto"]], on="id", how="inner", validate="one_to_one")
+    rows, vocabulary = _with_targets(rows, config)
+    rows = rows.assign(bloque=np.where(rows["conjunto"] == VAL, 0, 1))
+    train = np.flatnonzero((rows["conjunto"] == TRAIN).to_numpy())
+    held = np.flatnonzero((rows["conjunto"] == VAL).to_numpy())
+    if not len(train) or not len(held):
+        raise ValueError(f"{protocol}: empty train or val")
+    weights = {}
+    if splits.balanceo.modo in ("ponderacion", "combinado"):
+        stored = json.loads(balance_path(config, protocol).read_text(encoding="utf-8"))
+        weights = stored.get("pesos") or {}
+    pool = CrossValidationPool(rows.drop(columns="conjunto"), vocabulary, 1)
+    return pool, FoldTraining(block=0, train_index=train, held_out_index=held, weights=weights)
+
+
 def load_pool(config: DatasetConfig, splits: SplitsConfig, experiment: str) -> CrossValidationPool:
     """Train + val of :data:`CV_PROTOCOL` with targets and blocks (see the module docstring).
 
@@ -74,16 +122,7 @@ def load_pool(config: DatasetConfig, splits: SplitsConfig, experiment: str) -> C
     if rows["bloque"].isna().any():
         missing = rows.loc[rows["bloque"].isna(), "group_id"].unique()[:5].tolist()
         raise ValueError(f"groups of the pool without a block: {missing}")
-    vocabulary = LabelVocabulary.from_json(
-        json.loads((config.rutas.graphs / LABEL_VOCABULARY_FILE).read_text(encoding="utf-8"))
-    )
-    targets = np.array([vocabulary.targets(row) for row in rows.to_dict("records")], dtype=int)
-    rows = rows.assign(
-        bloque=rows["bloque"].astype(int),
-        y_algoritmo=targets[:, 0],
-        y_familia=targets[:, 1],
-    )
-    rows = rows.sort_values("id").reset_index(drop=True)
+    rows, vocabulary = _with_targets(rows.assign(bloque=rows["bloque"].astype(int)), config)
     return CrossValidationPool(rows, vocabulary, splits.bloques_cv)
 
 

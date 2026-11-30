@@ -1,0 +1,44 @@
+# Phase 13: ablations of the best GNN (qcclass ablaciones-gnn; report: qcclass
+# informe-ablaciones-gnn). Rule fixed on 2026-11-30, before any result (PLAN_Modelos.md,
+# phase 13; docs/DECISIONES.md). Every variant is the base with only the listed settings
+# changed (no retuning). Never the test set.
+
+nombre: gnn_ablaciones
+experimento_mlflow: gnn_ablaciones
+base: configs/experimentos/gnn_mejor.yaml   # trial 19 of gnn_aleatorio_v1
+
+referencia:                       # seed 1 of the complete model in every block: trial 19
+  experimento_mlflow: gnn_aleatorio_v1
+  huella: 18747109ced6b7d3
+  semilla: 42                     # the seed of the base (every block of the trial used it)
+
+semillas:
+  completo_cv: [43, 44]           # with the reference, 3 seeds per block -> sigma
+  ablacion_cv: [42]               # one seed per block (the seed of the reference)
+  dudosa_cv: [43, 44]             # extra seeds of a doubtful ablation (those of the complete)
+  por_tamano: [42, 43, 44, 45, 46]
+
+protocolo_fijo: por_tamano        # train on train, evaluate on val
+
+variantes:                        # plan, phase 13, task 1
+  sin_angulos:
+    entrenamiento: {variante_aristas: sin_angulos}
+  solo_adelante:
+    entrenamiento: {variante_aristas: solo_adelante}
+  sin_direccion:
+    entrenamiento: {variante_aristas: sin_direccion}
+  sin_rol:
+    entrenamiento: {variante_aristas: sin_rol}
+  grafo_cubits:                   # F5 instead of F4
+    entrenamiento: {grafo: cubits}
+  sin_familia:                    # lambda = 0: its family F1 is not interpreted
+    entrenamiento: {lambda_familia: 0.0}
+  sin_jk:
+    modelo: {jumping_knowledge: false}
+
+regla:
+  umbral_ruido: 2                 # |delta| < 2 SD: indistinguishable from the training noise
+  umbral_efecto: 3                # |delta| >= 3 SD: effect; in between: doubtful
+
+prueba:
+  epocas: 2                       # --prueba: short runs to measure the times

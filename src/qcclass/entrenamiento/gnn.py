@@ -52,10 +52,9 @@ from qcclass.entrenamiento.reproducibilidad import set_global_seeds
 from qcclass.evaluacion.metricas import confusion, scores_from_confusion
 from qcclass.evaluacion.predicciones import make_table
 from qcclass.formatos.comun import UNKNOWN
-from qcclass.formatos.construir import DAG_DIR
-from qcclass.formatos.grafo_dag import NODE_FEATURES, IndexedGraphDataset
+from qcclass.formatos.grafo_dag import IndexedGraphDataset
 from qcclass.medicion.monitor import ResourceMonitor
-from qcclass.modelos.aristas import EDGE_DIM, EdgeTransform
+from qcclass.modelos.aristas import EdgeTransform, QubitTransform, graph_input
 from qcclass.modelos.gnn import CircuitGNN, GNNConfig, MultiTaskLoss
 from qcclass.modelos.lotes import NodeBudgetBatchSampler, graph_sizes
 from qcclass.semillas import derive_seed
@@ -111,6 +110,7 @@ class TrainingSettings:
     tipo_precision_mixta: str = "bfloat16"
     variante_aristas: str = "completo"
     evaluar_cada: int = 1
+    grafo: str = "dag"  # dag (F4) or cubits (F5, ablation of the phase 13)
 
     def __post_init__(self) -> None:
         if self.epocas < 1 or self.presupuesto_nodos < 1 or self.evaluar_cada < 1:
@@ -119,6 +119,7 @@ class TrainingSettings:
             raise ValueError("calentamiento must be in [0, 1)")
         if self.tipo_precision_mixta not in AMP_DTYPES:
             raise ValueError(f"tipo_precision_mixta must be one of {list(AMP_DTYPES)}")
+        graph_input(self.grafo, self.variante_aristas)  # raises on an invalid combination
 
     @classmethod
     def from_mapping(cls, values: dict[str, Any]) -> "TrainingSettings":
@@ -163,6 +164,7 @@ TRAINING_CODE_MODULES = (  # their source is part of every run's identity
     "qcclass.modelos.aristas",
     "qcclass.modelos.lotes",
     "qcclass.formatos.grafo_dag",
+    "qcclass.formatos.grafo_cubits",
     "qcclass.evaluacion.metricas",
 )
 
@@ -250,7 +252,7 @@ def learning_rate_factor(progress: float, epochs: int, warmup_fraction: float) -
 
 
 class PoolGraphs(IndexedGraphDataset):
-    """F4 graphs of some pool rows with the targets of the pool (not those stored)."""
+    """F4 or F5 graphs of some pool rows with the targets of the pool (not those stored)."""
 
     def __init__(
         self,
@@ -258,7 +260,7 @@ class PoolGraphs(IndexedGraphDataset):
         ids: list[str],
         y_algorithm: np.ndarray,
         y_family: np.ndarray,
-        transform: EdgeTransform,
+        transform: EdgeTransform | QubitTransform,
     ) -> None:
         super().__init__(directory, ids, transform=None)
         self.edges = transform
@@ -408,9 +410,10 @@ def train_block(
     for name, part in (("training", train_rows), ("held-out", held_rows)):
         if (part[["y_algoritmo", "y_familia"]].to_numpy() == UNKNOWN).any():
             raise ValueError(f"an unknown (-2) circuit is in the {name} rows of the pool")
-    graphs = Path(graphs_dir) / DAG_DIR
+    inputs = graph_input(training.grafo, training.variante_aristas)
+    graphs = Path(graphs_dir) / inputs.directory
     sizes = graph_sizes(graphs)
-    transform = EdgeTransform(training.variante_aristas)
+    transform = inputs.transform
 
     def dataset(part: pd.DataFrame) -> PoolGraphs:
         return PoolGraphs(
@@ -444,8 +447,8 @@ def train_block(
     set_global_seeds(derive_seed(seed, "modelo", fold.block))
     config = GNNConfig.from_mapping(
         model_settings,
-        node_dim=len(NODE_FEATURES),
-        edge_dim=EDGE_DIM,
+        node_dim=inputs.node_dim,
+        edge_dim=inputs.edge_dim,
         num_classes=len(pool.class_names("algoritmo")),
         num_families=len(pool.class_names("familia")),
     )

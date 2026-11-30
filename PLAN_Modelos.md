@@ -253,11 +253,22 @@ Informe de la búsqueda con el tiempo real consumido. **Sin test.**
    5. sin cabeza de familia (λ = 0);
    6. sin Jumping Knowledge.
    Cada una se mide (a) con validación cruzada de 5 bloques en `aleatorio` (1 semilla) y (b) en `por_tamano`, entrenando con su train y evaluando en su val, con 5 semillas.
-2. **Tabla de ablaciones:** diferencia de F1 macro respecto al modelo completo, con intervalos por bootstrap pareado por grupos. Es un análisis exploratorio.
-3. **Red convolucional 1D sobre F6 (prioridad baja).** **Pregúntame antes de empezarla.**
+2. **Modelo completo con 3 semillas por bloque** (cambio del 30-11-2026, tras medir el ruido de la GPU en la fase 12): el intento 19 es la semilla 1 de cada bloque y se entrenan 2 semillas más en cada bloque (10 ejecuciones). **Ruido de entrenamiento σ:** desviación típica dentro de cada bloque entre sus 3 semillas, combinada (*pooled*) sobre los 5 bloques: σ² = media de las 5 varianzas con n − 1 = 2 (10 grados de libertad).
+3. **Regla de lectura de cada ablación (fijada el 30-11-2026, antes de ver ningún resultado).** En la validación cruzada:
+   - Δ = media sobre los 5 bloques de (F1 macro de algoritmo de la ablación − media de las 3 semillas del completo en ese bloque).
+   - SD(Δ) = σ · √((1 + 1/3) / 5).
+   - |Δ| < 2 · SD(Δ): **«indistinguible del ruido de entrenamiento»**.
+   - |Δ| ≥ 3 · SD(Δ): **«efecto»**.
+   - 2 · SD(Δ) ≤ |Δ| < 3 · SD(Δ): **«dudosa»**. Se añaden 2 semillas por bloque a esa ablación y se recalcula con la media de sus 3 semillas: SD(Δ) = σ · √((1/3 + 1/3) / 5), con los mismos umbrales. Lo que salga se reporta tal cual (no hay una tercera ronda).
+   En `por_tamano` (5 semillas por modelo): σ_pt = desviación típica combinada (*pooled*) de las 8 variantes (completo + 7 ablaciones), cada una con sus 5 semillas (32 grados de libertad); se reporta también la de cada variante y se marca la que supere 2·σ_pt. Δ = media de la ablación − media del completo; SD(Δ) = σ_pt·√(2/5); mismos umbrales, sin ronda extra.
+   **Semillas:** 43 y 44 para el completo en la validación cruzada (la 42 es el intento 19), 42 para cada ablación en la validación cruzada, 43 y 44 para las extra de una «dudosa», y 42–46 en `por_tamano`. Compartir semillas empareja las comparaciones; SD(Δ) las trata como independientes, así que es conservadora. Todo en el rtx3050.
+   **λ = 0** (sin cabeza de familia): su F1 de familia no se interpreta («—» en la tabla).
+   Además, el bootstrap pareado por grupos (incertidumbre de los datos), como antes. La tabla lleva las dos cosas.
+4. **Tabla de ablaciones:** diferencia de F1 macro respecto al modelo completo, con intervalos por bootstrap pareado por grupos y la lectura de la regla anterior. Es un análisis exploratorio.
+5. **Red convolucional 1D sobre F6 (prioridad baja).** **Pregúntame antes de empezarla.**
    - Cada token se representa con el tipo de puerta, el seno y coseno del ángulo y el índice de cúbit normalizado.
    - Convoluciones 1D con dilatación, agregación global y las mismas dos cabezas.
-   - Optuna con 50 intentos y validación cruzada.
+   - Optuna con 50 intentos y validación cruzada. El recorte no puede actuar antes de terminar el primer bloque (regla para toda búsqueda futura; DECISIONES, 30-11-2026).
 ### Comprobación
  
 Tabla de ablaciones en `results/ablaciones/RESUMEN.md`. **Sin test.**

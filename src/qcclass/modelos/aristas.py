@@ -15,6 +15,13 @@ reads ``edge_attr`` of :data:`EDGE_DIM` = 6 columns: the four roles plus ``adela
 
 Every variant keeps the same widths (``x`` 9, ``edge_attr`` 6), so the architecture and the
 number of parameters do not change between ablations.
+
+F5 (qubit interaction graph, ``grafo: cubits``, ablation 4 of the phase 13) goes through
+:class:`QubitTransform` instead: ``x`` = ``log1p`` of its two counts (single-qubit gates on
+the qubit, degree) and ``edge_attr`` = ``log1p`` of the number of CX of the edge (one
+column); the counts span orders of magnitude, hence the logarithm. Only its input layer and
+the edge projections differ from the F4 model. :func:`graph_input` gives the directory,
+transform and widths of each graph.
 """
 
 from dataclasses import dataclass
@@ -22,6 +29,8 @@ from dataclasses import dataclass
 import torch
 from torch_geometric.data import Data
 
+from qcclass.formatos import grafo_cubits
+from qcclass.formatos.construir import DAG_DIR, QUBIT_DIR
 from qcclass.formatos.grafo_dag import NODE_FEATURES
 
 EDGE_FEATURES = (
@@ -95,3 +104,50 @@ class EdgeTransform:
 
     def __repr__(self) -> str:
         return f"EdgeTransform({self.name!r})"
+
+
+QUBIT_NODE_DIM = len(grafo_cubits.NODE_FEATURES)
+QUBIT_EDGE_DIM = 1
+GRAPHS = ("dag", "cubits")
+
+
+class QubitTransform:
+    """Transform of the F5 graphs (see the module docstring)."""
+
+    name = "cubits"
+
+    def __call__(self, data: Data) -> Data:
+        """A new graph with log-scaled node features and the CX count as edge attribute."""
+        out = data.clone()
+        out.x = torch.log1p(data.x.float())
+        out.edge_attr = torch.log1p(data.edge_weight.float()).reshape(-1, QUBIT_EDGE_DIM)
+        del out.edge_weight
+        return out
+
+    def __repr__(self) -> str:
+        return "QubitTransform()"
+
+
+@dataclass(frozen=True)
+class GraphInput:
+    """Directory (under ``<graphs>/``), transform and input widths of one graph."""
+
+    directory: str
+    transform: EdgeTransform | QubitTransform
+    node_dim: int
+    edge_dim: int
+
+
+def graph_input(graph: str, variant: str) -> GraphInput:
+    """Input of the GNN for ``grafo`` and ``variante_aristas``.
+
+    Raises:
+        ValueError: if the graph is unknown or F5 is asked for with an edge variant.
+    """
+    if graph == "dag":
+        return GraphInput(DAG_DIR, EdgeTransform(variant), len(NODE_FEATURES), EDGE_DIM)
+    if graph == "cubits":
+        if variant != "completo":
+            raise ValueError("the edge variants are F4 ablations: use completo with cubits")
+        return GraphInput(QUBIT_DIR, QubitTransform(), QUBIT_NODE_DIM, QUBIT_EDGE_DIM)
+    raise ValueError(f"unknown graph {graph!r} (valid: {list(GRAPHS)})")
