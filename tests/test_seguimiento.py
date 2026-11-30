@@ -87,6 +87,29 @@ def test_ping_reports_failures(make_config: ConfigFactory, tmp_path: Path) -> No
     assert "MLflow: FAILED" in result.output and "Optuna: FAILED" in result.output
 
 
+def test_training_commands_ping_first(
+    make_config: ConfigFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import typer
+
+    from qcclass import cli
+
+    config = make_config()
+    port = _free_port()
+    for name in ("QCCLASS_MLFLOW_URI", "QCCLASS_OPTUNA_STORAGE"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env").write_text(
+        f"QCCLASS_EQUIPO=pruebas\nQCCLASS_MLFLOW_URI=http://127.0.0.1:{port}\n"
+        f"QCCLASS_OPTUNA_STORAGE=grpc://127.0.0.1:{port}\n"
+    )
+    with pytest.raises(typer.Exit):
+        cli._ping_before_training(config)
+    source = Path(cli.__file__).read_text(encoding="utf-8")
+    for command in ("entrenar_gnn", "buscar_gnn", "calibrar_gnn", "linea_base"):
+        body = source.split(f"def {command}(", 1)[1].split("\n@app.command", 1)[0]
+        assert "_ping_before_training(dataset)" in body, command
+
+
 def test_flatten_configuration() -> None:
     flat = flatten({"a": 1, "b": {"c": [1, 2], "d": {"e": "x"}}})
     assert flat == {"a": "1", "b.c": "[1, 2]", "b.d.e": "x"}
@@ -159,6 +182,34 @@ def test_checkpoints_are_pruned(tmp_path: Path) -> None:
     assert manager.epochs() == [3, 4]
     epoch, states = manager.load_latest()
     assert epoch == 4 and states["x"].item() == 4
+
+
+def test_checkpoints_are_fsynced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import qcclass.entrenamiento.puntos_guardado as module
+
+    synced: list[int] = []
+    real_fsync = module.os.fsync
+    monkeypatch.setattr(module.os, "fsync", lambda fd: synced.append(fd) or real_fsync(fd))
+    CheckpointManager(tmp_path, keep=2).save(1, {"x": torch.tensor([1])})
+    assert len(synced) >= 2  # the file and its directory
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
+def test_unreadable_checkpoints_fall_back_to_the_previous_one(tmp_path: Path) -> None:
+    manager = CheckpointManager(tmp_path, keep=3)
+    for epoch in (1, 2, 3):
+        manager.save(epoch, {"x": torch.tensor([epoch])})
+    manager.path(3).write_bytes(b"")  # what WSL left after dying (2026-11-27)
+    manager.path(2).write_bytes(b"\0" * 64)
+    epoch, states = manager.load_latest()
+    assert epoch == 1 and states["x"].item() == 1
+    assert manager.epochs() == [1]
+    assert sorted(p.name for p in tmp_path.glob("*.corrupto")) == [
+        "epoca_0002.pt.corrupto",
+        "epoca_0003.pt.corrupto",
+    ]
+    manager.path(1).write_bytes(b"")
+    assert manager.load_latest() is None
 
 
 # --------------------------------------------------------------------------------------------

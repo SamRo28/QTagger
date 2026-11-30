@@ -43,6 +43,11 @@ explicacion:
 desconocidos:
   aceptacion: 0.95                     # threshold: accepts 95 % of the known held-out circuits
 
+globales:                              # sections of the global file filled from reports
+  historial_optuna: results/busqueda_gnn/gnn_aleatorio_v1/historial.csv   # phase 12 report
+                                       # (qcclass informe-busqueda-gnn); the search space and
+                                       # the fixed settings wait for schema 0.2.0
+
 limites:                               # guide per circuit (a warning above them)
   json_mb: 2
   binario_mb: 5

@@ -1,0 +1,145 @@
+{
+  "equipo": "rtx3050",
+  "origen": "estudio gnn_aleatorio_v1: mediana de los intentos completos",
+  "estimaciones": [
+    {
+      "modelo": {
+        "tipo_capa": "gatv2",
+        "dim": 64,
+        "capas": 3,
+        "nodo_virtual": true,
+        "agregacion": "atencion"
+      },
+      "segundos_entrenamiento_epoca": 11.33664950650109,
+      "segundos_evaluacion": 1.6850432310002361,
+      "intentos": [
+        4
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gatv2",
+        "dim": 64,
+        "capas": 3,
+        "nodo_virtual": true,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 11.571699229998558,
+      "segundos_evaluacion": 1.7306094279992976,
+      "intentos": [
+        6
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gatv2",
+        "dim": 64,
+        "capas": 4,
+        "nodo_virtual": true,
+        "agregacion": "atencion"
+      },
+      "segundos_entrenamiento_epoca": 14.450814338999407,
+      "segundos_evaluacion": 1.990327368999715,
+      "intentos": [
+        7
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gatv2",
+        "dim": 64,
+        "capas": 6,
+        "nodo_virtual": false,
+        "agregacion": "atencion"
+      },
+      "segundos_entrenamiento_epoca": 19.955997245999697,
+      "segundos_evaluacion": 2.4102279644999385,
+      "intentos": [
+        2
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gatv2",
+        "dim": 64,
+        "capas": 6,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 20.50131665849767,
+      "segundos_evaluacion": 2.495784979997552,
+      "intentos": [
+        11
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 4,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 11.113137974998608,
+      "segundos_evaluacion": 1.6875489304984512,
+      "intentos": [
+        26
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 5,
+        "nodo_virtual": false,
+        "agregacion": "atencion"
+      },
+      "segundos_entrenamiento_epoca": 13.144471656251426,
+      "segundos_evaluacion": 1.9012326109987043,
+      "intentos": [
+        5,
+        10
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 5,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 13.423202382499767,
+      "segundos_evaluacion": 1.9311041952496453,
+      "intentos": [
+        19,
+        24,
+        27,
+        30,
+        31,
+        38
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 6,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 18.320634219999192,
+      "segundos_evaluacion": 2.189603531251578,
+      "intentos": [
+        8,
+        12,
+        14,
+        15,
+        20,
+        28,
+        41,
+        48
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Phase 12 result: the configuration of the best trial of the search gnn_aleatorio_v1
+# (trial 19, mean algorithm macro F1 0.9791 ± 0.0061 over the 5 cross-validation blocks;
+# results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md). Selection rule of the plan: the best mean,
+# even though the first ten trials are within the noise between blocks (plateau, DECISIONES).
+# The hyperparameters are reused by every later phase (ablations, final models); the fixed
+# settings are those of the search (gnn_busqueda.yaml: fijos). Never the test set.
+#
+# qcclass entrenar-gnn --experimento configs/experimentos/gnn_mejor.yaml --bloque 0 retrains
+# block 0 of trial 19 with the same seed and settings (fsync check, phase 12 close).
+
+nombre: gnn_mejor
+experimento_mlflow: gnn_mejor
+semilla: 42                            # the search seed (every block of a trial used it)
+
+modelo:                                # GNNConfig (src/qcclass/modelos/gnn.py)
+  tipo_capa: gine
+  dim: 128
+  capas: 5
+  dropout: 0.050098480445741986
+  nodo_virtual: false
+  agregacion: media_max
+  jumping_knowledge: true
+  cabezas_atencion: 4                  # gatv2 only (fixed in the search)
+
+entrenamiento:                         # TrainingSettings (src/qcclass/entrenamiento/gnn.py)
+  epocas: 100
+  tasa_aprendizaje: 0.0007223572930877792
+  regularizacion_pesos: 0.0014646196000393794
+  lambda_familia: 0.35655194096343007
+  calentamiento: 0.05
+  presupuesto_nodos: 100000
+  precision_mixta: false               # float32, as in the search
+  tipo_precision_mixta: bfloat16
+  variante_aristas: completo
+  evaluar_cada: 10                     # as in the search (held-out block every 10 epochs)

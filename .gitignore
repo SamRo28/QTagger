@@ -8,6 +8,7 @@
 /results/*
 !/results/medicion/
 !/results/baseline/
+!/results/busqueda_gnn/
 /results/baseline/estudios/
 /results/baseline/cache/
 

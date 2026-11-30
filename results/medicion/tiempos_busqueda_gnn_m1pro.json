@@ -1,0 +1,77 @@
+{
+  "equipo": "m1pro",
+  "origen": "estudio gnn_aleatorio_v1: mediana de los intentos completos",
+  "estimaciones": [
+    {
+      "modelo": {
+        "tipo_capa": "gatv2",
+        "dim": 128,
+        "capas": 5,
+        "nodo_virtual": true,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 134.0393513539966,
+      "segundos_evaluacion": 12.97669220851094,
+      "intentos": [
+        1
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 4,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 61.25794334374223,
+      "segundos_evaluacion": 5.970179833253496,
+      "intentos": [
+        21,
+        29
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 5,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 76.31656918750377,
+      "segundos_evaluacion": 7.257723124988843,
+      "intentos": [
+        17
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 6,
+        "nodo_virtual": false,
+        "agregacion": "atencion"
+      },
+      "segundos_entrenamiento_epoca": 89.41349489601271,
+      "segundos_evaluacion": 9.126474582997616,
+      "intentos": [
+        9
+      ]
+    },
+    {
+      "modelo": {
+        "tipo_capa": "gine",
+        "dim": 128,
+        "capas": 6,
+        "nodo_virtual": false,
+        "agregacion": "media_max"
+      },
+      "segundos_entrenamiento_epoca": 90.46255262500199,
+      "segundos_evaluacion": 8.61000868800329,
+      "intentos": [
+        13
+      ]
+    }
+  ]
+}

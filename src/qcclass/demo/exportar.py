@@ -108,6 +108,7 @@ class DemoExportConfig:
     max_json_mb: float
     max_binary_mb: float
     raw: dict[str, Any] = field(default_factory=dict)
+    optuna_history: Path | None = None
 
 
 def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
@@ -122,6 +123,7 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
         random = gallery.get("aleatorio") or {}
         limits = data.get("limites") or {}
         directory = model.get("directorio")
+        history = (data.get("globales") or {}).get("historial_optuna")
         return DemoExportConfig(
             name=str(data["nombre"]),
             seed=int(data["semilla"]),
@@ -150,6 +152,7 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
             max_json_mb=float(limits.get("json_mb", 2)),
             max_binary_mb=float(limits.get("binario_mb", 5)),
             raw=data,
+            optuna_history=root / str(history) if history else None,
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise ConfigError(f"{Path(path).name}: {exc}") from exc
@@ -721,6 +724,48 @@ def _baseline(config: DatasetConfig) -> s.Section:
     )
 
 
+def _optuna_history(path: Path | None) -> s.Section:
+    """Every trial of the phase 12 search, from ``historial.csv`` of its report
+    (``qcclass informe-busqueda-gnn``); pending without it."""
+    if path is None or not path.is_file():
+        return s.Section(status="pending", note="no report of the phase 12 search here")
+    table = pd.read_csv(path)
+
+    def value(cell: Any) -> Any:
+        return None if pd.isna(cell) else cell.item() if hasattr(cell, "item") else cell
+
+    rows = []
+    for row in table.to_dict("records"):
+        params = {
+            k.removeprefix("param_"): value(v) for k, v in row.items() if k.startswith("param_")
+        }
+        blocks = row.get("f1_bloques")
+        rows.append(
+            {
+                "trial": int(row["intento"]),
+                "state": str(row["estado"]).lower(),
+                "machine": value(row.get("equipo")),
+                "params": params,
+                "algorithm_macro_f1": value(row.get("f1_algoritmo")),
+                "algorithm_macro_f1_block_std": value(row.get("f1_algoritmo_desviacion")),
+                "family_macro_f1": value(row.get("f1_familia")),
+                "block_f1": json.loads(blocks) if isinstance(blocks, str) and blocks else [],
+                "pruned_at_step": value(row.get("paso_recorte")),
+                "started": value(row.get("inicio")),
+                "ended": value(row.get("fin")),
+                "hours": value(row.get("horas")),
+                "reason": value(row.get("motivo")) or None,
+                "repeats_trial": value(row.get("repite_intento")),
+                "best_so_far": value(row.get("mejor_hasta_ahora")),
+            }
+        )
+    note = (
+        "phase 12 search: 5-block cross-validation over train + val of 'aleatorio' (never test); "
+        "value = mean algorithm macro F1"
+    )
+    return s.Section(status="available", note=note, data=rows)
+
+
 def _decisions(root: Path) -> s.Section:
     path = root / "docs" / "DECISIONES.md"
     rows = []
@@ -935,7 +980,7 @@ def export_demo(
         training_curves=s.Section(
             status="provisional", note=provisional_note, data=_training_curve(trained)
         ),
-        optuna_history=s.Section(status="pending", note="phase 12 search still running"),
+        optuna_history=_optuna_history(demo.optuna_history),
         ablations=s.Section(status="pending", note="phase 13"),
         decisions=_decisions(config.rutas.raiz),
         dataset=_dataset(config, stamp),

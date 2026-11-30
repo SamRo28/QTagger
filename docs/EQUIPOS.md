@@ -9,8 +9,8 @@ Documento vivo: se actualiza en cada fase. Las decisiones están en
 | Equipo | Máquina | Papel | Repositorio | IP (red local) |
 |---|---|---|---|---|
 | `m3pro` | MacBook Pro M3 Pro, 18 GB | Desarrollo, línea base, WL, análisis; GNN en CPU si hace falta. Origen de los datos | `/Users/samuel/Developer/personal/QTagger` | 192.168.1.136 |
-| `rtx3050` | Portátil Windows, RTX 3050 de 4 GB, WSL2 (Ubuntu, 11 GB) | Equipo principal de la GNN (búsqueda, ablaciones, modelos finales) | `/home/samue/QTagger` | 192.168.1.140 |
-| `m1pro` | MacBook Pro M1 Pro, 16 GB | Servidor de MLflow y del almacenamiento de Optuna | `/Users/samuel/Documents/QTagger` | 192.168.1.133 |
+| `rtx3050` | Portátil Windows, RTX 3050 de 4 GB, WSL2 (Ubuntu, 11 GB) | Equipo principal de la GNN (búsqueda, ablaciones, modelos finales) | `/home/samue/QTagger` | por confirmar tras la reserva (era 192.168.1.140) |
+| `m1pro` | MacBook Pro M1 Pro, 16 GB | Servidor de MLflow y del almacenamiento de Optuna | `/Users/samuel/Documents/QTagger` | 192.168.1.142 (desde el 2026-11-30; antes .133) |
 
 - Código: se sincroniza con git (`git pull`; si cambia `requirements.lock`, `make install`).
 - Datos: **no se regeneran**. Se copian desde el `m3pro` y se comprueban con
@@ -24,12 +24,15 @@ Documento vivo: se actualiza en cada fase. Las decisiones están en
 
 | Servicio | Equipo | Puerto | URI de los clientes |
 |---|---|---|---|
-| MLflow (interfaz y API) | `m1pro` | 5050 | `http://192.168.1.133:5050` |
-| Almacenamiento de Optuna (proxy gRPC) | `m1pro` | 13000 | `grpc://192.168.1.133:13000` |
+| MLflow (interfaz y API) | `m1pro` | 5050 | `http://192.168.1.142:5050` |
+| Almacenamiento de Optuna (proxy gRPC) | `m1pro` | 13000 | `grpc://192.168.1.142:13000` |
 | SSH (copia de datos con `rsync`) | `m3pro` | 22 | `samuel@192.168.1.136` |
 
-- **IPs fijas.** Conviene reservar las tres IPs en el router (reserva DHCP por dirección MAC);
-  si cambian, solo hay que actualizar los `.env`.
+- **IPs fijas.** Hay que reservar las tres IPs en el router (reserva DHCP por dirección MAC):
+  el 2026-11-30 el router cambió la del `m1pro` (.133 → .142) y los clientes dejaron de
+  verlo. Si cambian, solo hay que actualizar los `.env` (los del `m3pro` y el `rtx3050`; el
+  del `m1pro` usa `127.0.0.1`). **Todo entrenamiento hace `qcclass ping` al arrancar** y se
+  para si un servidor no responde.
 - **Puerto 5050 y no 5000**: en macOS el 5000 lo ocupa el receptor de AirPlay.
 - **Cortafuegos del `m1pro`.** Si el cortafuegos de macOS está activo, la primera vez que se
   arrancan los servidores pide permitir conexiones entrantes a `Python`: hay que aceptarlo
@@ -52,8 +55,8 @@ un mensaje claro: nunca registran en local.
 
 ```bash
 QCCLASS_EQUIPO=m3pro            # o rtx3050
-QCCLASS_MLFLOW_URI=http://192.168.1.133:5050
-QCCLASS_OPTUNA_STORAGE=grpc://192.168.1.133:13000
+QCCLASS_MLFLOW_URI=http://192.168.1.142:5050
+QCCLASS_OPTUNA_STORAGE=grpc://192.168.1.142:13000
 ```
 
 `m1pro` (servidor y, para comprobarse a sí mismo, cliente):
@@ -110,7 +113,7 @@ make parar-servidores    # = qcclass servidores parar
   MLflow (base de datos SQLite y artefactos en `QCCLASS_SERVIDORES_DIR/mlflow/`, servidos por
   el propio servidor) y el proxy gRPC de Optuna (SQLite en `QCCLASS_SERVIDORES_DIR/optuna/`).
   Espera hasta que ambos responden. Si ya estaban en marcha, no los duplica.
-- Interfaz de MLflow: <http://192.168.1.133:5050> desde cualquier equipo de la red.
+- Interfaz de MLflow: <http://192.168.1.142:5050> desde cualquier equipo de la red.
 - Logs: `QCCLASS_SERVIDORES_DIR/logs/{mlflow,optuna}.log`.
 - Copia de seguridad: con los servidores parados, copiar `QCCLASS_SERVIDORES_DIR` entero.
 
@@ -174,11 +177,21 @@ Condiciones del portátil Windows durante un trabajo largo:
 
 - Cargador conectado; en *Configuración → Sistema → Energía*, «Suspender» en «Nunca» con el
   cargador conectado, y en el Panel de control, al cerrar la tapa, «No hacer nada».
-- **WSL no debe apagarse** al cerrar la última terminal. Comprobación antes de la primera
-  noche: lanzar una sesión de prueba (`tmux new-session -d -s prueba "sleep 600"`), cerrar
-  todas las terminales de Ubuntu, esperar dos minutos, abrir una nueva y ver que `tmux ls`
-  sigue mostrando `prueba`. Si no aparece, añadir en `.wslconfig`, sección `[wsl2]`,
-  `vmIdleTimeout=-1`, ejecutar `wsl --shutdown` en PowerShell y repetir.
+- **WSL no debe apagarse.** En la fase 12 se apagó dos veces con la búsqueda en marcha
+  (25-11 a las 23:22 y 27-11 a las 08:30, con Windows encendido) y el `rtx3050` perdió
+  ~17,7 h; la segunda vez dejó vacíos los dos últimos puntos de guardado. `.wslconfig`
+  (`C:\Users\<usuario>\.wslconfig`), sección `[wsl2]`, además de `memory=11GB` y
+  `networkingMode=mirrored`:
+
+  ```ini
+  vmIdleTimeout=-1
+  instanceIdleTimeout=-1
+  ```
+
+  Se aplica con `wsl --shutdown` en PowerShell (**nunca con un trabajo en marcha**: lo mata).
+  Comprobación: lanzar una sesión de prueba (`tmux new-session -d -s prueba "sleep 600"`),
+  cerrar todas las terminales de Ubuntu, esperar dos minutos, abrir una nueva y ver que
+  `tmux ls` sigue mostrando `prueba`. Mientras tanto, dejar una ventana de Ubuntu abierta.
 
 Los comandos concretos de cada fase se añaden aquí cuando existan.
 
@@ -199,7 +212,13 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
   de reintentos con `qcclass buscar-gnn --experimento configs/experimentos/gnn_prueba_reintentos.yaml`
   parando los servidores del `m1pro` a mitad. Búsqueda: `qcclass buscar-gnn` en tmux (sesión
   `fase12`), relanzable; progreso en `results/gnn/gnn_aleatorio_v1/estimacion.json`, en
-  MLflow (experimento `gnn_aleatorio_v1`) y en el estudio de Optuna.
+  MLflow (experimento `gnn_aleatorio_v1`) y en el estudio de Optuna. Terminó el 28-11.
+  Cierre: `qcclass informe-busqueda-gnn` (cualquier equipo con los datos y la línea base,
+  normalmente el `m3pro`; solo lee Optuna y MLflow) escribe `results/busqueda_gnn/` y
+  `results/medicion/tiempos_busqueda_gnn_<equipo>.json`. Comprobación del `fsync` en el
+  `rtx3050`: `qcclass entrenar-gnn --experimento configs/experimentos/gnn_mejor.yaml
+  --bloque 0` (el bloque 0 del intento 19 con el código nuevo, ~23 min; experimento de
+  MLflow `gnn_mejor`).
 - **Fase 11b (exportación provisional para QTaggerDemo, `m3pro`, en paralelo a la fase 12).**
   Sin `git pull` en el `rtx3050` ni en el `m1pro` mientras dure la búsqueda. Pasos:
   `qcclass entrenar-gnn --experimento configs/experimentos/demo_referencia.yaml --dispositivo

@@ -432,14 +432,12 @@ def verificar(
     _check_version(_load_dataset_config(config), strict=estricto)
 
 
-@app.command()
-def ping(config: ConfigOption = DEFAULT_DATASET_CONFIG) -> None:
-    """Check the connection with the MLflow server and the shared Optuna storage."""
+def _ping_servers(dataset: "DatasetConfig") -> int:
+    """What ``qcclass ping`` prints; returns the number of servers that did not answer."""
     from qcclass.seguimiento.entorno import ServerConnectionError, load_env, machine
     from qcclass.seguimiento.mlflow_cliente import check_mlflow, tracking_uri
     from qcclass.seguimiento.optuna_cliente import connect, storage_uri, study_summary
 
-    dataset = _load_dataset_config(config)
     env = load_env(dataset.rutas.raiz)
     typer.echo(f"Machine: {machine('(QCCLASS_EQUIPO not set)')}; .env: {env or 'not found'}")
     failures = 0
@@ -456,7 +454,25 @@ def ping(config: ConfigOption = DEFAULT_DATASET_CONFIG) -> None:
     except ServerConnectionError as exc:
         typer.echo(f"Optuna: FAILED: {exc}", err=True)
         failures += 1
-    if failures:
+    return failures
+
+
+def _ping_before_training(dataset: "DatasetConfig") -> None:
+    """``qcclass ping`` at the start of every training command: a wrong server address in
+    ``.env`` (the m1pro changed its IP on 2026-11-30) stops it before anything runs."""
+    if _ping_servers(dataset):
+        typer.echo(
+            "Error: a server does not answer; check the IPs in .env (docs/EQUIPOS.md) and "
+            "`make estado-servidores` on the m1pro",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def ping(config: ConfigOption = DEFAULT_DATASET_CONFIG) -> None:
+    """Check the connection with the MLflow server and the shared Optuna storage."""
+    if _ping_servers(_load_dataset_config(config)):
         raise typer.Exit(code=1)
 
 
@@ -690,6 +706,7 @@ def entrenar_gnn(
         if epocas is not None:
             training = replace(training, epocas=epocas)
         load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
         result = train_one_block(
             dataset,
             split_config,
@@ -752,6 +769,7 @@ def buscar_gnn(
     try:
         search = load_search_config(experimento)
         load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
         storage = connect()
         study = run_search(
             dataset, split_config, search, storage=storage, device=dispositivo, workers=procesos
@@ -765,6 +783,54 @@ def buscar_gnn(
         best = study.best_trial
         typer.echo(f"Best: trial {best.number}, CV macro F1 {100 * best.value:.2f} %")
     typer.echo(f"Estimate: {dataset.rutas.resultados / OUTPUT_DIR / search.name / ESTIMATE_FILE}")
+
+
+@app.command("informe-busqueda-gnn")
+def informe_busqueda_gnn(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: Annotated[Path, typer.Option(help="GNN search configuration.")] = (
+        DEFAULT_GNN_SEARCH_CONFIG
+    ),
+    evaluacion: Annotated[Path, typer.Option(help="Evaluation configuration.")] = (
+        DEFAULT_EVALUATION_CONFIG
+    ),
+) -> None:
+    """Phase 12: report of the GNN search (history, importances, parallel coordinates, times,
+    held-out predictions of the best trial, exploratory comparison with the baseline
+    finalists). Read-only on Optuna and MLflow; never the test set."""
+    import mlflow
+    import optuna
+
+    from qcclass.config import ConfigError, load_evaluation_config
+    from qcclass.entrenamiento.busqueda_gnn import load_search_config
+    from qcclass.entrenamiento.informe_busqueda import build_report
+    from qcclass.seguimiento.entorno import ServerConnectionError
+    from qcclass.seguimiento.mlflow_cliente import tracking_uri
+    from qcclass.seguimiento.optuna_cliente import connect
+
+    dataset = _load_dataset_config(config)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        search = load_search_config(experimento)
+        evaluation = load_evaluation_config(evaluacion)
+        if _ping_servers(dataset):
+            raise typer.Exit(code=1)
+        study = optuna.load_study(study_name=search.name, storage=connect())
+        mlflow.set_tracking_uri(tracking_uri())
+        summary = build_report(
+            dataset,
+            search,
+            study,
+            mlflow.MlflowClient(),
+            evaluation,
+            blocks=len(search.blocks) if search.blocks else split_config.bloques_cv,
+            evaluate_every=int(search.fixed_training.get("evaluar_cada", 1)),
+        )
+    except (ConfigError, ServerConnectionError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Report: {summary}")
 
 
 def optuna_state(name: str):  # noqa: ANN201 - optuna.trial.TrialState
@@ -799,6 +865,7 @@ def calibrar_gnn(
     split_config = _load_splits_config(splits, dataset)
     try:
         load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
         report, path = run_calibration(dataset, split_config, experimento, device=dispositivo)
     except (ConfigError, ServerConnectionError, VersionError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)
@@ -858,6 +925,7 @@ def comprobar_precision_mixta(
     try:
         experiment = load_gnn_experiment(experimento)
         load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
         report = check_mixed_precision(dataset, split_config, experiment, workers=procesos)
     except (ConfigError, ServerConnectionError, VersionError, ValueError, TrainingDiverged) as exc:
         typer.echo(f"Error: {exc}", err=True)
@@ -918,6 +986,7 @@ def diagnosticos_linea_base(
         baseline = load_baseline_config(diagnostics.baseline_path)
         evaluation = load_evaluation_config(evaluacion)
         load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
         ctx = build_context(
             dataset,
             split_config,
@@ -975,6 +1044,7 @@ def linea_base(
         baseline = load_baseline_config(experimento)
         evaluation = load_evaluation_config(evaluacion)
         load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
         storage = connect()
         run = run_baseline(
             dataset,

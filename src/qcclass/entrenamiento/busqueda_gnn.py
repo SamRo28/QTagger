@@ -25,6 +25,15 @@ Each trial keeps the last checkpoints of its blocks and ``predicciones_oof.parqu
 held-out predictions of every block). After every trial ``estimacion.json`` is rewritten
 with the time per trial and the projected remaining time; after ``tras_intentos`` trials, a
 projection above ``limite_horas`` is logged as a warning.
+
+Time ceiling (``limite_horas``): before a trial starts, its duration is predicted with the
+machine's time model (:mod:`qcclass.modelos.tiempo`); a trial that would end after the
+ceiling is not started (failed with ``motivo = techo_tiempo``) and the worker samples again,
+up to ``prevision.remuestreos_techo`` times in a row, before it stops (:class:`CeilingGuard`).
+
+Sampler seed: derived from ``semilla``, the study, the machine and the number of trials in
+the study when the worker starts (:func:`sampler_seed`), so a relaunched worker does not
+replay its first proposals (2026-11-26: a relaunch repeated trial 0 as trial 3).
 """
 
 import json
@@ -82,6 +91,8 @@ REASON_ATTR = "motivo"
 CEILING_REASON = "techo_tiempo"
 DIVERGED_REASON = "divergencia"
 DEFAULT_OVERHEAD = 1.15
+DEFAULT_CEILING_RESAMPLES = 5
+SAMPLER_SEED_ATTR = "semilla_muestreador"
 
 
 class CeilingSkip(RuntimeError):
@@ -127,6 +138,7 @@ class SearchConfig:
     min_micro_nodes: int = DEFAULT_MIN_MICRO_NODES
     max_hours: float | None = None
     overhead: float = DEFAULT_OVERHEAD
+    ceiling_resamples: int = DEFAULT_CEILING_RESAMPLES
 
 
 def load_search_config(path: Path | str) -> SearchConfig:
@@ -153,6 +165,7 @@ def load_search_config(path: Path | str) -> SearchConfig:
     if overlap := sorted(set(space) & (set(fixed_model) | set(fixed_training))):
         raise ConfigError(f"{name}: {overlap} both searched and fixed")
     blocks = data.get("bloques")
+    forecast = data.get("prevision") or {}
     config = SearchConfig(
         name=str(data["nombre"]),
         mlflow_experiment=str(data["experimento_mlflow"]),
@@ -169,8 +182,11 @@ def load_search_config(path: Path | str) -> SearchConfig:
         raw=data,
         min_micro_nodes=min_micro_nodes(data),
         max_hours=float(data["limite_horas"]) if data.get("limite_horas") else None,
-        overhead=float((data.get("prevision") or {}).get("sobrecoste", DEFAULT_OVERHEAD)),
+        overhead=float(forecast.get("sobrecoste", DEFAULT_OVERHEAD)),
+        ceiling_resamples=int(forecast.get("remuestreos_techo", DEFAULT_CEILING_RESAMPLES)),
     )
+    if config.ceiling_resamples < 0:
+        raise ConfigError(f"{name}: prevision.remuestreos_techo must be >= 0")
     try:  # every point of the space must build valid settings
         split_params(config, {k: _example(s) for k, s in space.items()})
     except (TypeError, ValueError) as exc:
@@ -223,6 +239,7 @@ class SearchContext:
     max_batches: int | None = None
     log_to_mlflow: bool = True
     time_model: TimeModel | None = None
+    sampler_seed: int | None = None
 
 
 def _trial_run(ctx: SearchContext, trial: optuna.Trial, directory: Path, params: dict) -> Any:
@@ -264,6 +281,8 @@ def make_objective(ctx: SearchContext, study: optuna.Study) -> Callable[[optuna.
 
     def objective(trial: optuna.Trial) -> float:
         trial.set_user_attr(MACHINE_ATTR, ctx.provenance.machine)
+        if ctx.sampler_seed is not None:
+            trial.set_user_attr(SAMPLER_SEED_ATTR, ctx.sampler_seed)
         point = suggest(trial, search.space)
         model, training = split_params(search, point)
         micro = (
@@ -408,6 +427,43 @@ def make_objective(ctx: SearchContext, study: optuna.Study) -> Callable[[optuna.
     return objective
 
 
+class CeilingGuard:
+    """Counts the consecutive trials of this worker not started because of the time ceiling:
+    after one, the worker samples again; after ``1 + resamples`` in a row, it stops."""
+
+    def __init__(self, resamples: int) -> None:
+        self.resamples = resamples
+        self.in_a_row = 0
+
+    def should_stop(self, trial: optuna.trial.FrozenTrial) -> bool:
+        """Update with a finished trial; ``True`` when the worker must stop."""
+        if trial.user_attrs.get(REASON_ATTR) != CEILING_REASON:
+            self.in_a_row = 0
+            return False
+        self.in_a_row += 1
+        if self.in_a_row > self.resamples:
+            logger.warning(
+                "trial %d not started (it would end after the ceiling), %d in a row: this "
+                "worker stops",
+                trial.number,
+                self.in_a_row,
+            )
+            return True
+        logger.warning(
+            "trial %d not started (it would end after the ceiling): sampling again (%d/%d)",
+            trial.number,
+            self.in_a_row,
+            self.resamples,
+        )
+        return False
+
+
+def sampler_seed(seed: int, study: str, machine: str, trials_in_study: int) -> int:
+    """TPE seed of a worker launch: changes with the trials already in the study, so a
+    relaunch does not replay the proposals of the previous launch."""
+    return derive_seed(seed, study, "tpe", machine, trials_in_study)
+
+
 def elapsed_hours(study: optuna.Study) -> float:
     """Hours from the first trial start to the last start or end recorded in the storage
     (the storage's clock only, so the workers' clocks and time zones do not matter)."""
@@ -526,20 +582,25 @@ def run_search(
         logger.warning(
             "no calibration of %s: trials start without a duration check", provenance.machine
         )
-    study = optuna.create_study(
-        study_name=search.name,
-        storage=storage,
-        sampler=optuna.samplers.TPESampler(
-            seed=derive_seed(search.seed, search.name, "tpe", provenance.machine),
-            constant_liar=True,
-        ),
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=search.pruning_startup),
-        direction="maximize",
-        load_if_exists=True,
-    )
+
+    def open_study(seed: int | None) -> optuna.Study:
+        return optuna.create_study(
+            study_name=search.name,
+            storage=storage,
+            sampler=optuna.samplers.TPESampler(seed=seed, constant_liar=True),
+            pruner=optuna.pruners.MedianPruner(n_startup_trials=search.pruning_startup),
+            direction="maximize",
+            load_if_exists=True,
+        )
+
+    existing = len(open_study(None).get_trials(deepcopy=False))
+    ctx.sampler_seed = sampler_seed(search.seed, search.name, provenance.machine, existing)
+    logger.info("TPE seed %d (%d trials in the study)", ctx.sampler_seed, existing)
+    study = open_study(ctx.sampler_seed)
     fail_stale_trials(study, storage, provenance.machine, requeue=True)
     estimate_path = output / search.name / ESTIMATE_FILE
     warned = False
+    guard = CeilingGuard(search.ceiling_resamples)
 
     def after_trial(study: optuna.Study, trial: optuna.trial.FrozenTrial) -> None:
         nonlocal warned
@@ -557,11 +618,7 @@ def run_search(
             figures["horas_consumidas"],
             figures["horas_restantes_estimadas"],
         )
-        if trial.user_attrs.get(REASON_ATTR) == CEILING_REASON:
-            logger.warning(
-                "trial %d not started (it would end after the ceiling): this worker stops",
-                trial.number,
-            )
+        if guard.should_stop(trial):
             study.stop()
         if search.max_hours is not None and elapsed_hours(study) >= search.max_hours:
             logger.warning(
@@ -593,7 +650,7 @@ def run_search(
         )
         study.optimize(
             make_objective(ctx, study),
-            n_trials=remaining,
+            n_trials=remaining + search.ceiling_resamples,  # skipped trials do not finish
             callbacks=[
                 optuna.study.MaxTrialsCallback(search.trials, states=FINISHED),
                 after_trial,
@@ -610,6 +667,7 @@ def run_search(
 __all__ = [
     "BLOCK_STEP_OFFSET",
     "ESTIMATE_FILE",
+    "CeilingGuard",
     "OOF_FILE",
     "SearchConfig",
     "block_step",
@@ -618,5 +676,6 @@ __all__ = [
     "make_objective",
     "progress_step",
     "run_search",
+    "sampler_seed",
     "split_params",
 ]

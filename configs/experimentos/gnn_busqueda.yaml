@@ -13,7 +13,11 @@ poda:
   intentos_iniciales: 10               # MedianPruner: complete trials before pruning
   informe_cada_epocas: 10              # block 0: intermediate value every N epochs
 prevision:                             # before every trial, its duration from the machine's
-  sobrecoste: 1.15                     # calibration: not started if it would end after the ceiling
+  sobrecoste: 1.10                     # time model (calibration + search times): not started if
+                                       # it would end after the ceiling. 1.10: real / refitted
+                                       # model in the phase 12 search, 0.95-1.08 (DECISIONES)
+  remuestreos_techo: 5                 # after a trial skipped by the ceiling, sample again up
+                                       # to 5 times in a row before this worker stops
 estimacion:
   tras_intentos: 10                    # estimate the remaining time from real trials
   limite_horas: 72                     # projected total above it: warning

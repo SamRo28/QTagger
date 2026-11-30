@@ -2,12 +2,18 @@
 
 A checkpoint is ``<directory>/epoca_<NNNN>.pt``: a dictionary with the epoch, the states the
 caller passes (model, optimiser, scheduler, gradient scaler, sampler epoch...) and the state
-of every random generator. Files are written atomically (temporary file + rename), so a cut
-during a save never leaves a corrupt latest checkpoint; only the last ``keep`` are kept.
-Loading uses ``weights_only=True``.
+of every random generator. Files are written atomically and durably: temporary file, flushed
+and ``fsync``-ed, renamed, then the directory ``fsync``-ed, so neither a process cut nor the
+virtual machine dying (WSL, 2026-11-27: the page cache held the last two checkpoints, which
+were left empty) leaves a corrupt latest checkpoint. Only the last ``keep`` are kept. Loading
+uses ``weights_only=True``; an unreadable checkpoint (written before this change) is renamed
+``*.corrupto`` and the previous one is tried, so the run resumes from the last good epoch (or
+from the start).
 """
 
 import logging
+import os
+import pickle
 import re
 from pathlib import Path
 from typing import Any
@@ -19,6 +25,20 @@ from qcclass.entrenamiento.reproducibilidad import restore_rng_state, rng_state
 logger = logging.getLogger(__name__)
 
 PATTERN = re.compile(r"^epoca_(\d{4,})\.pt$")
+CORRUPT_SUFFIX = ".corrupto"
+UNREADABLE = (EOFError, RuntimeError, pickle.UnpicklingError, ValueError, KeyError)
+
+
+def _fsync_directory(directory: Path) -> None:
+    """Make a rename in ``directory`` durable (no-op where directories cannot be opened)."""
+    try:
+        handle = os.open(directory, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(handle)
+    finally:
+        os.close(handle)
 
 
 class CheckpointManager:
@@ -46,8 +66,12 @@ class CheckpointManager:
         self.directory.mkdir(parents=True, exist_ok=True)
         path = self.path(epoch)
         temporary = path.with_name(f".{path.name}.tmp")
-        torch.save({"epoca": epoch, "estados": states, "rng": rng_state()}, temporary)
+        with temporary.open("wb") as handle:
+            torch.save({"epoca": epoch, "estados": states, "rng": rng_state()}, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
         temporary.replace(path)
+        _fsync_directory(self.directory)
         for old in self.epochs()[: -self.keep]:
             self.path(old).unlink(missing_ok=True)
         return path
@@ -56,10 +80,20 @@ class CheckpointManager:
         self, map_location: str | torch.device = "cpu", *, restore_rng: bool = True
     ) -> tuple[int, dict[str, Any]] | None:
         """(epoch, states) of the latest checkpoint, or ``None``; restores the generators."""
-        epochs = self.epochs()
-        if not epochs:
+        content = None
+        for epoch in reversed(self.epochs()):
+            path = self.path(epoch)
+            try:
+                content = torch.load(path, map_location=map_location, weights_only=True)
+                break
+            except UNREADABLE as error:
+                aside = path.with_name(path.name + CORRUPT_SUFFIX)
+                path.replace(aside)
+                logger.warning(
+                    "unreadable checkpoint %s (%r): moved to %s", path, error, aside.name
+                )
+        if content is None:
             return None
-        content = torch.load(self.path(epochs[-1]), map_location=map_location, weights_only=True)
         if restore_rng:
             restore_rng_state(content["rng"])
         logger.info("resuming from epoch %d (%s)", content["epoca"], self.directory)

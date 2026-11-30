@@ -672,8 +672,13 @@ def test_time_model_from_the_calibrations(repo_root: Path) -> None:
     cpu = TimeModel.load(repo_root / "results", "m1pro")
     assert gpu is not None and cpu is not None
     small = {"tipo_capa": "gine", "dim": 64, "capas": 3}
-    big = {"tipo_capa": "gatv2", "dim": 128, "capas": 6}
-    assert gpu.epoch_seconds(small) == pytest.approx(3.7, rel=0.2)
+    big = {"tipo_capa": "gatv2", "dim": 128, "capas": 6, "nodo_virtual": True}
+    big["agregacion"] = "atencion"
+    best = {"tipo_capa": "gine", "dim": 128, "capas": 5, "agregacion": "media_max"}
+    gatv2 = {"tipo_capa": "gatv2", "dim": 64, "capas": 6, "agregacion": "atencion"}
+    assert gpu.epoch_seconds(small) == pytest.approx(4.5, rel=0.2)
+    assert gpu.epoch_seconds(best) == pytest.approx(13.4, rel=0.1)  # search trials 19, 24...
+    assert gpu.epoch_seconds(gatv2) == pytest.approx(20.0, rel=0.1)  # trial 2 (was 15.2)
     assert cpu.epoch_seconds(big) == pytest.approx(187, rel=0.2)
     assert cpu.epoch_seconds(big) > 3 * gpu.epoch_seconds(big)
     hours = gpu.trial_hours(small, epochs=100, blocks=5, evaluate_every=10, overhead=1.0)
@@ -681,6 +686,29 @@ def test_time_model_from_the_calibrations(repo_root: Path) -> None:
         5 * (100 + 10 * gpu.evaluation_ratio) * gpu.epoch_seconds(small) / 3600
     )
     assert TimeModel.load(repo_root / "results", "otro") is None
+
+
+def test_ceiling_guard_samples_again_before_stopping() -> None:
+    from qcclass.entrenamiento.busqueda_gnn import CEILING_REASON, CeilingGuard
+
+    def trial(skipped: bool) -> object:
+        attrs = {"motivo": CEILING_REASON} if skipped else {}
+        return type("T", (), {"number": 0, "user_attrs": attrs})()
+
+    guard = CeilingGuard(2)
+    assert [guard.should_stop(trial(True)) for _ in range(2)] == [False, False]
+    assert not guard.should_stop(trial(False))  # a trial that ran resets the count
+    assert [guard.should_stop(trial(True)) for _ in range(3)] == [False, False, True]
+    assert CeilingGuard(0).should_stop(trial(True))  # the old behaviour
+
+
+def test_sampler_seed_changes_with_every_launch() -> None:
+    from qcclass.entrenamiento.busqueda_gnn import sampler_seed
+
+    seeds = {sampler_seed(42, "s", "rtx3050", n) for n in (0, 3, 17)}
+    assert len(seeds) == 3
+    assert sampler_seed(42, "s", "rtx3050", 3) == sampler_seed(42, "s", "rtx3050", 3)
+    assert sampler_seed(42, "s", "rtx3050", 3) != sampler_seed(42, "s", "m1pro", 3)
 
 
 def test_trials_that_would_pass_the_ceiling_are_not_started(synthetic, tmp_path: Path) -> None:
@@ -701,10 +729,11 @@ def test_trials_that_would_pass_the_ceiling_are_not_started(synthetic, tmp_path:
     (tmp_path / "s.yaml").write_text(SMALL_SEARCH + "limite_horas: 1\n")
     search = load_search_config(tmp_path / "s.yaml")
     assert search.max_hours == 1 and search.overhead == pytest.approx(1.15)
+    assert search.ceiling_resamples == 5
     provenance = type("P", (), {"machine": "ci", "tags": {}, "machine_description": {}})()
     config = type("C", (), {"rutas": type("R", (), {"graphs": graphs})()})()
     storage = RetryingStorage(optuna.storages.InMemoryStorage())
-    slow = TimeModel((math.log(1e5), 0.0, 0.0, 0.0), 0.1)  # 1e5 s per epoch
+    slow = TimeModel((math.log(1e5), 0.0, 0.0, 0.0, 0.0, 0.0), 0.1)  # 1e5 s per epoch
     ctx = SearchContext(
         config=config,
         search=search,
