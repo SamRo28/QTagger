@@ -35,7 +35,7 @@ from qcclass.entrenamiento.gnn import TrainingSettings, train_block
 from qcclass.entrenamiento.informe_ablaciones import cv_table, fixed_table, runs_table
 from qcclass.evaluacion.predicciones import make_table
 from qcclass.formatos.comun import LabelVocabulary
-from qcclass.formatos.construir import QUBIT_DIR
+from qcclass.formatos.construir import DAG_DIR, QUBIT_DIR
 from qcclass.formatos.grafo_dag import INDEX_FILE, save_graph
 from qcclass.modelos.aristas import QubitTransform, graph_input
 
@@ -187,7 +187,7 @@ def _qubit_graph(rng: np.random.Generator, qubits: int, label: int) -> Data:
     )
 
 
-def test_qubit_graph_input_and_training(tmp_path: Path) -> None:
+def test_qubit_graph_input_and_training(tmp_path: Path, monkeypatch) -> None:
     graph = _qubit_graph(np.random.default_rng(0), 4, 1)
     out = QubitTransform()(graph)
     assert out.x.shape == (4, 2) and out.edge_attr.shape == (6, 1)
@@ -229,6 +229,21 @@ def test_qubit_graph_input_and_training(tmp_path: Path) -> None:
     pd.DataFrame({"id": [r["id"] for r in rows]}).to_csv(
         graphs / QUBIT_DIR / INDEX_FILE, index=False
     )
+    (graphs / DAG_DIR).mkdir(parents=True)
+    dag_sizes = {r["id"]: 10 + i for i, r in enumerate(rows)}  # F4 counts: batches of ~3
+    pd.DataFrame({"id": list(dag_sizes), "n_nodos": list(dag_sizes.values())}).to_csv(
+        graphs / DAG_DIR / INDEX_FILE, index=False
+    )
+    import qcclass.entrenamiento.gnn as training_module
+
+    seen = []
+    original = training_module.NodeBudgetBatchSampler
+
+    def recording(sizes, *args, **kwargs):
+        seen.append(list(sizes))
+        return original(sizes, *args, **kwargs)
+
+    monkeypatch.setattr(training_module, "NodeBudgetBatchSampler", recording)
     pool = CrossValidationPool(pd.DataFrame(rows), LabelVocabulary(("a", "b"), ("f",), (), ()), 5)
     blocks = pool.rows["bloque"].to_numpy()
     fold = FoldTraining(0, np.flatnonzero(blocks != 0), np.flatnonzero(blocks == 0), {})
@@ -250,7 +265,9 @@ def test_qubit_graph_input_and_training(tmp_path: Path) -> None:
         directory=tmp_path / "run",
     )
     assert 0 <= result.f1_macro_algoritmo <= 1
-    assert "n_nodos" in pd.read_csv(graphs / QUBIT_DIR / INDEX_FILE).columns
+    train_ids = pool.rows["id"].to_numpy()[fold.train_index]
+    assert seen[0] == [dag_sizes[i] for i in train_ids]  # batches follow the F4 counts
+    assert "n_nodos" not in pd.read_csv(graphs / QUBIT_DIR / INDEX_FILE).columns
     assert result.extra["identidad"]["entrenamiento"]["grafo"] == "cubits"
 
 

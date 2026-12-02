@@ -5,7 +5,8 @@ block (after its cap, with its class weights) and evaluates it on the held-out b
 
 * AdamW; learning rate with a linear warm-up over ``calentamiento`` of the epochs and a
   cosine decay to 0, updated at every step (fractional epochs);
-* batches limited by a node budget (``presupuesto_nodos``), reshuffled every epoch with a
+* batches limited by a node budget (``presupuesto_nodos``, counted on the F4 graphs even when
+  the input is F5, so every ablation has the same batches), reshuffled every epoch with a
   seed derived from the run seed and the block; ``workers`` loading processes;
 * mixed precision only on CUDA, bfloat16 by default (float16 overflowed in the first search
   trial: the scaler then skipped every step and the loss stayed NaN);
@@ -52,6 +53,7 @@ from qcclass.entrenamiento.reproducibilidad import set_global_seeds
 from qcclass.evaluacion.metricas import confusion, scores_from_confusion
 from qcclass.evaluacion.predicciones import make_table
 from qcclass.formatos.comun import UNKNOWN
+from qcclass.formatos.construir import DAG_DIR
 from qcclass.formatos.grafo_dag import IndexedGraphDataset
 from qcclass.medicion.monitor import ResourceMonitor
 from qcclass.modelos.aristas import EdgeTransform, QubitTransform, graph_input
@@ -412,7 +414,11 @@ def train_block(
             raise ValueError(f"an unknown (-2) circuit is in the {name} rows of the pool")
     inputs = graph_input(training.grafo, training.variante_aristas)
     graphs = Path(graphs_dir) / inputs.directory
-    sizes = graph_sizes(graphs)
+    # Batches always follow the F4 node counts, whatever the input graph: every variant gets
+    # the same batches (circuits per batch, steps per epoch, order) as the complete model.
+    # With the F5 counts (about 21 qubits per circuit against 846 gates) a batch would hold
+    # some 4800 circuits (2 steps per epoch) and the dense ones did not fit in the GPU.
+    sizes = graph_sizes(Path(graphs_dir) / DAG_DIR)
     transform = inputs.transform
 
     def dataset(part: pd.DataFrame) -> PoolGraphs:
