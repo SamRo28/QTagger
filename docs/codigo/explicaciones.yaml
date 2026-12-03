@@ -667,7 +667,7 @@ qcclass.cli.exportar_codigo:
     text: Unmerged branch.
   key_lines:
   - line: 21
-    note: root / fases, rama_pendiente, save_layout=True), Export.
+    note: Export.
   - line: 16
     note: Saved.
   output: Nothing; codigo.json.
@@ -1079,7 +1079,7 @@ qcclass.cli.prueba_servidores:
     text: Test settings file.
   key_lines:
   - line: 19
-    note: settings), The check.
+    note: The check.
   - line: 26
     note: Per machine.
   output: Nothing; a run and trials.
@@ -1179,7 +1179,7 @@ qcclass.cli.versionar:
   - line: 16
     note: One option.
   - line: 21
-    note: nombre), Recorded.
+    note: Recorded.
   output: Nothing; a file or a check.
   plain: Records a dataset version with --nombre or checks the files against it with --comprobar.
   see_also: []
@@ -1982,7 +1982,7 @@ qcclass.data.calidad.coherence_checks:
   - line: 13
     note: Raw files.
   - line: 23
-    note: QUBIT_DIR), Graph formats.
+    note: Graph formats.
   - line: 65
     note: No group leaks.
   - line: 69
@@ -2230,9 +2230,9 @@ qcclass.data.calidad.write_deduplication_report:
     text: The conflict table.
   key_lines:
   - line: 21
-    note: splits, canonical), Suggestions.
+    note: Suggestions.
   - line: 53
-    note: path), Saved.
+    note: Saved.
   output: The path of the report.
   plain: Writes results/informe_deduplicacion.md - counts, usable circuits per label and level, conflicts,
     classes that need a minimum and the class suggestions.
@@ -2340,7 +2340,7 @@ qcclass.data.deduplicar.deduplicate:
   - line: 16
     note: Only missing fingerprints are computed.
   - line: 25
-    note: canonical), Labels and marks.
+    note: Labels and marks.
   - line: 26
     note: Saved.
   output: The labelled rows and the conflicts.
@@ -2407,7 +2407,7 @@ qcclass.data.deduplicar.gate_graph:
   - line: 4
     note: Gates in time order.
   - line: 7
-    note: tipo=node.op.name), Node with its gate type.
+    note: Node with its gate type.
   - line: 10
     note: Dependency arrow.
   output: A directed graph.
@@ -2466,7 +2466,7 @@ qcclass.data.deduplicar.merged_labels:
   - line: 1
     note: The function.
   - line: 3
-    note: name), Merge or keep.
+    note: Merge or keep.
   output: The training labels.
   plain: Replaces each algorithm name by the one it is merged into, if any.
   see_also: []
@@ -2705,7 +2705,7 @@ qcclass.data.generar_mqt.base_seed:
   - line: 1
     note: The function.
   - line: 3
-    note: algorithm, n, variant), Derived from the circuit's identity.
+    note: Derived from the circuit's identity.
   output: The seed.
   plain: Gives the seed that every level of one base circuit shares.
   see_also: []
@@ -2732,9 +2732,9 @@ qcclass.data.generar_mqt.build_selection:
     text: Chosen levels, or nothing for all.
   key_lines:
   - line: 14
-    note: algorithms), Algorithms checked.
+    note: Algorithms checked.
   - line: 16
-    note: levels), Levels checked.
+    note: Levels checked.
   output: The selection.
   plain: Builds the selection of algorithms, sizes and levels for a run; anything not chosen comes from
     the settings.
@@ -2875,7 +2875,7 @@ qcclass.data.generar_mqt.generate:
   - line: 8
     note: Jobs.
   - line: 17
-    note: config=config), Run them.
+    note: Run them.
   - line: 21
     note: Metadata updated.
   - line: 23
@@ -3211,7 +3211,7 @@ qcclass.data.normalizar.normalize:
     text: How many processes to use.
   key_lines:
   - line: 12
-    note: skipped = _pending, Work to do.
+    note: Work to do.
   - line: 14
     note: Run it.
   - line: 18
@@ -3245,7 +3245,7 @@ qcclass.data.normalizar.normalize_raw:
   - line: 7
     note: Idle qubits only for mapped.
   - line: 15
-    note: item, body, variant), One variant.
+    note: One variant.
   output: The rows and discards of this circuit.
   plain: Reads one raw circuit, cleans it and produces every pending compilation variant; failures go
     to the discard log instead of stopping the run.
@@ -3562,7 +3562,7 @@ qcclass.data.oraculos.bernstein_vazirani:
   - line: 6
     note: The secret.
   - line: 11
-    note: inputs), One CX per 1 in the secret.
+    note: One CX per 1 in the secret.
   - line: 18
     note: Identity from the secret.
   output: The circuit and its oracle identity.
@@ -3765,7 +3765,7 @@ qcclass.data.oraculos.grover_iterations:
   - line: 3
     note: The angle.
   - line: 4
-    note: round, At least one round.
+    note: At least one round.
   output: The number of rounds.
   plain: Computes the best number of oracle-plus-diffuser rounds for a given number of marked states.
   see_also: []
@@ -3787,7 +3787,7 @@ qcclass.data.oraculos.grover_width:
   - line: 1
     note: The function.
   - line: 3
-    note: search - 1), Helpers added.
+    note: Helpers added.
   output: The total number of qubits.
   plain: Gives the total number of qubits of a Grover circuit - the search qubits plus the helpers of
     its multi-controlled X.
@@ -3937,7 +3937,7 @@ qcclass.data.oraculos.simon:
   - line: 13
     note: Output shuffle.
   - line: 22
-    note: k + permutation[i]), The secret folded in.
+    note: The secret folded in.
   output: The circuit and its oracle identity.
   plain: Builds a Simon circuit whose oracle gives the same output for x and x XOR s, for a random secret
     s; the outputs are shuffled and partly flipped to vary the oracle.
@@ -4097,7 +4097,7 @@ qcclass.data.particiones.below_minimum:
   - line: 6
     note: Training groups.
   - line: 7
-    note: 0) < minimum, Below the minimum.
+    note: Below the minimum.
   output: The labels.
   plain: Lists the labels of a protocol with fewer training groups than the minimum.
   see_also: []
@@ -4200,7 +4200,7 @@ qcclass.data.particiones.candidate_rows:
   - line: 11
     note: Evaluation only.
   - line: 13
-    note: rows), Logical size.
+    note: Logical size.
   output: The candidate rows.
   plain: Takes the usable canonical circuits plus the labelled F7 variants, and adds their label, whether
     they are unknown, whether they are for evaluation only and their logical size.
@@ -4232,7 +4232,7 @@ qcclass.data.particiones.cap_train_groups:
   - line: 9
     note: Small labels untouched.
   - line: 12
-    note: cap)), Seeded sample.
+    note: Seeded sample.
   - line: 14
     note: Out of training.
   output: The sets with trimmed training.
@@ -4290,7 +4290,7 @@ qcclass.data.particiones.create_blocks:
   - line: 11
     note: Kept as they are.
   - line: 14
-    note: path), Written once.
+    note: Written once.
   output: The blocks and whether they were written now.
   plain: Writes the blocks file if it does not exist (or when forced) and otherwise reads it.
   see_also: []
@@ -4476,7 +4476,7 @@ qcclass.data.particiones.size_exclusions:
   - line: 4
     note: Sizes per label.
   - line: 5
-    note: splits) is None, No cut possible.
+    note: No cut possible.
   output: Labels and their sizes.
   plain: Lists the labels left out of the by-size protocol because they have fewer than three sizes.
   see_also: []
@@ -4523,9 +4523,9 @@ qcclass.data.particiones.stratified_assignment:
     text: The column that must stay together (usually group_id).
   key_lines:
   - line: 6
-    note: group in rows.groupby("etiqueta", One label at a time.
+    note: One label at a time.
   - line: 7
-    note: protocol, label), Seed per label.
+    note: Seed per label.
   - line: 9
     note: Each row follows its group.
   output: The set of every row.
@@ -4821,9 +4821,9 @@ qcclass.demo.codigo.Resolver.expression:
     text: The names in scope.
   key_lines:
   - line: 3
-    note: ast.Name), Plain name.
+    note: Plain name.
   - line: 8
-    note: '"cls"), Self or cls.'
+    note: Self or cls.
   output: The piece's id or nothing.
   plain: Resolves a name or a chain like module.function or self.method (inside the class given as cls)
     to a piece.
@@ -5044,7 +5044,7 @@ qcclass.demo.codigo.build_code_export:
   - line: 14
     note: Package read.
   - line: 25
-    note: closed), Phases.
+    note: Phases.
   - line: 36
     note: Explanations.
   - line: 49
@@ -5075,7 +5075,7 @@ qcclass.demo.codigo.cli_commands:
   - line: 11
     note: Decorated.
   - line: 16
-    note: '"-"), Typer''s name.'
+    note: Typer's name.
   output: The commands.
   plain: Finds the functions decorated with app.command and names each command as Typer does - the first
     argument or the function name with dashes.
@@ -5120,11 +5120,11 @@ qcclass.demo.codigo.edges_of:
     text: The resolver.
   key_lines:
   - line: 18
-    note: target_module, "import")), Imports.
+    note: Imports.
   - line: 38
-    note: target, "call")), Calls.
+    note: Calls.
   - line: 44
-    note: target, "inherits")), Inheritance.
+    note: Inheritance.
   output: The links.
   plain: Finds the imports between modules, the calls from each piece to classes and functions of the
     package, and the inheritance between classes.
@@ -5216,11 +5216,11 @@ qcclass.demo.codigo.layout:
     text: The seed.
   key_lines:
   - line: 23
-    note: seed=seed, Seeded layout.
+    note: Seeded layout.
   - line: 40
     note: Fixed modules stay.
   - line: 47
-    note: packages, package), Packages at the centre.
+    note: Packages at the centre.
   output: Positions.
   plain: Places modules with a seeded spring layout so modules that import each other and modules of the
     same subpackage stay close; with fixed positions it only places the new ones around them; packages
@@ -5253,7 +5253,7 @@ qcclass.demo.codigo.load_explanations:
   - line: 28
     note: Unknown piece.
   - line: 31
-    note: node, explanation, decisions, Checked against the tree.
+    note: Checked against the tree.
   - line: 34
     note: Or the branch.
   output: The explanations.
@@ -5402,7 +5402,7 @@ qcclass.demo.codigo.public_part:
     text: The module or class.
   key_lines:
   - line: 8
-    note: ast.ClassDef), Class header.
+    note: Class header.
   - line: 11
     note: Public only.
   output: The public part.
@@ -5429,9 +5429,9 @@ qcclass.demo.codigo.read_commit:
     text: Snapshots per blob.
   key_lines:
   - line: 5
-    note: _ in blobs if sha not in cache], Only new files.
+    note: Only new files.
   - line: 13
-    note: sum(, Joined.
+    note: Joined.
   output: The snapshot.
   plain: Builds a commit's snapshot, parsing only files not seen before (cached by blob).
   see_also: []
@@ -5452,9 +5452,9 @@ qcclass.demo.codigo.read_ref:
     text: The branch or commit.
   key_lines:
   - line: 3
-    note: ref), Files.
+    note: Files.
   - line: 4
-    note: '[sha for sha, _ in blobs]), Contents.'
+    note: Contents.
   output: The parsed modules.
   plain: Parses every Python file of the package as it is in a branch or commit, without checking it out.
   see_also: []
@@ -5525,7 +5525,7 @@ qcclass.demo.codigo.stable_layout:
   - line: 11
     note: Saved positions.
   - line: 12
-    note: edges, packages, fixed=kept), New ones placed.
+    note: New ones placed.
   - line: 13
     note: Saved.
   output: Positions.
@@ -5677,7 +5677,7 @@ qcclass.demo.desconocidos.Mahalanobis.distances:
   - line: 4
     note: Weighted squares.
   - line: 5
-    note: 0)), Square root.
+    note: Square root.
   output: A table of distances.
   plain: Gives each vector's Mahalanobis distance to every class mean.
   see_also: []
@@ -5710,7 +5710,7 @@ qcclass.demo.desconocidos.Mahalanobis.fit:
   - line: 17
     note: Shrunk covariance.
   - line: 19
-    note: acceptance), Threshold.
+    note: Threshold.
   output: The detector.
   plain: Computes one mean per class and a shared covariance with Ledoit-Wolf shrinkage on the training
     vectors, then sets the threshold so that the chosen share of known validation circuits is accepted.
@@ -5787,7 +5787,7 @@ qcclass.demo.disposicion.block_extents:
   - line: 1
     note: The function.
   - line: 6
-    note: column), Range.
+    note: Range.
   output: First and last column per block.
   plain: The first and last column of the gates of every block.
   see_also: []
@@ -5857,7 +5857,7 @@ qcclass.demo.disposicion.columns:
     text: Whether a gate occupies the qubits in between.
   key_lines:
   - line: 6
-    note: max(qubits) + 1) if span, Qubits in between.
+    note: Qubits in between.
   - line: 9
     note: Busy.
   output: The column of each gate.
@@ -7554,7 +7554,7 @@ qcclass.demo.esquema.write_schemas:
     text: The folder.
   key_lines:
   - line: 6
-    note: model in SCHEMAS.items(), Every schema.
+    note: Every schema.
   - line: 8
     note: Written.
   output: The paths.
@@ -7892,7 +7892,7 @@ qcclass.demo.exportar.export_circuit:
   - line: 65
     note: Traces.
   - line: 110
-    note: graph, target, Explanation.
+    note: Explanation.
   output: The circuit's record.
   plain: Splits the circuit into blocks, lays it out in columns, builds its graph, runs the model with
     traces, saves the binary and 2D coordinates, explains the prediction, checks whether it is unknown
@@ -7929,7 +7929,7 @@ qcclass.demo.exportar.export_demo:
   - line: 24
     note: Detector.
   - line: 37
-    note: criteria = choose_gallery, Gallery.
+    note: Gallery.
   - line: 111
     note: Global file.
   output: What the export produced.
@@ -7980,7 +7980,7 @@ qcclass.demo.exportar.load_demo_config:
     text: The project folder.
   key_lines:
   - line: 7
-    note: REQUIRED), Required keys.
+    note: Required keys.
   - line: 15
     note: Built.
   output: The settings.
@@ -8029,7 +8029,7 @@ qcclass.demo.exportar.pool_view:
     text: The export settings.
   key_lines:
   - line: 5
-    note: splits, demo.name), Never test.
+    note: Never test.
   - line: 10
     note: Vectors.
   output: The view.
@@ -8139,7 +8139,7 @@ qcclass.demo.fases.load_phases:
   - line: 40
     note: Dates and commit.
   - line: 46
-    note: root, phase), Metrics.
+    note: Metrics.
   output: The phases.
   plain: Reads docs/FASES.yaml and checks the order of the phases, their group, the dates and commit their
     status needs, and that every metric appears as written in its report.
@@ -8290,7 +8290,7 @@ qcclass.demo.modelo.graph_input:
   - line: 1
     note: The function.
   - line: 3
-    note: num_qubits)), Built and transformed.
+    note: Built and transformed.
   output: The model's input.
   plain: Builds the gate graph of a circuit and applies the run's edge transform.
   see_also:
@@ -8323,7 +8323,7 @@ qcclass.demo.modelo.integrated_gradients:
   - line: 8
     note: Midpoints.
   - line: 20
-    note: batch.x), Gradients.
+    note: Gradients.
   - line: 28
     note: Completeness check.
   output: Importance per gate and the completeness error.
@@ -8441,7 +8441,7 @@ qcclass.demo.trazas.aligned_pca:
   - line: 8
     note: Projection.
   - line: 10
-    note: previous), Alignment.
+    note: Alignment.
   output: Coordinates and explained variance per stage.
   plain: Projects each stage's gate vectors to 2D and rotates or mirrors each projection to match the
     previous one, so an animation does not jump.
@@ -8463,7 +8463,7 @@ qcclass.demo.trazas.read_tensor:
     text: Its index entry.
   key_lines:
   - line: 4
-    note: dtype=DTYPE, Read.
+    note: Read.
   - line: 5
     note: Shape.
   output: The array.
@@ -8487,7 +8487,7 @@ qcclass.demo.trazas.write_binary:
   - line: 5
     note: 16-bit floats.
   - line: 6
-    note: offset=offset, Index entry.
+    note: Index entry.
   output: The index.
   plain: Writes arrays one after another as 16-bit floats (little-endian) and returns where each one starts
     and its shape.
@@ -8709,7 +8709,7 @@ qcclass.entrenamiento.ablaciones.cv_reading:
     text: Blocks.
   key_lines:
   - line: 17
-    note: freedom = pooled_sd, Training noise.
+    note: Training noise.
   - line: 33
     note: Each ablation.
   output: Sigma and the readings.
@@ -8883,7 +8883,7 @@ qcclass.entrenamiento.ablaciones.probe_jobs:
   - line: 3
     note: Base seed.
   - line: 7
-    note: config.fixed_protocol), Both protocols.
+    note: Both protocols.
   output: The runs.
   plain: One short run of every model on block 0 and on the fixed protocol.
   see_also: []
@@ -8969,7 +8969,7 @@ qcclass.entrenamiento.ablaciones.reference_f1:
   - line: 7
     note: Find the run.
   - line: 18
-    note: 'key=lambda m: m.step), Last value.'
+    note: Last value.
   output: F1 per block.
   plain: Reads from MLflow the algorithm macro F1 of each block of the search trial used as the complete
     model's first seed.
@@ -8997,7 +8997,7 @@ qcclass.entrenamiento.ablaciones.run_ablations:
     text: Blocks.
   key_lines:
   - line: 28
-    note: blocks)), Cross-validation.
+    note: Cross-validation.
   - line: 30
     note: Doubtful.
   - line: 35
@@ -9027,7 +9027,7 @@ qcclass.entrenamiento.ablaciones.run_probe:
     text: Blocks.
   key_lines:
   - line: 5
-    note: config, job, test=True), Short run.
+    note: Short run.
   - line: 20
     note: The file.
   output: The estimate table.
@@ -9134,7 +9134,7 @@ qcclass.entrenamiento.bloques.fold_training:
   - line: 9
     note: Cap.
   - line: 10
-    note: sets), Weights.
+    note: Weights.
   output: The block's training part.
   plain: Takes every circuit outside the block as training, caps large labels with a seeded sample and
     computes class weights, like the splits do.
@@ -9184,7 +9184,7 @@ qcclass.entrenamiento.bloques.load_pool:
     text: The experiment name.
   key_lines:
   - line: 7
-    note: CV_PROTOCOL, ["train", "val"], Never test.
+    note: Never test.
   - line: 13
     note: One block per group.
   - line: 16
@@ -9217,9 +9217,9 @@ qcclass.entrenamiento.bloques.load_split_fold:
   - line: 9
     note: Not for cross-validation.
   - line: 11
-    note: protocol, [TRAIN, VAL], Guarded read.
+    note: Guarded read.
   - line: 17
-    note: 0, 1), Validation is block 0.
+    note: Validation is block 0.
   output: The circuits and the one block.
   plain: For a protocol with fixed sets (such as por_tamano), uses training as the training part and validation
     as the held-out part, with the protocol's stored weights, as block 0.
@@ -9248,7 +9248,7 @@ qcclass.entrenamiento.bloques.sample_weights:
   - line: 5
     note: Weights.
   - line: 9
-    note: 1.0), Default 1.
+    note: Default 1.
   output: The weights or nothing.
   plain: Gives each row the weight of its class for a head, or nothing when there are no weights.
   see_also: []
@@ -9549,7 +9549,7 @@ qcclass.entrenamiento.busqueda_gnn.load_search_config:
   - line: 23
     note: Overlap.
   - line: 48
-    note: '{k: _example(s), Example point.'
+    note: Example point.
   output: The search settings.
   plain: Reads the search file and checks that every searched or fixed setting is a real model or training
     setting, none is both, and every point of the space builds valid settings.
@@ -9645,9 +9645,9 @@ qcclass.entrenamiento.busqueda_gnn.run_search:
     text: MLflow on.
   key_lines:
   - line: 47
-    note: constant_liar=True), TPE.
+    note: TPE.
   - line: 57
-    note: storage, provenance.machine, requeue=True), Resume hanging trials.
+    note: Resume hanging trials.
   - line: 108
     note: Trials.
   output: The study.
@@ -9761,7 +9761,7 @@ qcclass.entrenamiento.calibracion.Calibration.__init__:
     text: The device.
   key_lines:
   - line: 12
-    note: int(data["bloque"]), The block.
+    note: The block.
   - line: 27
     note: Training nodes.
   output: The calibration.
@@ -9879,7 +9879,7 @@ qcclass.entrenamiento.calibracion.measure_time:
     text: Evaluation batches.
   key_lines:
   - line: 13
-    note: budget, minimum), Piece size.
+    note: Piece size.
   - line: 28
     note: Training speed.
   - line: 76
@@ -9914,7 +9914,7 @@ qcclass.entrenamiento.calibracion.run_calibration:
   - line: 14
     note: Memory part only on GPU.
   - line: 38
-    note: name, model, Times.
+    note: Times.
   - line: 59
     note: MLflow.
   output: The report and its path.
@@ -10011,7 +10011,7 @@ qcclass.entrenamiento.gnn.PoolGraphs.__init__:
     text: The transform.
   key_lines:
   - line: 9
-    note: ids, transform=None), Folder.
+    note: Folder.
   - line: 10
     note: Transform.
   output: The dataset.
@@ -10107,7 +10107,7 @@ qcclass.entrenamiento.gnn.TrainingSettings.__post_init__:
   - line: 4
     note: Warm-up.
   - line: 8
-    note: self.variante_aristas), Graph and variant.
+    note: Graph and variant.
   output: Nothing; it stops with an error if something is wrong.
   plain: Refuses non-positive epochs, budget or evaluation frequency, a warm-up outside [0, 1), unknown
     precision types and invalid graph and variant combinations.
@@ -10184,7 +10184,7 @@ qcclass.entrenamiento.gnn.complete_model_settings:
   - line: 4
     note: Defaults.
   - line: 7
-    note: '**model}, Completed.'
+    note: Completed.
   output: The complete settings.
   plain: Adds every default of the model settings (except the data sizes) to the given ones and refuses
     unknown keys.
@@ -10540,7 +10540,7 @@ qcclass.entrenamiento.gnn_experimento.check_mixed_precision:
   - line: 17
     note: CUDA only.
   - line: 20
-    note: False), With and without.
+    note: With and without.
   - line: 45
     note: The verdict.
   output: The comparison.
@@ -10563,7 +10563,7 @@ qcclass.entrenamiento.gnn_experimento.configure_cpu_threads:
     text: The device.
   key_lines:
   - line: 6
-    note: 0), Cores left free.
+    note: Cores left free.
   - line: 8
     note: Threads.
   output: Threads set, or nothing on a GPU.
@@ -10603,7 +10603,7 @@ qcclass.entrenamiento.gnn_experimento.load_gnn_experiment:
   - line: 9
     note: Training checked.
   - line: 11
-    note: node_dim=1, Model checked.
+    note: Model checked.
   output: The experiment.
   plain: Reads the experiment file, checks the training and model settings (building a tiny test model)
     and the precision check options.
@@ -10684,9 +10684,9 @@ qcclass.entrenamiento.gnn_experimento.train_one_block:
     text: Extra run tags.
   key_lines:
   - line: 31
-    note: splits, protocol, Fixed split.
+    note: Fixed split.
   - line: 44
-    note: '"protocolo": protocol}, Protocol in the identity.'
+    note: Protocol in the identity.
   - line: 53
     note: MLflow run.
   - line: 86
@@ -10749,11 +10749,11 @@ qcclass.entrenamiento.informe_ablaciones.build_ablation_report:
     text: Blocks.
   key_lines:
   - line: 19
-    note: OOF_FILE, Reference downloaded.
+    note: Reference downloaded.
   - line: 28
-    note: state = cv_table(, Cross-validation.
+    note: Cross-validation.
   - line: 51
-    note: figures), summary), Saved.
+    note: Saved.
   output: The path of RESUMEN.md.
   plain: Gets the reference predictions (downloading them if needed), gathers every run, builds both tables
     and writes the CSV files, resumen.json and RESUMEN.md.
@@ -10842,11 +10842,11 @@ qcclass.entrenamiento.informe_ablaciones.fixed_table:
     text: Evaluation settings.
   key_lines:
   - line: 16
-    note: freedom = pooled_sd, Pooled sigma.
+    note: Pooled sigma.
   - line: 29
     note: High spread.
   - line: 37
-    note: len(values), len(base), 1), SD of the difference.
+    note: SD of the difference.
   output: The table and the pooled sigma.
   plain: For every model on por_tamano, its seeds, mean and SD of F1, a flag when its spread is more than
     twice the pooled sigma, and for ablations the difference, SD, ratio, reading and bootstrap.
@@ -10870,7 +10870,7 @@ qcclass.entrenamiento.informe_ablaciones.head_f1:
     text: Classes.
   key_lines:
   - line: 3
-    note: head), Rows that count.
+    note: Rows that count.
   - line: 5
     note: Macro F1.
   output: Macro F1.
@@ -10903,7 +10903,7 @@ qcclass.entrenamiento.informe_ablaciones.paired:
   - line: 17
     note: Same circuits.
   - line: 32
-    note: '"ablacion", Seed.'
+    note: Seed.
   output: Difference, interval and p-value.
   plain: Compares two runs on the same circuits by resampling the same groups for both.
   see_also: []
@@ -10949,7 +10949,7 @@ qcclass.entrenamiento.informe_ablaciones.runs_table:
   - line: 1
     note: The function.
   - line: 7
-    note: h, n), Both heads.
+    note: Both heads.
   output: The table.
   plain: One row per run with its F1 of both heads.
   see_also: []
@@ -11097,7 +11097,7 @@ qcclass.entrenamiento.informe_busqueda.build_report:
   - line: 57
     note: Comparison.
   - line: 112
-    note: figures), Saved.
+    note: Saved.
   output: The path of RESUMEN.md.
   plain: Reads the study and MLflow, measures times, evaluates the best trial, compares it with the baseline,
     gathers repeats, draws figures and writes everything.
@@ -11203,7 +11203,7 @@ qcclass.entrenamiento.informe_busqueda.describe:
   - line: 3
     note: Layer type.
   - line: 7
-    note: '"GATv2"), Spelling.'
+    note: Spelling.
   output: The text.
   plain: Writes a configuration as text, for example GINE 128×5, media+máx., 100 ép.
   see_also: []
@@ -11491,7 +11491,7 @@ qcclass.entrenamiento.informe_busqueda.trial_history:
     text: The study.
   key_lines:
   - line: 11
-    note: t.value), Best so far.
+    note: Best so far.
   - line: 24
     note: Where it was pruned.
   output: The history table.
@@ -12035,11 +12035,11 @@ qcclass.evaluacion.bootstrap.bootstrap_intervals:
     text: Name of the top-k score, if any.
   key_lines:
   - line: 12
-    note: np.ones, Real value.
+    note: Real value.
   - line: 14
-    note: resamples, CHUNK), Chunks of resamples.
+    note: Chunks of resamples.
   - line: 20
-    note: level), Interval.
+    note: Interval.
   output: Value and interval of every score.
   plain: Resamples base circuits many times with a fixed seed and gives, for every score, its value and
     the range where it falls in 95 % of resamples.
@@ -12071,7 +12071,7 @@ qcclass.evaluacion.bootstrap.group_counts:
   - line: 9
     note: Group numbers.
   - line: 12
-    note: (index, cell), 1), Counted per group.
+    note: Counted per group.
   output: The counts per group.
   plain: Adds up the confusion counts (and top-k hits) of the circuits of each base circuit.
   see_also: []
@@ -12192,7 +12192,7 @@ qcclass.evaluacion.informe.breakdowns:
     text: Number of classes.
   key_lines:
   - line: 4
-    note: column, algorithm in BREAKDOWNS, Each breakdown.
+    note: Each breakdown.
   - line: 12
     note: One score per value.
   output: Scores per value of each breakdown.
@@ -12224,7 +12224,7 @@ qcclass.evaluacion.informe.evaluate:
   - line: 13
     note: Main score.
   - line: 21
-    note: head, Each head.
+    note: Each head.
   output: The full evaluation.
   plain: Checks the table and evaluates every predicted head; macro F1 of the algorithm head is the main
     score.
@@ -12255,7 +12255,7 @@ qcclass.evaluacion.informe.evaluate_head:
   - line: 14
     note: Counts per group.
   - line: 19
-    note: '"bootstrap", seed_key, head), Repeatable.'
+    note: Repeatable.
   - line: 30
     note: Breakdowns.
   output: The head's results.
@@ -12462,7 +12462,7 @@ qcclass.evaluacion.predicciones.attach_metadata:
     text: The metadata table.
   key_lines:
   - line: 7
-    note: rows), Logical size.
+    note: Logical size.
   - line: 9
     note: Exactly one detail row per circuit.
   output: The table with details.
@@ -12507,7 +12507,7 @@ qcclass.evaluacion.predicciones.head_arrays:
     text: Number of classes.
   key_lines:
   - line: 5
-    note: head), Rows that count.
+    note: Rows that count.
   - line: 10
     note: Probabilities only if present.
   output: Four arrays.
@@ -12808,9 +12808,9 @@ qcclass.formatos.comun.LabelVocabulary.targets:
     text: The metadata row.
   key_lines:
   - line: 4
-    note: UNKNOWN, Fully unknown.
-  - line: 4
-    note: self.family_index, Unknown algorithm with family.
+    note: Fully unknown.
+  - line: 6
+    note: Unknown algorithm with family.
   output: The algorithm code and the family code.
   plain: Gives the algorithm code and the family code of a metadata row.
   see_also: []
@@ -12904,7 +12904,7 @@ qcclass.formatos.comun.label_vocabulary:
     text: The class labels in the data.
   key_lines:
   - line: 10
-    note: '*with_family}, Not trainable.'
+    note: Not trainable.
   - line: 11
     note: Sorted classes.
   output: The vocabulary.
@@ -13077,7 +13077,7 @@ qcclass.formatos.construir.build_formats:
   - line: 10
     note: Numbering.
   - line: 13
-    note: results, vocabulary), Shared files.
+    note: Shared files.
   - line: 19
     note: Spot check.
   output: What the step produced.
@@ -13277,7 +13277,7 @@ qcclass.formatos.grafo_cubits.qubit_graph:
   - line: 7
     note: Single-qubit gates.
   - line: 13
-    note: b], Both directions.
+    note: Both directions.
   output: The graph.
   plain: Makes one node per qubit with two numbers (its single-qubit gates and how many qubits it talks
     to) and one edge in each direction between qubits that share CX gates, weighted by how many.
@@ -13407,7 +13407,7 @@ qcclass.formatos.grafo_dag.dag_graph:
     text: Number of qubits.
   key_lines:
   - line: 3
-    note: edge_attr = _edges, Arrows and roles.
+    note: Arrows and roles.
   - line: 5
     note: Numbers of each gate.
   - line: 8
@@ -13533,7 +13533,7 @@ qcclass.formatos.tokens.vocabulary:
   - line: 3
     note: Counting.
   - line: 4
-    note: item[0]), Order.
+    note: Order.
   output: Token counts.
   plain: Counts how often each token appears across all sequences, most frequent first.
   see_also: []
@@ -13723,7 +13723,7 @@ qcclass.lineabase.caracteristicas.initial_label_name:
     text: The WL settings.
   key_lines:
   - line: 4
-    note: n_bins + 1), Split.
+    note: Split.
   - line: 8
     note: Off-grid angle.
   output: The name.
@@ -13782,7 +13782,7 @@ qcclass.lineabase.caracteristicas.wl_features:
   - line: 15
     note: The rounds.
   - line: 32
-    note: features), Cached.
+    note: Cached.
   output: The WL counts.
   plain: Computes the WL counts of the given circuits (one row each, divided by its number of gates),
     or reads them from the cache if they were computed before.
@@ -13814,9 +13814,9 @@ qcclass.lineabase.caracteristicas.wl_label_sequence:
   - line: 10
     note: Arrow roles.
   - line: 12
-    note: np.uint64(1), Arrows out.
+    note: Arrows out.
   - line: 16
-    note: source, outgoing), Sum as a multiset.
+    note: Sum as a multiset.
   output: The labels of every round.
   plain: Starting from the first labels, each round gives every gate a new label that mixes its label
     with those of the gates before and after it and the roles on the arrows.
@@ -13930,7 +13930,7 @@ qcclass.lineabase.clasificadores.full_probabilities:
     text: Number of classes.
   key_lines:
   - line: 4
-    note: n_classes)), All classes.
+    note: All classes.
   - line: 5
     note: Classes seen.
   output: The probability table.
@@ -14039,8 +14039,8 @@ qcclass.lineabase.configuracion.BaselineConfig.revision:
   key_lines:
   - line: 1
     note: The method.
-  - line: 2
-    note: '{}))[0], Default 1.'
+  - line: 3
+    note: Default 1.
   output: The revision number.
   plain: Gives the revision number of a study, 1 unless it was revised.
   see_also: []
@@ -14147,7 +14147,7 @@ qcclass.lineabase.configuracion.check_space:
   - line: 1
     note: The function.
   - line: 7
-    note: ctx), Delegated.
+    note: Delegated.
   output: The space.
   plain: Checks that a search space is well written; the GNN search uses it too.
   see_also: []
@@ -14187,7 +14187,7 @@ qcclass.lineabase.configuracion.load_baseline_config:
     text: The file.
   key_lines:
   - line: 7
-    note: REQUIRED), Required keys.
+    note: Required keys.
   - line: 32
     note: Revisions start at 2.
   - line: 35
@@ -14348,7 +14348,7 @@ qcclass.lineabase.diagnosticos.by_level:
   - line: 7
     note: Level added.
   - line: 10
-    note: '[levels == lv, Common classes.'
+    note: Common classes.
   output: Scores per finalist and level.
   plain: Gives each finalist's macro F1 at each MQT Bench level, over all classes and over the classes
     present at every level.
@@ -14372,7 +14372,7 @@ qcclass.lineabase.diagnosticos.confused_pairs:
     text: Pairs to keep.
   key_lines:
   - line: 11
-    note: j] + matrix[j, i], Both ways.
+    note: Both ways.
   - line: 28
     note: Top pairs.
   output: The matrix and the top pairs.
@@ -14425,7 +14425,7 @@ qcclass.lineabase.diagnosticos.load_diagnostics_config:
     text: The file.
   key_lines:
   - line: 7
-    note: REQUIRED), Required keys.
+    note: Required keys.
   - line: 27
     note: Edge fraction.
   output: The settings.
@@ -14511,7 +14511,7 @@ qcclass.lineabase.diagnosticos.range_review:
     text: Natural bounds.
   key_lines:
   - line: 14
-    note: study, Edge values.
+    note: Edge values.
   - line: 28
     note: Pending revisions.
   - line: 31
@@ -14563,7 +14563,7 @@ qcclass.lineabase.diagnosticos.run_diagnostics:
     text: Parts to run.
   key_lines:
   - line: 16
-    note: study, Shuffle test.
+    note: Shuffle test.
   - line: 30
     note: Report.
   - line: 33
@@ -14595,7 +14595,7 @@ qcclass.lineabase.diagnosticos.shuffled_labels:
   - line: 24
     note: Labels shuffled between groups.
   - line: 36
-    note: prepared.train, shuffled, weights), Trained on shuffled labels.
+    note: Trained on shuffled labels.
   - line: 54
     note: Chance level.
   output: Scores per seed and the chance level.
@@ -14653,9 +14653,9 @@ qcclass.lineabase.diagnosticos.twins:
   - line: 11
     note: Twins.
   - line: 30
-    note: names), Across classes.
+    note: Across classes.
   - line: 43
-    note: mask), ("sin_gemelo", ~mask), With and without.
+    note: With and without.
   output: The twin results.
   plain: Reports the share of circuits with twins per class, twins across classes, and the finalists'
     scores on circuits with and without a twin.
@@ -14748,9 +14748,9 @@ qcclass.lineabase.ejecutar.build_context:
   - line: 11
     note: Provenance.
   - line: 12
-    note: splits, Circuits.
+    note: Circuits.
   - line: 20
-    note: block, splits), Blocks.
+    note: Blocks.
   output: The study context.
   plain: Builds what every study shares - provenance, cross-validation circuits and blocks, features,
     metadata and output folder.
@@ -14811,7 +14811,7 @@ qcclass.lineabase.ejecutar.run_baseline:
   - line: 18
     note: Targets.
   - line: 21
-    note: rung, classifier, target, One study.
+    note: One study.
   - line: 26
     note: Finalists.
   - line: 30
@@ -15050,9 +15050,9 @@ qcclass.lineabase.estudio.fit_block:
     text: The seed.
   key_lines:
   - line: 11
-    note: fold.train_index, target), Training rows.
+    note: Training rows.
   - line: 16
-    note: train, target, fold), Weights.
+    note: Weights.
   output: The fitted block.
   plain: Trains a classifier on the training part of one block (capped and weighted) for one target and
     keeps its held-out inputs.
@@ -15221,7 +15221,7 @@ qcclass.lineabase.resumen.permutation_importance:
   - line: 16
     note: Score as it is.
   - line: 29
-    note: column, Shuffled.
+    note: Shuffled.
   - line: 35
     note: The drop.
   output: A table of features sorted by importance.
@@ -15555,7 +15555,7 @@ qcclass.medicion.medir.Trainer.__init__:
   - line: 6
     note: Weighted loss.
   - line: 8
-    note: enabled=amp), Scaler.
+    note: Scaler.
   output: The trainer.
   plain: Moves the model to the device, sets the weighted loss and the Adam optimiser, and enables the
     scaler for mixed precision.
@@ -15713,7 +15713,7 @@ qcclass.medicion.medir.load_training_set:
     text: The experiment name.
   key_lines:
   - line: 3
-    note: PROTOCOL, ["train"], Only training.
+    note: Only training.
   - line: 11
     note: Graph sizes.
   - line: 14
@@ -15880,7 +15880,7 @@ qcclass.medicion.medir.run_measurement:
     text: Function told the number of parameters.
   key_lines:
   - line: 18
-    note: experiment), Data check.
+    note: Data check.
   - line: 34
     note: Largest graph.
   - line: 38
@@ -16151,8 +16151,8 @@ qcclass.medicion.monitor.ResourceMonitor.reset:
   key_lines:
   - line: 3
     note: Last sample.
-  - line: 2
-    note: self.reading = self.reading, MonitorReading(), Swap.
+  - line: 5
+    note: Swap.
   output: The reading so far.
   plain: Takes one last memory sample, returns the reading so far and starts a new empty one.
   see_also: []
@@ -16324,7 +16324,7 @@ qcclass.metadatos.replace_scope:
   - line: 17
     note: Rows of those groups are dropped.
   - line: 21
-    note: path), The new log is saved.
+    note: The new log is saved.
   output: The updated log.
   plain: Removes every row of a log that belongs to the groups being redone and adds the new rows, so
     a repeated job does not leave old entries behind.
@@ -16431,13 +16431,13 @@ qcclass.modelos.aristas.EdgeTransform.__call__:
     text: The graph.
   key_lines:
   - line: 11
-    note: 0] = 1, Forward flag.
+    note: Forward flag.
   - line: 17
-    note: '[2, 3, 0, 1]], Roles of the reversed arrow.'
+    note: Roles of the reversed arrow.
   - line: 18
     note: Reversed arrows.
   - line: 26
-    note: list(ANGLE_COLUMNS)] = 0, Angles off.
+    note: Angles off.
   output: The transformed graph.
   plain: Adds two direction flags to every arrow, adds each arrow reversed (with the roles of its own
     ends and the backward flag), and switches off roles, direction or angles as the variant says.
@@ -16724,9 +16724,9 @@ qcclass.modelos.gnn.CircuitGNN.forward:
   - line: 22
     note: Residual layer.
   - line: 30
-    note: dim=1)), Jumping Knowledge.
+    note: Jumping Knowledge.
   - line: 32
-    note: gate = self._pool, Pooling.
+    note: Pooling.
   output: Scores and optional traces.
   plain: Projects each gate, passes messages along the arrows layer after layer (adding each result to
     its input), optionally through a virtual node, combines all layers, pools the circuit into one vector
@@ -17167,7 +17167,7 @@ qcclass.modelos.lotes.NodeBudgetBatchSampler.batches:
   - line: 4
     note: Seed per epoch.
   - line: 8
-    note: order, self.max_nodes), Filled.
+    note: Filled.
   output: The batches.
   plain: Shuffles the graphs with a seed that depends on the epoch, fills batches and cuts to the batch
     limit.
@@ -17279,7 +17279,7 @@ qcclass.modelos.memoria.MemoryModel.fit:
   - line: 13
     note: Least squares.
   - line: 14
-    note: 0, None), No negatives.
+    note: No negatives.
   output: The model.
   plain: Fits the coefficients by least squares on measured megabytes per node and clips negative ones
     to 0.
@@ -17328,7 +17328,7 @@ qcclass.modelos.memoria.MemoryModel.micro_nodes:
   - line: 7
     note: With margin.
   - line: 9
-    note: minimum), Halve.
+    note: Halve.
   output: Nodes per piece.
   plain: Halves the batch budget until the predicted peak times the margin fits in the useful memory,
     never going below the minimum.
@@ -17666,9 +17666,9 @@ qcclass.modelos.referencia.ReferenceGNN.__init__:
     text: Layers.
   key_lines:
   - line: 12
-    note: dim), Input layer.
+    note: Input layer.
   - line: 21
-    note: dim, num_classes), Head.
+    note: Head.
   output: The model.
   plain: Builds the input layer, the GINE layers with their normalisation, and the two heads.
   see_also: []
@@ -17719,7 +17719,7 @@ qcclass.modelos.referencia.class_weight_tensors:
   - line: 6
     note: The weights.
   - line: 11
-    note: 1.0), Default 1.
+    note: Default 1.
   output: Class weights and family weights.
   plain: Reads the protocol's balancing file and gives the class and family weights in the order of their
     numbers (1.0 with a warning when one is missing).
@@ -17977,7 +17977,7 @@ qcclass.seguimiento.entorno.load_env:
     text: The project root.
   key_lines:
   - line: 7
-    note: override=False), Environment wins.
+    note: Environment wins.
   - line: 6
     note: No file.
   output: The path of the file, or nothing.
@@ -18103,7 +18103,7 @@ qcclass.seguimiento.mlflow_cliente.flatten:
     text: Prefix of the keys.
   key_lines:
   - line: 7
-    note: f"{name}."), Nested keys.
+    note: Nested keys.
   - line: 14
     note: MLflow's limit.
   output: Flat keys and values.
@@ -18343,7 +18343,7 @@ qcclass.seguimiento.optuna_cliente.connect:
   - line: 16
     note: Proxy ready.
   - line: 22
-    note: what="Optuna"), Retried check.
+    note: Retried check.
   - line: 25
     note: Wrapped.
   output: A storage with retries.
@@ -18818,7 +18818,7 @@ qcclass.seguimiento.registro.ResilientRun.log_dict:
   - line: 3
     note: Inside the queue folder.
   - line: 7
-    note: parent), Queued.
+    note: Queued.
   output: Nothing.
   plain: Writes some content as JSON inside the queue folder and queues it as a file.
   see_also: []
@@ -18842,7 +18842,7 @@ qcclass.seguimiento.registro.ResilientRun.log_metric:
   - line: 1
     note: The method.
   - line: 3
-    note: step), Delegated.
+    note: Delegated.
   output: Nothing.
   plain: Adds one metric to the queue.
   see_also: []
@@ -18966,7 +18966,7 @@ qcclass.seguimiento.reintentos.Backoff.delays:
   inputs: []
   key_lines:
   - line: 7
-    note: self.maxima), Doubling with a cap.
+    note: Doubling with a cap.
   - line: 9
     note: The remainder.
   output: The waits one by one.
@@ -18987,7 +18987,7 @@ qcclass.seguimiento.reintentos.Backoff.from_env:
   - line: 1
     note: Builds new rules.
   - line: 15
-    note: cls.inicial), First wait.
+    note: First wait.
   output: The waiting rules.
   plain: Reads the three waits from the environment, with the defaults when they are not set.
   see_also: []
@@ -19066,7 +19066,7 @@ qcclass.seguimiento.reintentos.retry:
   - line: 15
     note: Real errors stop.
   - line: 17
-    note: None), Next wait.
+    note: Next wait.
   - line: 22
     note: Wait.
   output: The call's result.
@@ -19118,7 +19118,7 @@ qcclass.seguimiento.servidores.ServerSettings.from_env:
   - line: 1
     note: Builds new settings.
   - line: 7
-    note: DEFAULT_MLFLOW_PORT), MLflow port.
+    note: MLflow port.
   output: The settings.
   plain: Reads the folder (required), the host and the two ports from the environment, with defaults.
   see_also: []
@@ -19252,7 +19252,7 @@ qcclass.seguimiento.servidores.running_pid:
     text: The service.
   key_lines:
   - line: 8
-    note: 0), Existence check.
+    note: Existence check.
   - line: 10
     note: Stale file removed.
   output: The pid or nothing.
@@ -19273,11 +19273,11 @@ qcclass.seguimiento.servidores.start:
     text: The server settings.
   key_lines:
   - line: 11
-    note: service) or _spawn, Only if not running.
+    note: Only if not running.
   - line: 12
     note: Keep awake.
   - line: 17
-    note: START_TIMEOUT), Wait.
+    note: Wait.
   output: The pids.
   plain: Creates the folders, starts the servers that are not running, keeps the Mac awake while MLflow
     runs, and waits until both answer.
@@ -19567,7 +19567,7 @@ qcclass.versionado.final_evaluation_permit:
   - line: 8
     note: Only one command.
   - line: 10
-    note: PREREGISTRATION_TAG), Pre-registration first.
+    note: Pre-registration first.
   - line: 15
     note: The private token.
   output: The permit.
@@ -19800,7 +19800,7 @@ qcclass.versionado.write_version:
   - line: 12
     note: Global fingerprint.
   - line: 19
-    note: config.rutas.version), Saved.
+    note: Saved.
   output: The version record.
   plain: Fingerprints the versioned files and writes VERSION.json; it refuses to version an incomplete
     dataset.
