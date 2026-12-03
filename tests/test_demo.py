@@ -46,7 +46,7 @@ def test_schema_files_are_up_to_date(repo_root: Path) -> None:
         stored = (repo_root / s.SCHEMA_DIR / name).read_text(encoding="utf-8")
         assert stored == s.schema_text(model), f"run qcclass esquema-demo ({name})"
         jsonschema.Draft202012Validator.check_schema(json.loads(stored))
-    assert s.SCHEMA_VERSION == "0.1.0"
+    assert s.SCHEMA_VERSION == "0.1.1"
 
 
 def _blocky_circuit() -> QuantumCircuit:
@@ -225,6 +225,25 @@ def test_global_example_is_valid(tmp_path: Path, repo_root: Path) -> None:
         decisions=s.Section(status="pending"),
         dataset=s.Section(status="pending"),
         measurements=s.Section(status="pending"),
+        phases=s.Section(
+            status="available",
+            data=[
+                s.PhaseInfo(
+                    id="12",
+                    group="network",
+                    name="Búsqueda",
+                    status="closed",
+                    started="2026-11-25",
+                    closed="2026-11-30",
+                    closing_commit="2e70659",
+                    machines=["rtx3050"],
+                    lost_hours=17.7,
+                    metrics=[s.PhaseMetric(name="F1", value=97.91, std=0.61, unit="%", source="x")],
+                    compute_hours={"rtx3050": 68.0},
+                    decision_ids=[1, 2],
+                )
+            ],
+        ),
     )
     _validator(s.GlobalExport).validate(json.loads(example.model_dump_json()))
     bad = json.loads(example.model_dump_json())
@@ -300,9 +319,113 @@ def test_decision_rows_keep_escaped_pipes(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (row,) = _decisions(tmp_path).data
+    assert row.id == 1
     assert (row.phase, row.decision, row.reason, row.alternative) == (
         "11b",
         "error |a − b|",
         "porque",
         "otra",
     )
+
+
+# --------------------------------------------------------------------------------------------
+# Phases (schema 0.1.1)
+# --------------------------------------------------------------------------------------------
+
+
+def test_phases_file_of_the_repository(repo_root: Path) -> None:
+    from qcclass.demo.fases import PHASE_ORDER, load_phases
+
+    entries = load_phases(repo_root / "docs" / "FASES.yaml", repo_root)
+    assert tuple(e.info.id for e in entries) == PHASE_ORDER
+    status = {e.info.id: e.info.status for e in entries}
+    assert status["12"] == "closed" and status["13"] == "running" and status["18"] == "pending"
+
+
+def _phases_yaml(tmp_path: Path, repo_root: Path, change=None) -> Path:
+    import yaml
+
+    data = yaml.safe_load((repo_root / "docs" / "FASES.yaml").read_text(encoding="utf-8"))
+    if change:
+        change(data["fases"])
+    path = tmp_path / "FASES.yaml"
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    return path
+
+
+def test_phases_file_rules(tmp_path: Path, repo_root: Path) -> None:
+    from qcclass.demo.fases import load_phases
+
+    def invented(phases):
+        phases[11]["metricas"] = [  # 11 is phase 10: a figure that is not in its report
+            {
+                "nombre": "x",
+                "valor": 12.345,
+                "unidad": "%",
+                "archivo": "results/baseline/RESUMEN.md",
+            }
+        ]
+
+    def not_a_report(phases):
+        phases[12]["metricas"] = [
+            {"nombre": "x", "valor": 1, "unidad": "h", "archivo": "docs/DECISIONES.md"}
+        ]
+
+    def wrong_group(phases):
+        phases[0]["grupo"] = "network"
+
+    def open_but_closed(phases):
+        phases[13]["cierre"] = "2026-12-03"
+
+    def swapped(phases):
+        phases[10], phases[11] = phases[11], phases[10]
+
+    for change, message in (
+        (invented, "is not in"),
+        (not_a_report, "not a report"),
+        (wrong_group, "group"),
+        (open_but_closed, "running phase"),
+        (swapped, "order"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            load_phases(_phases_yaml(tmp_path, repo_root, change), repo_root)
+
+
+def test_phases_section_hours_and_decisions(tmp_path: Path, repo_root: Path) -> None:
+    from types import SimpleNamespace
+
+    from qcclass.demo.fases import load_phases, phases_section, run_hours
+
+    def run(status, start, end, machine, total=None):
+        metrics = {} if total is None else {"segundos_totales": total}
+        return SimpleNamespace(
+            info=SimpleNamespace(status=status, start_time=start, end_time=end),
+            data=SimpleNamespace(metrics=metrics, tags={"equipo": machine}),
+        )
+
+    runs = {
+        "gnn_fase11": [run("FINISHED", 0, 3_600_000, "rtx3050")],
+        "gnn_ablaciones": [
+            run("FINISHED", 0, 80 * 3_600_000, "rtx3050", total=1800),  # end time moved
+            run("RUNNING", 0, None, "rtx3050"),
+        ],
+    }
+    client = SimpleNamespace(
+        get_experiment_by_name=lambda name: SimpleNamespace(experiment_id=name),
+        search_runs=lambda ids, max_results: runs.get(ids[0], []),
+    )
+    assert run_hours(runs["gnn_ablaciones"][1]) is None
+    entries = load_phases(repo_root / "docs" / "FASES.yaml", repo_root)
+    decisions = [
+        s.Decision(id=1, date="d", phase="12", decision="a", reason="b", alternative="c"),
+        s.Decision(
+            id=2, date="d", phase="12 (anotado en la 10)", decision="a", reason="b", alternative="c"
+        ),
+        s.Decision(id=3, date="d", phase="M", decision="a", reason="b", alternative="c"),
+    ]
+    section = phases_section(entries, decisions, client)
+    rows = {p.id: p for p in section.data}
+    assert rows["11"].compute_hours == {"rtx3050": 1.0}
+    assert rows["13"].compute_hours == {"rtx3050": 0.5}
+    assert rows["1"].compute_hours is None and rows["10"].compute_hours is None
+    assert rows["12"].decision_ids == [1, 2] and rows["10"].decision_ids == []

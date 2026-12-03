@@ -47,6 +47,8 @@ globales:                              # sections of the global file filled from
   historial_optuna: results/busqueda_gnn/gnn_aleatorio_v1/historial.csv   # phase 12 report
                                        # (qcclass informe-busqueda-gnn); the search space and
                                        # the fixed settings wait for schema 0.2.0
+  fases: docs/FASES.yaml               # phases of the project (schema 0.1.1); the compute
+                                       # hours are read from MLflow (read only)
 
 limites:                               # guide per circuit (a warning above them)
   json_mb: 2

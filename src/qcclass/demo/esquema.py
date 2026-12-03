@@ -1,4 +1,4 @@
-"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.1.0).
+"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.1.1).
 
 Two kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
 :func:`write_schemas`, ``qcclass esquema-demo``):
@@ -9,7 +9,7 @@ Two kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
   unknown check.
 * ``global.schema.json`` (:class:`GlobalExport`): classes, families, the 2D reference map,
   confusion matrices, baseline ladder, training curves, Optuna history, ablations, decisions,
-  dataset statistics, measurements and versions.
+  dataset statistics, measurements, versions and the phases of the project.
 
 Binary traces (``trazas.bin``): float16 little-endian tensors stored one after the other in
 row-major order; :class:`TraceTensor` gives the name, byte offset and shape of each one.
@@ -18,6 +18,10 @@ Conventions: keys in English; class, family and block names as in the dataset. E
 carries ``schema_version`` and ``provisional`` (``true`` for the phase 11b export).
 Sections of the global file that do not exist yet are :class:`Section` with
 ``status = "pending"`` and ``data = null``.
+
+Versions: 0.1.0 (phase 11b); 0.1.1 adds, without changing anything else, ``id`` to every
+decision and the ``phases`` section (:class:`PhaseInfo`, from ``docs/FASES.yaml``, the MLflow
+runs of each phase and the decision log).
 """
 
 import json
@@ -26,7 +30,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "0.1.1"
 SCHEMA_DIR = Path("esquema") / "demo"
 CIRCUIT_SCHEMA_FILE = "circuito.schema.json"
 GLOBAL_SCHEMA_FILE = "global.schema.json"
@@ -308,7 +312,7 @@ class UnknownCheck(_Model):
 class CircuitExport(_Model):
     """One gallery circuit (``circuito.json``)."""
 
-    schema_version: Literal["0.1.0"] = SCHEMA_VERSION
+    schema_version: Literal["0.1.1"] = SCHEMA_VERSION
     provisional: bool
     slug: str
     selection: Selection
@@ -422,6 +426,7 @@ class TrainingCurve(_Model):
 class Decision(_Model):
     """A row of the decision log (docs/DECISIONES.md)."""
 
+    id: int = Field(description="Position of the row in the log (1 = first), in this export.")
     date: str
     phase: str
     decision: str
@@ -462,10 +467,42 @@ class GalleryEntry(_Model):
     family: str | None
 
 
+class PhaseMetric(_Model):
+    """A figure of a phase, copied from one of its reports."""
+
+    name: str
+    value: float
+    std: float | None = None
+    unit: str
+    source: str = Field(description="Report or RESUMEN.md the figure comes from.")
+
+
+PHASE_GROUPS = ("data", "foundations", "network", "understanding", "verdict", "sharing")
+
+
+class PhaseInfo(_Model):
+    """A phase of the project (docs/FASES.yaml)."""
+
+    id: str
+    group: Literal["data", "foundations", "network", "understanding", "verdict", "sharing"]
+    name: str
+    status: Literal["closed", "running", "pending"]
+    started: str | None = Field(description="Date of its first commit (git).")
+    closed: str | None = Field(description="Date of its closing commit (git).")
+    closing_commit: str | None
+    machines: list[str]
+    lost_hours: float | None = None
+    metrics: list[PhaseMetric]
+    compute_hours: dict[str, float] | None = Field(
+        description="Hours of its MLflow runs per machine; null if not recorded."
+    )
+    decision_ids: list[int] = Field(description="ids of its rows in the decisions section.")
+
+
 class GlobalExport(_Model):
     """Global views (``global.json``)."""
 
-    schema_version: Literal["0.1.0"] = SCHEMA_VERSION
+    schema_version: Literal["0.1.1"] = SCHEMA_VERSION
     provisional: bool
     generated_at: str
     versions: Versions
@@ -483,6 +520,7 @@ class GlobalExport(_Model):
     decisions: Section[list[Decision]]
     dataset: Section[DatasetStats]
     measurements: Section[list[MachineMeasurement]]
+    phases: Section[list[PhaseInfo]]
 
 
 SCHEMAS = {CIRCUIT_SCHEMA_FILE: CircuitExport, GLOBAL_SCHEMA_FILE: GlobalExport}

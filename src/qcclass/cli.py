@@ -1122,7 +1122,17 @@ def exportar_demo(
     try:
         load_env(dataset.rutas.raiz)
         demo = load_demo_config(experimento, dataset.rutas.raiz)
-        report = export_demo(dataset, split_config, demo, provisional=True)
+        client = None
+        if demo.phases is not None:  # compute hours of the phases: MLflow is only read
+            import mlflow
+
+            from qcclass.seguimiento.mlflow_cliente import tracking_uri
+
+            if _ping_servers(dataset):
+                raise typer.Exit(code=1)
+            mlflow.set_tracking_uri(tracking_uri())
+            client = mlflow.MlflowClient()
+        report = export_demo(dataset, split_config, demo, provisional=True, mlflow_client=client)
         checked = validate_export(report.directory)
     except (ConfigError, VersionError, ValueError, FileNotFoundError) as exc:
         typer.echo(f"Error: {exc}", err=True)

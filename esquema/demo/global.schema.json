@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.1.0/global.schema.json",
-  "x-schema-version": "0.1.0",
+  "$id": "qtagger/demo/0.1.1/global.schema.json",
+  "x-schema-version": "0.1.1",
   "$defs": {
     "Architecture": {
       "additionalProperties": false,
@@ -239,6 +239,11 @@
       "additionalProperties": false,
       "description": "A row of the decision log (docs/DECISIONES.md).",
       "properties": {
+        "id": {
+          "description": "Position of the row in the log (1 = first), in this export.",
+          "title": "Id",
+          "type": "integer"
+        },
         "date": {
           "title": "Date",
           "type": "string"
@@ -261,6 +266,7 @@
         }
       },
       "required": [
+        "id",
         "date",
         "phase",
         "decision",
@@ -565,6 +571,183 @@
       "title": "ModelInfo",
       "type": "object"
     },
+    "PhaseInfo": {
+      "additionalProperties": false,
+      "description": "A phase of the project (docs/FASES.yaml).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "data",
+            "foundations",
+            "network",
+            "understanding",
+            "verdict",
+            "sharing"
+          ],
+          "title": "Group",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "closed",
+            "running",
+            "pending"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "started": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Date of its first commit (git).",
+          "title": "Started"
+        },
+        "closed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Date of its closing commit (git).",
+          "title": "Closed"
+        },
+        "closing_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Closing Commit"
+        },
+        "machines": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Machines",
+          "type": "array"
+        },
+        "lost_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lost Hours"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/PhaseMetric"
+          },
+          "title": "Metrics",
+          "type": "array"
+        },
+        "compute_hours": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hours of its MLflow runs per machine; null if not recorded.",
+          "title": "Compute Hours"
+        },
+        "decision_ids": {
+          "description": "ids of its rows in the decisions section.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Decision Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "group",
+        "name",
+        "status",
+        "started",
+        "closed",
+        "closing_commit",
+        "machines",
+        "metrics",
+        "compute_hours",
+        "decision_ids"
+      ],
+      "title": "PhaseInfo",
+      "type": "object"
+    },
+    "PhaseMetric": {
+      "additionalProperties": false,
+      "description": "A figure of a phase, copied from one of its reports.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "std": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Std"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "source": {
+          "description": "Report or RESUMEN.md the figure comes from.",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "source"
+      ],
+      "title": "PhaseMetric",
+      "type": "object"
+    },
     "ReferenceMap": {
       "additionalProperties": false,
       "description": "2D projection of the summary vectors of known circuits.",
@@ -865,6 +1048,52 @@
       "title": "Section[list[MachineMeasurement]]",
       "type": "object"
     },
+    "Section_list_PhaseInfo__": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "available",
+            "provisional",
+            "pending"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PhaseInfo"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Section[list[PhaseInfo]]",
+      "type": "object"
+    },
     "Section_list_TrainingCurve__": {
       "additionalProperties": false,
       "properties": {
@@ -1045,7 +1274,7 @@
       "description": "Versions behind an export.",
       "properties": {
         "schema_version": {
-          "default": "0.1.0",
+          "default": "0.1.1",
           "title": "Schema Version",
           "type": "string"
         },
@@ -1088,8 +1317,8 @@
   "description": "Global views (``global.json``).",
   "properties": {
     "schema_version": {
-      "const": "0.1.0",
-      "default": "0.1.0",
+      "const": "0.1.1",
+      "default": "0.1.1",
       "title": "Schema Version",
       "type": "string"
     },
@@ -1161,6 +1390,9 @@
     },
     "measurements": {
       "$ref": "#/$defs/Section_list_MachineMeasurement__"
+    },
+    "phases": {
+      "$ref": "#/$defs/Section_list_PhaseInfo__"
     }
   },
   "required": [
@@ -1180,7 +1412,8 @@
     "ablations",
     "decisions",
     "dataset",
-    "measurements"
+    "measurements",
+    "phases"
   ],
   "title": "GlobalExport",
   "type": "object"

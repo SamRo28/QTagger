@@ -1,0 +1,220 @@
+# Fases del proyecto para la página de fases de QTaggerDemo (sección `phases` de global.json,
+# esquema 0.1.1). Cada commit de cierre de fase actualiza este archivo y regenera la
+# exportación de la demo (PLAN_Modelos.md, fase 11b, ampliación).
+#
+# - Fechas y commits: historial de git (primer commit de la fase y commit de cierre). Las
+#   fases 1 a 4 se subieron en un único commit (001c97d), y la 6 con la 7 (5f9fe25).
+# - equipos: los que ejecutaron trabajo de la fase (el m1pro sirve MLflow y Optuna desde la
+#   fase 9; figura solo donde además entrenó o se montó).
+# - metricas: solo cifras que ya están en un informe o un RESUMEN.md, con su archivo; la
+#   exportación comprueba que cada cifra aparece tal cual en él.
+# - experimentos_mlflow: los experimentos cuyas ejecuciones suman las horas de cómputo de la
+#   fase (compute_hours). Sin experimentos, compute_hours = null.
+# - horas_perdidas: horas con un equipo parado por una incidencia documentada en DECISIONES.md.
+
+fases:
+  - id: "1"
+    grupo: data
+    nombre: Esqueleto del repositorio
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 001c97d
+    equipos: [m3pro]
+    metricas: []
+
+  - id: "2"
+    grupo: data
+    nombre: Configuración
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 001c97d
+    equipos: [m3pro]
+    metricas: []
+
+  - id: "3"
+    grupo: data
+    nombre: Generación desde MQT Bench (F1)
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 001c97d
+    equipos: [m3pro]
+    metricas: []
+
+  - id: "4"
+    grupo: data
+    nombre: Oráculos propios (ampliación del dataset)
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 001c97d
+    equipos: [m3pro]
+    metricas: []
+
+  - id: "5"
+    grupo: data
+    nombre: Aplanado, normalización y deduplicación (F2)
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 7b22f8c
+    equipos: [m3pro]
+    metricas:
+      - {nombre: Circuitos canónicos, valor: 19710, unidad: circuitos, archivo: results/informe_deduplicacion.md}
+      - {nombre: Duplicados exactos, valor: 3772, unidad: circuitos, archivo: results/informe_deduplicacion.md}
+      - {nombre: Excluidos por conflicto de etiquetas, valor: 92, unidad: circuitos, archivo: results/informe_deduplicacion.md}
+      - {nombre: Circuitos útiles, valor: 15846, unidad: circuitos, archivo: results/informe_deduplicacion.md}
+
+  - id: "6"
+    grupo: data
+    nombre: Formatos de entrada (F3 a F7)
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 5f9fe25
+    equipos: [m3pro]
+    metricas: []
+
+  - id: "7"
+    grupo: data
+    nombre: Particiones
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: 264714e
+    equipos: [m3pro]
+    metricas:
+      - {nombre: "aleatorio: circuitos de train", valor: 6366, unidad: circuitos, archivo: results/informe_particiones.md}
+      - {nombre: "aleatorio: grupos de train", valor: 1301, unidad: grupos, archivo: results/informe_particiones.md}
+      - {nombre: "aleatorio: circuitos de val", valor: 2848, unidad: circuitos, archivo: results/informe_particiones.md}
+      - {nombre: "aleatorio: grupos de val", valor: 549, unidad: grupos, archivo: results/informe_particiones.md}
+
+  - id: "8"
+    grupo: data
+    nombre: Control de calidad y pipeline completo
+    estado: closed
+    inicio: "2026-11-23"
+    cierre: "2026-11-23"
+    commit_cierre: e93901a
+    equipos: [m3pro]
+    metricas:
+      - {nombre: Circuitos raw, valor: 8886, unidad: circuitos, archivo: results/informe_dataset.md}
+      - {nombre: Circuitos canónicos, valor: 19710, unidad: circuitos, archivo: results/informe_dataset.md}
+      - {nombre: Circuitos útiles tras deduplicar, valor: 15846, unidad: circuitos, archivo: results/informe_dataset.md}
+      - {nombre: Variantes etiquetadas (F7), valor: 3740, unidad: circuitos, archivo: results/informe_dataset.md}
+
+  - id: "9"
+    grupo: foundations
+    nombre: Infraestructura común
+    estado: closed
+    inicio: "2026-11-24"
+    cierre: "2026-11-24"
+    commit_cierre: 5e07138
+    equipos: [m3pro, m1pro, rtx3050]
+    experimentos_mlflow: [prueba_fase9]
+    metricas: []
+
+  - id: "10"
+    grupo: foundations
+    nombre: Línea base
+    estado: closed
+    inicio: "2026-11-24"
+    cierre: "2026-11-25"
+    commit_cierre: c09d7c1
+    equipos: [m3pro]
+    # linea_base_v1 registra cada estudio al terminar (ejecuciones de segundos): su duración
+    # no es el cómputo, así que compute_hours queda en null. Minutos de búsqueda por estudio
+    # en results/baseline/RESUMEN.md.
+    experimentos_mlflow: []
+    metricas:
+      - {nombre: "Finalista e7 (random_forest): F1 macro de algoritmo, validación cruzada", valor: 57.3, desviacion: 0.6, unidad: "%", archivo: results/baseline/RESUMEN.md}
+      - {nombre: "Finalista f3 (random_forest): F1 macro de algoritmo, validación cruzada", valor: 84.8, desviacion: 1.8, unidad: "%", archivo: results/baseline/RESUMEN.md}
+      - {nombre: "Finalista wl (hist_gradient_boosting): F1 macro de algoritmo, validación cruzada", valor: 97.7, desviacion: 0.7, unidad: "%", archivo: results/baseline/RESUMEN.md}
+
+  - id: "11"
+    grupo: network
+    nombre: Implementación de la GNN
+    estado: closed
+    inicio: "2026-11-25"
+    cierre: "2026-11-25"
+    commit_cierre: ac2527d
+    equipos: [rtx3050]
+    experimentos_mlflow: [gnn_fase11]
+    metricas: []
+
+  - id: "11b"
+    grupo: network
+    nombre: Contrato de datos para QTaggerDemo y exportación provisional
+    estado: closed
+    inicio: "2026-11-26"
+    cierre: "2026-11-26"
+    commit_cierre: "2520159"
+    equipos: [m3pro]
+    experimentos_mlflow: [demo_provisional]
+    metricas: []
+
+  - id: "12"
+    grupo: network
+    nombre: Búsqueda de hiperparámetros de la GNN
+    estado: closed
+    inicio: "2026-11-25"
+    cierre: "2026-11-30"
+    commit_cierre: 2e70659
+    equipos: [rtx3050, m1pro]
+    horas_perdidas: 17.7          # incidencias 1 (10,9 h) y 3 (6,8 h): WSL parado
+    experimentos_mlflow: [gnn_fase12_pruebas, gnn_aleatorio_v1, gnn_mejor]
+    metricas:
+      - {nombre: "Intento 19: F1 macro de algoritmo, validación cruzada", valor: 97.91, desviacion: 0.61, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: "Intento 19: F1 macro de familia, validación cruzada", valor: 98.96, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: "Intento 19: F1 macro de algoritmo fuera de bloque", valor: 97.90, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: Intentos de la búsqueda, valor: 54, unidad: intentos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: Duración de la búsqueda, valor: 66.7, unidad: h, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: Intentos en la meseta, valor: 18, unidad: intentos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: "Ruido de la GPU: desviación típica entre 4 ejecuciones idénticas del bloque 0", valor: 0.28, unidad: puntos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {nombre: "GNN − WL, F1 macro global fuera de bloque (exploratoria)", valor: 0.15, unidad: puntos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+
+  - id: "13"
+    grupo: understanding
+    nombre: Ablaciones y modelo secuencial
+    estado: running
+    inicio: "2026-11-30"
+    equipos: [rtx3050]
+    experimentos_mlflow: [gnn_ablaciones_prueba, gnn_ablaciones]
+    metricas: []
+
+  - id: "14"
+    grupo: understanding
+    nombre: Pre-registro
+    estado: pending
+    equipos: []
+    metricas: []
+
+  - id: "15"
+    grupo: verdict
+    nombre: Modelos finales
+    estado: pending
+    equipos: []
+    metricas: []
+
+  - id: "16"
+    grupo: verdict
+    nombre: Puesta a punto en validación
+    estado: pending
+    equipos: []
+    metricas: []
+
+  - id: "17"
+    grupo: verdict
+    nombre: Evaluación final única
+    estado: pending
+    equipos: []
+    metricas: []
+
+  - id: "18"
+    grupo: sharing
+    nombre: Publicación y artefactos para el proyecto visual
+    estado: pending
+    equipos: []
+    metricas: []

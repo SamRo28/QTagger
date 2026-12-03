@@ -109,6 +109,7 @@ class DemoExportConfig:
     max_binary_mb: float
     raw: dict[str, Any] = field(default_factory=dict)
     optuna_history: Path | None = None
+    phases: Path | None = None
 
 
 def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
@@ -124,6 +125,7 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
         limits = data.get("limites") or {}
         directory = model.get("directorio")
         history = (data.get("globales") or {}).get("historial_optuna")
+        phases = (data.get("globales") or {}).get("fases")
         return DemoExportConfig(
             name=str(data["nombre"]),
             seed=int(data["semilla"]),
@@ -153,6 +155,7 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
             max_binary_mb=float(limits.get("binario_mb", 5)),
             raw=data,
             optuna_history=root / str(history) if history else None,
+            phases=root / str(phases) if phases else None,
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise ConfigError(f"{Path(path).name}: {exc}") from exc
@@ -775,6 +778,7 @@ def _decisions(root: Path) -> s.Section:
             if len(cells) >= 4:
                 rows.append(
                     s.Decision(
+                        id=len(rows) + 1,
                         date=match.group(1),
                         phase=cells[0],
                         decision=cells[1],
@@ -888,12 +892,33 @@ class ExportReport:
     circuits: list[s.CircuitExport]
 
 
+def _phases(demo: DemoExportConfig, root: Path, decisions: s.Section, client: Any) -> s.Section:
+    """The phases of the project (``docs/FASES.yaml``; MLflow is only read)."""
+    from qcclass.demo.fases import load_phases, phases_section
+
+    if demo.phases is None:
+        return s.Section(status="pending", note="no globales.fases in the configuration")
+    if client is None:
+        raise ValueError("the phases section needs the MLflow server (compute hours)")
+    return phases_section(load_phases(demo.phases, root), decisions.data or [], client)
+
+
 def export_demo(
-    config: DatasetConfig, splits: SplitsConfig, demo: DemoExportConfig, *, provisional: bool
+    config: DatasetConfig,
+    splits: SplitsConfig,
+    demo: DemoExportConfig,
+    *,
+    provisional: bool,
+    mlflow_client: Any | None = None,
 ) -> ExportReport:
-    """Run the export (see the module docstring)."""
+    """Run the export (see the module docstring); ``mlflow_client`` (read only) gives the
+    compute hours of the phases."""
     if not provisional:
         raise ValueError("only the provisional export exists before phase 18 (--provisional)")
+    if demo.phases is not None:  # check docs/FASES.yaml before the long part
+        from qcclass.demo.fases import load_phases
+
+        load_phases(demo.phases, config.rutas.raiz)
     stamp = version_stamp(config)
     run = find_run(config, demo)
     logger.info("model: %s", run)
@@ -957,6 +982,7 @@ def export_demo(
     git = git_state(config.rutas.raiz)
     classes_info, families_info = _classes(config, view.pool)
     provisional_note = "provisional: phase 11 reference model on one block"
+    decisions = _decisions(config.rutas.raiz)
     global_export = s.GlobalExport(
         provisional=True,
         generated_at=datetime.now(UTC).isoformat(timespec="seconds"),
@@ -982,9 +1008,10 @@ def export_demo(
         ),
         optuna_history=_optuna_history(demo.optuna_history),
         ablations=s.Section(status="pending", note="phase 13"),
-        decisions=_decisions(config.rutas.raiz),
+        decisions=decisions,
         dataset=_dataset(config, stamp),
         measurements=_measurements(config),
+        phases=_phases(demo, config.rutas.raiz, decisions, mlflow_client),
     )
     write_text_atomic(global_export.model_dump_json(), output / GLOBAL_FILE)
     files, over = check_sizes(output, demo)
