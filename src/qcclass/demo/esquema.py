@@ -541,7 +541,7 @@ SEE_ALSO_PATTERN = r"^(scene:(1[0-2]|[1-9])|page:/[a-z0-9/_-]*)$"
 class ModuleExplanation(_Model):
     """Explanation of a package or module, one sentence each.
 
-    ``source_hash`` is the hash of the whole file when it was written.
+    ``source_hash`` is the hash of the public part of the file when it was written.
     """
 
     summary: str
@@ -600,12 +600,18 @@ class CodeNode(_Model):
     ``module.Class.method``). Lines are those of the file of the working tree; for classes,
     functions and methods they start at the first decorator. ``source`` (classes, functions and
     methods) is that text without the common indentation; ``source_hash`` is the first 16 hex
-    digits of the SHA-256 of the normalised text (no trailing spaces, no blank lines at either
-    end, no common indentation), of the whole file for packages and modules.
+    digits of the SHA-256 of a normalised text (no trailing spaces, no blank lines at either
+    end, no common indentation).
 
-    ``born_phase`` is the first closed phase whose closing commit has the node (``null``: only
-    after the last closed phase); ``changed_in_phases`` the later closed phases whose closing
-    commit has a different ``source_hash``.
+    ``source_hash`` of functions and methods covers their whole code; that of packages,
+    modules and classes only their public part (names, signatures and base classes, no
+    bodies), so a change inside a function does not make the explanation of its module stale.
+
+    ``born_phase`` is the first closed phase (group of phases sharing a closing commit, named
+    by its first phase) that has the node; a module is born with its first class or function,
+    a package with the first one anywhere inside it (``null``: only after the last closed
+    phase). ``changed_in_phases``: the later groups whose closing commit has another
+    ``source_hash``.
     """
 
     id: str
@@ -653,13 +659,16 @@ class CliCommand(_Model):
 
 
 class PhaseCode(_Model):
-    """The package at the closing commit of a closed phase (read with ``git``, no checkout).
+    """The package at a closing commit (read with ``git``, no checkout).
 
-    ``added``, ``changed`` and ``removed`` are node ids against the previous closed phase
-    (phases that share a closing commit have empty lists).
+    ``phases``: the closed phases whose closing commit it is (phases 1 to 4 share one; the
+    demo shows them together); ``born_phase`` and ``changed_in_phases`` of the nodes name a
+    group by its first phase. ``nodes`` counts the nodes already born; ``added``, ``changed``
+    and ``removed`` are node ids against the previous group (a module is born with its first
+    class or function, see :class:`CodeNode`).
     """
 
-    phase: str
+    phases: list[str] = Field(min_length=1)
     commit: str
     nodes: int
     lines: int
@@ -671,7 +680,8 @@ class PhaseCode(_Model):
 class LayoutPoint(_Model):
     """Fixed position of a package or module on the map, in ``[0, 1]`` (``y`` downwards).
 
-    Computed once over every module that exists now or in a closed phase.
+    Kept in ``docs/codigo/disposicion.json``: each export only places the modules that are
+    not there yet, so the map does not move between phases nor between exports.
     """
 
     id: str

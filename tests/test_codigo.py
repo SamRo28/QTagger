@@ -165,33 +165,72 @@ def _git(root: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-def test_phase_history_from_commits(tmp_path: Path) -> None:
+def _repo(tmp_path: Path) -> Path:
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "config", "user.email", "test@example.com")
     _git(tmp_path, "config", "user.name", "test")
-    source = tmp_path / "src" / "qcclass"
+    return tmp_path / "src" / "qcclass"
+
+
+def _commit(root: Path, message: str) -> str:
+    _git(root, "add", ".")
+    _git(root, "commit", "-qm", message)
+    return _git(root, "rev-parse", "HEAD")
+
+
+def test_phase_history_from_commits(tmp_path: Path) -> None:
+    source = _repo(tmp_path)
     source.mkdir(parents=True)
     (source / "__init__.py").write_text("")
     (source / "a.py").write_text("def f():\n    return 1\n\n\ndef g():\n    return 2\n")
-    _git(tmp_path, "add", ".")
-    _git(tmp_path, "commit", "-qm", "one")
-    first = _git(tmp_path, "rev-parse", "HEAD")
+    (source / "b.py").write_text('"""Empty skeleton."""\n')
+    first = _commit(tmp_path, "one")
     (source / "a.py").write_text("def f():\n    return 10\n")
     (source / "b.py").write_text("class K:\n    pass\n")
-    _git(tmp_path, "add", ".")
-    _git(tmp_path, "commit", "-qm", "two")
-    second = _git(tmp_path, "rev-parse", "HEAD")
+    second = _commit(tmp_path, "two")
 
     history = c.phase_history(tmp_path, [("1", first), ("2", first), ("3", second)])
-    assert [p.phase for p in history.phases] == ["1", "2", "3"]
-    assert history.phases[1].added == history.phases[1].changed == []  # shared commit
+    assert [p.phases for p in history.phases] == [["1", "2"], ["3"]]  # shared commit
     assert history.born["qcclass.a.f"] == "1" and history.born["qcclass.b.K"] == "3"
-    assert history.changed["qcclass.a.f"] == ["3"] and "qcclass.a" in history.changed
-    assert history.phases[2].removed == ["qcclass.a.g"]
-    assert history.phases[0].lines == 6 and history.phases[2].lines == 4
+    assert history.born["qcclass.b"] == "3"  # born with its first class, not with the file
+    assert history.born["qcclass"] == "1"
+    assert "qcclass.b" in history.phases[1].added and "qcclass.b" not in history.phases[0].added
+    assert history.changed["qcclass.a.f"] == ["3"]
+    assert history.changed["qcclass.a"] == ["3"]  # g left the public part
+    assert "qcclass.b" not in history.changed  # born in 3, not changed
+    assert history.phases[1].removed == ["qcclass.a.g"]
+    assert history.phases[0].lines == 7 and history.phases[1].lines == 4
     assert history.modules == {"qcclass", "qcclass.a", "qcclass.b"}
     with pytest.raises(ValueError, match="does not follow"):
         c.phase_history(tmp_path, [("1", second), ("2", first)])
+
+
+def test_public_part_hashes_ignore_bodies(tmp_path: Path) -> None:
+    before = (
+        "X = 1\n_y = 2\n\n\nclass A(B):\n    n: int = 3\n\n    def m(self):\n        return 1\n"
+    )
+    body = before.replace("return 1", "return 2").replace("X = 1", "X = 5")
+    private = before + "\n\ndef _h():\n    pass\n"
+    public = before + "\n\ndef h(a):\n    pass\n"
+    method = before.replace("def m(self)", "def m(self, z)")
+    nodes = {
+        name: {n.id: n for n in c.parse_module(Path("q/m.py"), text).nodes}
+        for name, text in [
+            ("before", before),
+            ("body", body),
+            ("private", private),
+            ("public", public),
+            ("method", method),
+        ]
+    }
+    module, cls, fn = "q.m", "q.m.A", "q.m.A.m"
+    assert nodes["body"][module].source_hash == nodes["before"][module].source_hash
+    assert nodes["body"][cls].source_hash == nodes["before"][cls].source_hash
+    assert nodes["body"][fn].source_hash != nodes["before"][fn].source_hash
+    assert nodes["private"][module].source_hash == nodes["before"][module].source_hash
+    assert nodes["public"][module].source_hash != nodes["before"][module].source_hash
+    assert nodes["method"][cls].source_hash != nodes["before"][cls].source_hash
+    assert nodes["method"][module].source_hash == nodes["before"][module].source_hash
 
 
 def _explain(tmp_path: Path, entries: dict) -> dict:
@@ -230,7 +269,7 @@ def test_explanations_checked_against_the_code(tmp_path: Path) -> None:
         "pkg.util._hidden": {"title": "t", "plain": "p", "source_hash": hidden.source_hash},
     }
     _explain(tmp_path, good)
-    loaded = c.load_explanations(tmp_path, nodes, decisions=3)
+    loaded = c.load_explanations(tmp_path, nodes, decisions=3).by_node
     assert c.status(nodes["pkg.util.helper"], loaded["pkg.util.helper"]) == "fresh"
     assert c.status(nodes["pkg.util"], loaded["pkg.util"]) == "stale"
     assert c.status(nodes["pkg.util.helper"], None) == "missing"
@@ -245,11 +284,45 @@ def test_explanations_checked_against_the_code(tmp_path: Path) -> None:
         ({"pkg.util.helper": _member(helper, decision_ids=[9])}, "no decision 9"),
         ({"pkg.util.helper": _member(helper, see_also=["scene:13"])}, "see_also"),
         ({"pkg.util.helper": _member(helper, key_lines=[far_line, far_line])}, "beyond"),
+        ({"pkg.util.helper": _member(helper, inputs=[], source_hash="other")}, None),  # stale
     ]
     for entries, message in bad:
         _explain(tmp_path, entries)
+        if message is None:  # a stale explanation is only checked against the schema
+            c.load_explanations(tmp_path, nodes, decisions=3)
+            continue
         with pytest.raises(ValueError, match=message):
             c.load_explanations(tmp_path, nodes, decisions=3)
+
+
+def test_explanations_of_a_pending_branch(tmp_path: Path) -> None:
+    nodes = _explain(tmp_path, {})
+    changed = {
+        **PACKAGE_FILES,
+        "pkg/util.py": PACKAGE_FILES["pkg/util.py"].replace(
+            "def helper(x: int) -> int:", "def helper(x: int, y: int = 0) -> int:"
+        )
+        + "\n\ndef extra(z):\n    return z\n",
+    }
+    branch = tmp_path / "branch"
+    other = {n.id: n for m in _write_package(branch, changed).values() for n in m.nodes}
+    pending = c.CodeVersion("fase13", other, decisions=5)
+    helper, extra = other["pkg.util.helper"], other["pkg.util.extra"]
+    entries = {
+        "pkg.util.helper": _member(helper, decision_ids=[5]),
+        "pkg.util.extra": _member(extra),
+    }
+    _explain(tmp_path, entries)
+    loaded = c.load_explanations(tmp_path, nodes, decisions=3, pending=pending)
+    assert loaded.pending == ["pkg.util.extra"] and loaded.on_pending == ["pkg.util.helper"]
+    assert c.status(nodes["pkg.util.helper"], loaded.by_node["pkg.util.helper"]) == "stale"
+    assert "pkg.util.extra" not in loaded.by_node
+    with pytest.raises(ValueError, match="nor of fase13"):
+        _explain(tmp_path, {"pkg.nope": _member(extra)})
+        c.load_explanations(tmp_path, nodes, decisions=3, pending=pending)
+    _explain(tmp_path, {"pkg.util.extra": _member(extra, inputs=[])})
+    with pytest.raises(ValueError, match="on fase13"):
+        c.load_explanations(tmp_path, nodes, decisions=3, pending=pending)
 
 
 def test_tours_need_existing_nodes(tmp_path: Path) -> None:
@@ -269,20 +342,33 @@ def test_tours_need_existing_nodes(tmp_path: Path) -> None:
         c.load_tours(tmp_path, nodes)
 
 
-def test_layout_is_seeded_and_inside_the_square() -> None:
+def test_layout_is_seeded_and_stable(tmp_path: Path) -> None:
     modules = ["q", "q.a", "q.a.x", "q.a.y", "q.b", "q.b.z", "q.top"]
     packages = {"q", "q.a", "q.b"}
     edges = [("q.a.x", "q.b.z"), ("q.top", "q.a.y")]
     first = c.layout(modules, edges, packages)
     assert first == c.layout(modules, edges, packages)
-    assert {p.id for p in first} == set(modules)
-    assert all(0.04 <= p.x <= 0.96 and 0.04 <= p.y <= 0.96 for p in first)
+    assert set(first) == set(modules)
+    assert all(0.04 <= x <= 0.96 and 0.04 <= y <= 0.96 for x, y in first.values())
     assert c.cluster_of("q.a.x", packages) == "a" and c.cluster_of("q.top", packages) == "core"
     assert c.cluster_of("q.top.f", packages) == "core" and c.cluster_of("q", packages) == "core"
 
+    path = tmp_path / "disposicion.json"
+    saved = c.stable_layout(path, modules, edges, packages, save=True)
+    assert json.loads(path.read_text())["positions"]["q.a.x"] == list(saved["q.a.x"])
+    grown = c.stable_layout(
+        path, [*modules, "q.a.w"], [*edges, ("q.a.w", "q.a.x")], packages, save=False
+    )
+    assert all(grown[m] == saved[m] for m in modules)  # only the new module is placed
+    assert "q.a.w" in grown and "q.a.w" not in json.loads(path.read_text())["positions"]
+    c.stable_layout(path, [*modules, "q.a.w"], edges, packages, save=True)
+    assert "q.a.w" in json.loads(path.read_text())["positions"]
+
 
 def test_export_of_the_repository(repo_root: Path) -> None:
-    export = c.build_code_export(repo_root, repo_root / "docs" / "FASES.yaml")
+    result = c.build_code_export(repo_root, repo_root / "docs" / "FASES.yaml")
+    export = result.export
+    assert result.pending == [] and result.new_positions == []
     data = json.loads(export.model_dump_json())
     jsonschema.Draft202012Validator(s.json_schema(s.CodeExport)).validate(data)
     ids = {n.id for n in export.nodes}
@@ -292,4 +378,4 @@ def test_export_of_the_repository(repo_root: Path) -> None:
     assert "exportar-codigo" in {k.name for k in export.cli_commands}
     totals = export.totals.explanations
     assert totals.fresh + totals.stale + totals.missing == len(export.nodes)
-    assert [p.phase for p in export.phases][:2] == ["1", "2"]
+    assert export.phases[0].phases == ["1", "2", "3", "4"]

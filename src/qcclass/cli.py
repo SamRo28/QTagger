@@ -1102,18 +1102,24 @@ def exportar_codigo(
         Path | None, typer.Option(help="Output file (default exports/demo/codigo.json).")
     ] = None,
     fases: Annotated[Path, typer.Option(help="Phases of the project.")] = Path("docs/FASES.yaml"),
+    rama_pendiente: Annotated[
+        str | None,
+        typer.Option(help="Unmerged branch whose explanations are already written (git ref)."),
+    ] = None,
 ) -> None:
     """Phase 11b: export the explained code of QTaggerDemo (codigo.json). Reads src/qcclass/
-    with ast, without importing it, and the closing commits of the phases with git."""
+    with ast, without importing it, and the closing commits of the phases with git; adds the
+    new modules to docs/codigo/disposicion.json."""
     from qcclass.demo.codigo import DEFAULT_OUTPUT, build_code_export, write_code_export
 
     dataset = _load_dataset_config(config)
     root = dataset.rutas.raiz
     try:
-        export = build_code_export(root, root / fases)
+        result = build_code_export(root, root / fases, rama_pendiente, save_layout=True)
     except (ValueError, FileNotFoundError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+    export = result.export
     path = write_code_export(export, salida or root / DEFAULT_OUTPUT)
     totals = export.totals
     typer.echo(f"{path} ({path.stat().st_size / 1024:.1f} KB, schema {export.schema_version})")
@@ -1122,6 +1128,13 @@ def exportar_codigo(
     typer.echo(f"  explanations: {totals.explanations.model_dump()}")
     for kind, counts in totals.explanations_by_kind.items():
         typer.echo(f"    {kind:9s} {counts.model_dump()}")
+    if result.on_pending:
+        typer.echo(f"  stale here, fresh on {rama_pendiente}: {len(result.on_pending)}")
+    if result.pending:
+        where = rama_pendiente or "no branch given: not checked"
+        typer.echo(f"  explanations of nodes not in the tree ({where}): {len(result.pending)}")
+    if result.new_positions:
+        typer.echo(f"  new positions in docs/codigo/disposicion.json: {result.new_positions}")
 
 
 @app.command("exportar-demo")
