@@ -1,6 +1,6 @@
-"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.1.1).
+"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.1.2).
 
-Two kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
+Three kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
 :func:`write_schemas`, ``qcclass esquema-demo``):
 
 * ``circuito.schema.json`` (:class:`CircuitExport`): one file per gallery circuit, with the
@@ -10,6 +10,9 @@ Two kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
 * ``global.schema.json`` (:class:`GlobalExport`): classes, families, the 2D reference map,
   confusion matrices, baseline ladder, training curves, Optuna history, ablations, decisions,
   dataset statistics, measurements, versions and the phases of the project.
+* ``codigo.schema.json`` (:class:`CodeExport`): the explained map of the ``qcclass`` package
+  (``qcclass exportar-codigo``): nodes, edges, CLI commands, the code of each closed phase, a
+  fixed layout of the modules, the explanations with their state and the guided tours.
 
 Binary traces (``trazas.bin``): float16 little-endian tensors stored one after the other in
 row-major order; :class:`TraceTensor` gives the name, byte offset and shape of each one.
@@ -21,7 +24,8 @@ Sections of the global file that do not exist yet are :class:`Section` with
 
 Versions: 0.1.0 (phase 11b); 0.1.1 adds, without changing anything else, ``id`` to every
 decision and the ``phases`` section (:class:`PhaseInfo`, from ``docs/FASES.yaml``, the MLflow
-runs of each phase and the decision log).
+runs of each phase and the decision log); 0.1.2 adds the code file (``codigo.json``), a new
+file that changes nothing in the other two.
 """
 
 import json
@@ -30,10 +34,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "0.1.1"
+SCHEMA_VERSION = "0.1.2"
 SCHEMA_DIR = Path("esquema") / "demo"
 CIRCUIT_SCHEMA_FILE = "circuito.schema.json"
 GLOBAL_SCHEMA_FILE = "global.schema.json"
+CODE_SCHEMA_FILE = "codigo.schema.json"
 TRACE_DTYPE = "float16"
 TRACE_BYTE_ORDER = "little"
 
@@ -312,7 +317,7 @@ class UnknownCheck(_Model):
 class CircuitExport(_Model):
     """One gallery circuit (``circuito.json``)."""
 
-    schema_version: Literal["0.1.1"] = SCHEMA_VERSION
+    schema_version: Literal["0.1.2"] = SCHEMA_VERSION
     provisional: bool
     slug: str
     selection: Selection
@@ -502,7 +507,7 @@ class PhaseInfo(_Model):
 class GlobalExport(_Model):
     """Global views (``global.json``)."""
 
-    schema_version: Literal["0.1.1"] = SCHEMA_VERSION
+    schema_version: Literal["0.1.2"] = SCHEMA_VERSION
     provisional: bool
     generated_at: str
     versions: Versions
@@ -523,7 +528,217 @@ class GlobalExport(_Model):
     phases: Section[list[PhaseInfo]]
 
 
-SCHEMAS = {CIRCUIT_SCHEMA_FILE: CircuitExport, GLOBAL_SCHEMA_FILE: GlobalExport}
+# --------------------------------------------------------------------------------------------
+# Code file (codigo.json, schema 0.1.2)
+# --------------------------------------------------------------------------------------------
+
+CODE_NODE_KINDS = ("package", "module", "class", "function", "method")
+EXPLANATION_STATES = ("fresh", "stale", "missing")
+# ``see_also``: a scene of the laboratory (1 to 12) or a page of the demo.
+SEE_ALSO_PATTERN = r"^(scene:(1[0-2]|[1-9])|page:/[a-z0-9/_-]*)$"
+
+
+class ModuleExplanation(_Model):
+    """Explanation of a package or module, one sentence each.
+
+    ``source_hash`` is the hash of the whole file when it was written.
+    """
+
+    summary: str
+    inputs: str
+    outputs: str
+    source_hash: str
+
+
+class ExplainedInput(_Model):
+    """One input of a class, function or method."""
+
+    name: str
+    text: str
+
+
+class KeyLine(_Model):
+    """A key line of the source, counted from 1 at the first line of ``CodeNode.source``."""
+
+    line: int = Field(ge=1)
+    note: str
+
+
+class MemberExplanation(_Model):
+    """Explanation of a public class, function or method.
+
+    ``steps`` in the order in which they happen (3 to 6 for functions and methods, checked by
+    the exporter; a class may have none); ``decision_ids`` are ids of the decisions section of
+    ``global.json``; ``see_also`` names scenes (``scene:4``) or pages (``page:/story``).
+    """
+
+    title: str
+    plain: str
+    analogy: str | None = None
+    steps: list[str] = Field(max_length=6)
+    inputs: list[ExplainedInput]
+    output: str
+    why: str
+    decision_ids: list[int]
+    key_lines: list[KeyLine] = Field(min_length=2, max_length=4)
+    see_also: list[str] = Field(default_factory=list)
+    source_hash: str
+
+
+class PrivateExplanation(_Model):
+    """Explanation of a private class, function or method (name starting with ``_``)."""
+
+    title: str
+    plain: str
+    source_hash: str
+
+
+class CodeNode(_Model):
+    """A package, module, class, function or method of ``src/qcclass/``.
+
+    ``id`` is the dotted name (``qcclass.formatos.grafo_dag.dag_graph``; a method is
+    ``module.Class.method``). Lines are those of the file of the working tree; for classes,
+    functions and methods they start at the first decorator. ``source`` (classes, functions and
+    methods) is that text without the common indentation; ``source_hash`` is the first 16 hex
+    digits of the SHA-256 of the normalised text (no trailing spaces, no blank lines at either
+    end, no common indentation), of the whole file for packages and modules.
+
+    ``born_phase`` is the first closed phase whose closing commit has the node (``null``: only
+    after the last closed phase); ``changed_in_phases`` the later closed phases whose closing
+    commit has a different ``source_hash``.
+    """
+
+    id: str
+    kind: Literal["package", "module", "class", "function", "method"]
+    name: str
+    parent: str | None
+    cluster: str
+    path: str
+    line_start: int
+    line_end: int
+    lines: int
+    public: bool
+    signature: str | None
+    decorators: list[str]
+    source: str | None
+    source_hash: str
+    external_imports: list[str]
+    born_phase: str | None
+    changed_in_phases: list[str]
+    explanation_status: Literal["fresh", "stale", "missing"]
+    explanation: ModuleExplanation | MemberExplanation | PrivateExplanation | None
+
+
+class CodeEdge(_Model):
+    """A relation between two nodes.
+
+    ``import``: module to module (imports inside functions included); ``call``: the innermost
+    class, function or method (or the module, at module level) to a class, function or method
+    of the package, resolved by name without running anything, so ``approximate`` is true;
+    ``inherits``: class to a base class of the package.
+    """
+
+    source: str
+    target: str
+    kind: Literal["import", "call", "inherits"]
+    approximate: bool
+
+
+class CliCommand(_Model):
+    """A ``qcclass`` command and the function it runs."""
+
+    name: str
+    function: str
+    help: str | None
+
+
+class PhaseCode(_Model):
+    """The package at the closing commit of a closed phase (read with ``git``, no checkout).
+
+    ``added``, ``changed`` and ``removed`` are node ids against the previous closed phase
+    (phases that share a closing commit have empty lists).
+    """
+
+    phase: str
+    commit: str
+    nodes: int
+    lines: int
+    added: list[str]
+    changed: list[str]
+    removed: list[str]
+
+
+class LayoutPoint(_Model):
+    """Fixed position of a package or module on the map, in ``[0, 1]`` (``y`` downwards).
+
+    Computed once over every module that exists now or in a closed phase.
+    """
+
+    id: str
+    x: float
+    y: float
+
+
+class ExplanationTotals(_Model):
+    """Explanations by state."""
+
+    fresh: int
+    stale: int
+    missing: int
+
+
+class CodeTotals(_Model):
+    """Totals of the code file."""
+
+    nodes: dict[str, int]
+    public: int
+    private: int
+    lines: int
+    edges: dict[str, int]
+    cli_commands: int
+    explanations: ExplanationTotals
+    explanations_by_kind: dict[str, ExplanationTotals]
+
+
+class TourStop(_Model):
+    """A stop of a guided tour: a node and one sentence."""
+
+    node: str
+    text: str
+
+
+class Tour(_Model):
+    """A guided tour through the code."""
+
+    id: str
+    title: str
+    text: str
+    stops: list[TourStop] = Field(min_length=1)
+
+
+class CodeExport(_Model):
+    """The explained code (``codigo.json``)."""
+
+    schema_version: Literal["0.1.2"] = SCHEMA_VERSION
+    generated_at: str
+    qcclass_commit: str
+    code_dirty: bool
+    package: str
+    layout_seed: int
+    totals: CodeTotals
+    nodes: list[CodeNode]
+    edges: list[CodeEdge]
+    cli_commands: list[CliCommand]
+    phases: list[PhaseCode]
+    layout: list[LayoutPoint]
+    tours: list[Tour]
+
+
+SCHEMAS = {
+    CIRCUIT_SCHEMA_FILE: CircuitExport,
+    GLOBAL_SCHEMA_FILE: GlobalExport,
+    CODE_SCHEMA_FILE: CodeExport,
+}
 
 
 def json_schema(model: type[BaseModel]) -> dict[str, Any]:

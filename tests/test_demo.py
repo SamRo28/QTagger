@@ -46,7 +46,7 @@ def test_schema_files_are_up_to_date(repo_root: Path) -> None:
         stored = (repo_root / s.SCHEMA_DIR / name).read_text(encoding="utf-8")
         assert stored == s.schema_text(model), f"run qcclass esquema-demo ({name})"
         jsonschema.Draft202012Validator.check_schema(json.loads(stored))
-    assert s.SCHEMA_VERSION == "0.1.1"
+    assert s.SCHEMA_VERSION == "0.1.2"
 
 
 def _blocky_circuit() -> QuantumCircuit:

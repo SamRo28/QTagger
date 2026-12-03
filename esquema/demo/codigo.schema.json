@@ -1,0 +1,733 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qtagger/demo/0.1.2/codigo.schema.json",
+  "x-schema-version": "0.1.2",
+  "$defs": {
+    "CliCommand": {
+      "additionalProperties": false,
+      "description": "A ``qcclass`` command and the function it runs.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "function": {
+          "title": "Function",
+          "type": "string"
+        },
+        "help": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Help"
+        }
+      },
+      "required": [
+        "name",
+        "function",
+        "help"
+      ],
+      "title": "CliCommand",
+      "type": "object"
+    },
+    "CodeEdge": {
+      "additionalProperties": false,
+      "description": "A relation between two nodes.\n\n``import``: module to module (imports inside functions included); ``call``: the innermost\nclass, function or method (or the module, at module level) to a class, function or method\nof the package, resolved by name without running anything, so ``approximate`` is true;\n``inherits``: class to a base class of the package.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "import",
+            "call",
+            "inherits"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "approximate": {
+          "title": "Approximate",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "kind",
+        "approximate"
+      ],
+      "title": "CodeEdge",
+      "type": "object"
+    },
+    "CodeNode": {
+      "additionalProperties": false,
+      "description": "A package, module, class, function or method of ``src/qcclass/``.\n\n``id`` is the dotted name (``qcclass.formatos.grafo_dag.dag_graph``; a method is\n``module.Class.method``). Lines are those of the file of the working tree; for classes,\nfunctions and methods they start at the first decorator. ``source`` (classes, functions and\nmethods) is that text without the common indentation; ``source_hash`` is the first 16 hex\ndigits of the SHA-256 of the normalised text (no trailing spaces, no blank lines at either\nend, no common indentation), of the whole file for packages and modules.\n\n``born_phase`` is the first closed phase whose closing commit has the node (``null``: only\nafter the last closed phase); ``changed_in_phases`` the later closed phases whose closing\ncommit has a different ``source_hash``.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "package",
+            "module",
+            "class",
+            "function",
+            "method"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent"
+        },
+        "cluster": {
+          "title": "Cluster",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "line_start": {
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "line_end": {
+          "title": "Line End",
+          "type": "integer"
+        },
+        "lines": {
+          "title": "Lines",
+          "type": "integer"
+        },
+        "public": {
+          "title": "Public",
+          "type": "boolean"
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signature"
+        },
+        "decorators": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Decorators",
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source"
+        },
+        "source_hash": {
+          "title": "Source Hash",
+          "type": "string"
+        },
+        "external_imports": {
+          "items": {
+            "type": "string"
+          },
+          "title": "External Imports",
+          "type": "array"
+        },
+        "born_phase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Born Phase"
+        },
+        "changed_in_phases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changed In Phases",
+          "type": "array"
+        },
+        "explanation_status": {
+          "enum": [
+            "fresh",
+            "stale",
+            "missing"
+          ],
+          "title": "Explanation Status",
+          "type": "string"
+        },
+        "explanation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModuleExplanation"
+            },
+            {
+              "$ref": "#/$defs/MemberExplanation"
+            },
+            {
+              "$ref": "#/$defs/PrivateExplanation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Explanation"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "parent",
+        "cluster",
+        "path",
+        "line_start",
+        "line_end",
+        "lines",
+        "public",
+        "signature",
+        "decorators",
+        "source",
+        "source_hash",
+        "external_imports",
+        "born_phase",
+        "changed_in_phases",
+        "explanation_status",
+        "explanation"
+      ],
+      "title": "CodeNode",
+      "type": "object"
+    },
+    "CodeTotals": {
+      "additionalProperties": false,
+      "description": "Totals of the code file.",
+      "properties": {
+        "nodes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Nodes",
+          "type": "object"
+        },
+        "public": {
+          "title": "Public",
+          "type": "integer"
+        },
+        "private": {
+          "title": "Private",
+          "type": "integer"
+        },
+        "lines": {
+          "title": "Lines",
+          "type": "integer"
+        },
+        "edges": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Edges",
+          "type": "object"
+        },
+        "cli_commands": {
+          "title": "Cli Commands",
+          "type": "integer"
+        },
+        "explanations": {
+          "$ref": "#/$defs/ExplanationTotals"
+        },
+        "explanations_by_kind": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ExplanationTotals"
+          },
+          "title": "Explanations By Kind",
+          "type": "object"
+        }
+      },
+      "required": [
+        "nodes",
+        "public",
+        "private",
+        "lines",
+        "edges",
+        "cli_commands",
+        "explanations",
+        "explanations_by_kind"
+      ],
+      "title": "CodeTotals",
+      "type": "object"
+    },
+    "ExplainedInput": {
+      "additionalProperties": false,
+      "description": "One input of a class, function or method.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text"
+      ],
+      "title": "ExplainedInput",
+      "type": "object"
+    },
+    "ExplanationTotals": {
+      "additionalProperties": false,
+      "description": "Explanations by state.",
+      "properties": {
+        "fresh": {
+          "title": "Fresh",
+          "type": "integer"
+        },
+        "stale": {
+          "title": "Stale",
+          "type": "integer"
+        },
+        "missing": {
+          "title": "Missing",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fresh",
+        "stale",
+        "missing"
+      ],
+      "title": "ExplanationTotals",
+      "type": "object"
+    },
+    "KeyLine": {
+      "additionalProperties": false,
+      "description": "A key line of the source, counted from 1 at the first line of ``CodeNode.source``.",
+      "properties": {
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "note"
+      ],
+      "title": "KeyLine",
+      "type": "object"
+    },
+    "LayoutPoint": {
+      "additionalProperties": false,
+      "description": "Fixed position of a package or module on the map, in ``[0, 1]`` (``y`` downwards).\n\nComputed once over every module that exists now or in a closed phase.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y"
+      ],
+      "title": "LayoutPoint",
+      "type": "object"
+    },
+    "MemberExplanation": {
+      "additionalProperties": false,
+      "description": "Explanation of a public class, function or method.\n\n``steps`` in the order in which they happen (3 to 6 for functions and methods, checked by\nthe exporter; a class may have none); ``decision_ids`` are ids of the decisions section of\n``global.json``; ``see_also`` names scenes (``scene:4``) or pages (``page:/story``).",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "plain": {
+          "title": "Plain",
+          "type": "string"
+        },
+        "analogy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Analogy"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Steps",
+          "type": "array"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/ExplainedInput"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "output": {
+          "title": "Output",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "decision_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Decision Ids",
+          "type": "array"
+        },
+        "key_lines": {
+          "items": {
+            "$ref": "#/$defs/KeyLine"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Key Lines",
+          "type": "array"
+        },
+        "see_also": {
+          "items": {
+            "type": "string"
+          },
+          "title": "See Also",
+          "type": "array"
+        },
+        "source_hash": {
+          "title": "Source Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "plain",
+        "steps",
+        "inputs",
+        "output",
+        "why",
+        "decision_ids",
+        "key_lines",
+        "source_hash"
+      ],
+      "title": "MemberExplanation",
+      "type": "object"
+    },
+    "ModuleExplanation": {
+      "additionalProperties": false,
+      "description": "Explanation of a package or module, one sentence each.\n\n``source_hash`` is the hash of the whole file when it was written.",
+      "properties": {
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "inputs": {
+          "title": "Inputs",
+          "type": "string"
+        },
+        "outputs": {
+          "title": "Outputs",
+          "type": "string"
+        },
+        "source_hash": {
+          "title": "Source Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "inputs",
+        "outputs",
+        "source_hash"
+      ],
+      "title": "ModuleExplanation",
+      "type": "object"
+    },
+    "PhaseCode": {
+      "additionalProperties": false,
+      "description": "The package at the closing commit of a closed phase (read with ``git``, no checkout).\n\n``added``, ``changed`` and ``removed`` are node ids against the previous closed phase\n(phases that share a closing commit have empty lists).",
+      "properties": {
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "commit": {
+          "title": "Commit",
+          "type": "string"
+        },
+        "nodes": {
+          "title": "Nodes",
+          "type": "integer"
+        },
+        "lines": {
+          "title": "Lines",
+          "type": "integer"
+        },
+        "added": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Added",
+          "type": "array"
+        },
+        "changed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changed",
+          "type": "array"
+        },
+        "removed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Removed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "phase",
+        "commit",
+        "nodes",
+        "lines",
+        "added",
+        "changed",
+        "removed"
+      ],
+      "title": "PhaseCode",
+      "type": "object"
+    },
+    "PrivateExplanation": {
+      "additionalProperties": false,
+      "description": "Explanation of a private class, function or method (name starting with ``_``).",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "plain": {
+          "title": "Plain",
+          "type": "string"
+        },
+        "source_hash": {
+          "title": "Source Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "plain",
+        "source_hash"
+      ],
+      "title": "PrivateExplanation",
+      "type": "object"
+    },
+    "Tour": {
+      "additionalProperties": false,
+      "description": "A guided tour through the code.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "stops": {
+          "items": {
+            "$ref": "#/$defs/TourStop"
+          },
+          "minItems": 1,
+          "title": "Stops",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text",
+        "stops"
+      ],
+      "title": "Tour",
+      "type": "object"
+    },
+    "TourStop": {
+      "additionalProperties": false,
+      "description": "A stop of a guided tour: a node and one sentence.",
+      "properties": {
+        "node": {
+          "title": "Node",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node",
+        "text"
+      ],
+      "title": "TourStop",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The explained code (``codigo.json``).",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.2",
+      "default": "0.1.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "qcclass_commit": {
+      "title": "Qcclass Commit",
+      "type": "string"
+    },
+    "code_dirty": {
+      "title": "Code Dirty",
+      "type": "boolean"
+    },
+    "package": {
+      "title": "Package",
+      "type": "string"
+    },
+    "layout_seed": {
+      "title": "Layout Seed",
+      "type": "integer"
+    },
+    "totals": {
+      "$ref": "#/$defs/CodeTotals"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/CodeNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/CodeEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "cli_commands": {
+      "items": {
+        "$ref": "#/$defs/CliCommand"
+      },
+      "title": "Cli Commands",
+      "type": "array"
+    },
+    "phases": {
+      "items": {
+        "$ref": "#/$defs/PhaseCode"
+      },
+      "title": "Phases",
+      "type": "array"
+    },
+    "layout": {
+      "items": {
+        "$ref": "#/$defs/LayoutPoint"
+      },
+      "title": "Layout",
+      "type": "array"
+    },
+    "tours": {
+      "items": {
+        "$ref": "#/$defs/Tour"
+      },
+      "title": "Tours",
+      "type": "array"
+    }
+  },
+  "required": [
+    "generated_at",
+    "qcclass_commit",
+    "code_dirty",
+    "package",
+    "layout_seed",
+    "totals",
+    "nodes",
+    "edges",
+    "cli_commands",
+    "phases",
+    "layout",
+    "tours"
+  ],
+  "title": "CodeExport",
+  "type": "object"
+}

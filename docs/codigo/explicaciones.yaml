@@ -1,0 +1,16 @@
+# Explicaciones del código para la sección «Code» de QTaggerDemo (codigo.json, esquema 0.1.2;
+# PLAN_Modelos.md, fase 11b, ampliación «el código explicado»). En inglés, una por id completo
+# de nodo (qcclass exportar-codigo los lista). No se escriben a partir de los docstrings y el
+# código no se toca: cada afirmación tiene que poder comprobarse leyendo el código.
+#
+# - Paquete o módulo: summary, inputs, outputs (una frase cada uno) y source_hash (del archivo).
+# - Clase, función o método públicos: title, plain, analogy (opcional), steps (3 a 6 en
+#   funciones y métodos), inputs (name y text de cada parámetro, sin self ni cls), output, why,
+#   decision_ids, key_lines (2 a 4; line contada desde 1 en la primera línea del código del
+#   nodo, decoradores incluidos), see_also (scene:N o page:/ruta) y source_hash.
+# - Privados (nombre que empieza por _): title, plain y source_hash.
+#
+# source_hash: la huella del nodo en codigo.json cuando se escribió la explicación; si el
+# código cambia, la explicación pasa a «stale».
+
+{}

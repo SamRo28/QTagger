@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.1.1/global.schema.json",
-  "x-schema-version": "0.1.1",
+  "$id": "qtagger/demo/0.1.2/global.schema.json",
+  "x-schema-version": "0.1.2",
   "$defs": {
     "Architecture": {
       "additionalProperties": false,
@@ -1274,7 +1274,7 @@
       "description": "Versions behind an export.",
       "properties": {
         "schema_version": {
-          "default": "0.1.1",
+          "default": "0.1.2",
           "title": "Schema Version",
           "type": "string"
         },
@@ -1317,8 +1317,8 @@
   "description": "Global views (``global.json``).",
   "properties": {
     "schema_version": {
-      "const": "0.1.1",
-      "default": "0.1.1",
+      "const": "0.1.2",
+      "default": "0.1.2",
       "title": "Schema Version",
       "type": "string"
     },

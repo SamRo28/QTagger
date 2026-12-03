@@ -1095,6 +1095,35 @@ def esquema_demo(config: ConfigOption = DEFAULT_DATASET_CONFIG) -> None:
         typer.echo(f"{path} (schema {SCHEMA_VERSION})")
 
 
+@app.command("exportar-codigo")
+def exportar_codigo(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    salida: Annotated[
+        Path | None, typer.Option(help="Output file (default exports/demo/codigo.json).")
+    ] = None,
+    fases: Annotated[Path, typer.Option(help="Phases of the project.")] = Path("docs/FASES.yaml"),
+) -> None:
+    """Phase 11b: export the explained code of QTaggerDemo (codigo.json). Reads src/qcclass/
+    with ast, without importing it, and the closing commits of the phases with git."""
+    from qcclass.demo.codigo import DEFAULT_OUTPUT, build_code_export, write_code_export
+
+    dataset = _load_dataset_config(config)
+    root = dataset.rutas.raiz
+    try:
+        export = build_code_export(root, root / fases)
+    except (ValueError, FileNotFoundError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    path = write_code_export(export, salida or root / DEFAULT_OUTPUT)
+    totals = export.totals
+    typer.echo(f"{path} ({path.stat().st_size / 1024:.1f} KB, schema {export.schema_version})")
+    typer.echo(f"  nodes: {totals.nodes}  public {totals.public}  private {totals.private}")
+    typer.echo(f"  lines: {totals.lines}  edges: {totals.edges}  commands: {totals.cli_commands}")
+    typer.echo(f"  explanations: {totals.explanations.model_dump()}")
+    for kind, counts in totals.explanations_by_kind.items():
+        typer.echo(f"    {kind:9s} {counts.model_dump()}")
+
+
 @app.command("exportar-demo")
 def exportar_demo(
     config: ConfigOption = DEFAULT_DATASET_CONFIG,

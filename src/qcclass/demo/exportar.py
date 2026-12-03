@@ -22,7 +22,6 @@ Steps:
 
 import json
 import logging
-import re
 import shutil
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -38,6 +37,7 @@ from sklearn.decomposition import PCA
 from qcclass.circuitos import qpy_path, read_qpy, write_text_atomic
 from qcclass.config import ConfigError, DatasetConfig, SplitsConfig, load_experiment_config
 from qcclass.demo import esquema as s
+from qcclass.demo.decisiones import read_decisions
 from qcclass.demo.desconocidos import Mahalanobis
 from qcclass.demo.disposicion import Expanded, block_extents, blocks_of, check_same_gates, columns
 from qcclass.demo.modelo import (
@@ -71,8 +71,6 @@ CIRCUIT_FILE = "circuito.json"
 BINARY_FILE = "trazas.bin"
 GLOBAL_FILE = "global.json"
 GENERATED = "aleatorio_generado"
-DECISION_ROW = re.compile(r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|(.*)\|\s*$")
-PIPE = re.compile(r"(?<!\\)\|")  # cell separator (an escaped \| is part of the text)
 
 
 # --------------------------------------------------------------------------------------------
@@ -770,23 +768,7 @@ def _optuna_history(path: Path | None) -> s.Section:
 
 
 def _decisions(root: Path) -> s.Section:
-    path = root / "docs" / "DECISIONES.md"
-    rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if match := DECISION_ROW.match(line):
-            cells = [c.strip().replace("\\|", "|") for c in PIPE.split(match.group(2))]
-            if len(cells) >= 4:
-                rows.append(
-                    s.Decision(
-                        id=len(rows) + 1,
-                        date=match.group(1),
-                        phase=cells[0],
-                        decision=cells[1],
-                        reason=cells[2],
-                        alternative=" | ".join(cells[3:]),
-                    )
-                )
-    return s.Section(status="available", note="docs/DECISIONES.md", data=rows)
+    return s.Section(status="available", note="docs/DECISIONES.md", data=read_decisions(root))
 
 
 def _dataset(config: DatasetConfig, stamp: dict[str, str]) -> s.Section:

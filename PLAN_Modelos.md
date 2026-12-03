@@ -226,6 +226,46 @@ Para la página de fases de QTaggerDemo:
    Es un cambio aditivo: `schema_version` 0.1.1 y etiqueta `esquema-demo-v0.1.1`.
 3. **A partir de ahora, cada commit de cierre de fase actualiza `docs/FASES.yaml` y regenera la exportación de la demo.**
 
+### Ampliación: el código explicado (`codigo.json`, esquema 0.1.2)
+
+Para la sección «Code» de QTaggerDemo. Es un mapa navegable del paquete con explicaciones didácticas. **No se escribe a partir de los docstrings ni cambia el código**: las explicaciones viven fuera de él, así que no alteran la huella de los entrenamientos.
+
+1. **Explicaciones**, en `docs/codigo/explicaciones.yaml` y en inglés, una por id completo (por ejemplo, `qcclass.formatos.grafo_dag.circuit_to_graph`).
+   - **Módulo:** `summary`, `inputs` y `outputs`, en una frase cada uno.
+   - **Clase, función o método públicos:**
+     - `title` (qué hace, en pocas palabras) y `plain` (una o dos frases para alguien sin formación técnica);
+     - `analogy` (opcional);
+     - `steps` (de 3 a 6 pasos, en el orden en que ocurren);
+     - `inputs` (nombre y explicación de cada uno) y `output`;
+     - `why` (por qué está hecho así) y `decision_ids` (los ids de `DECISIONES.md` que lo justifican);
+     - `key_lines`: de 2 a 4 líneas clave, contadas desde el inicio de la función, con su nota;
+     - `see_also`: escena del laboratorio o página de la demo;
+     - `source_hash`: la huella del código en el momento de escribirla.
+   - **Privados** (los que empiezan por `_`): solo `title` y `plain` en una línea, más `source_hash`.
+   - Cada explicación tiene que poder comprobarse leyendo el código: nada de comportamientos supuestos.
+2. **Recorridos guiados**, en `docs/codigo/recorridos.yaml`: `id`, `title`, `text` y paradas (id del nodo y una frase). Para empezar, tres:
+   - del circuito al grafo;
+   - un paso de entrenamiento;
+   - del modelo a la web.
+3. **`qcclass exportar-codigo`**, que analiza `src/qcclass/` **con `ast`, sin importar ningún módulo**, y escribe `codigo.json` con:
+   - **nodos** (paquete, módulo, clase, función o método): ruta, líneas, número de líneas, si es público o privado, firma y, en clases y funciones, el código fuente y su `source_hash` (texto normalizado, sin espacios finales);
+   - **aristas**: importaciones, llamadas resueltas dentro del paquete (aproximadas, y marcadas así) y herencia;
+   - **comandos de la CLI** con su función de entrada;
+   - **evolución por fases**: para cada fase cerrada de `FASES.yaml`, qué nodos existían en su `commit_cierre` (leídos con `git show`, **sin checkout**). De ahí salen la fase en que nació cada nodo y las fases que lo cambiaron;
+   - **disposición fija del mapa**: coordenadas de cada módulo calculadas una vez sobre el grafo completo, con semilla. Así, al avanzar de fase, los nodos aparecen en su sitio y no se recoloca todo;
+   - **estado de cada explicación**: `fresh` (la huella coincide), `stale` (el código cambió después) o `missing`, más los totales;
+   - las explicaciones y los recorridos fusionados.
+4. **Esquema** `esquema/demo/codigo.schema.json`. Es un archivo nuevo, así que el cambio es aditivo: etiqueta `esquema-demo-v0.1.2`.
+5. **Escribir las explicaciones** por capítulos, en el m3pro y sin parar los entrenamientos:
+   - primero datos (fases 1–8);
+   - después evaluación, línea base y modelos;
+   - por último, la exportación de la demo.
+   Al terminar cada capítulo, enséñame un recorrido y 10 explicaciones elegidas al azar para revisarlas.
+6. **En cada cierre de fase**, además de `FASES.yaml`:
+   - regenera `codigo.json`;
+   - informa de cuántas explicaciones están `fresh`, `stale` y `missing`;
+   - actualiza en ese mismo commit las `stale` de lo que hayas tocado.
+
 ---
 
 ## Fase 12. Búsqueda de hiperparámetros de la GNN
