@@ -1,4 +1,58 @@
 # Recorridos guiados por el código para la sección «Code» de QTaggerDemo (codigo.json, esquema
 # 0.1.2). En inglés: id, title, text y stops (node: id de un nodo; text: una frase).
 
-[]
+
+- id: circuito_a_grafo
+  title: From circuit to graph
+  text: Follow one circuit from the benchmark library to the graph the network reads, as the first scenes of the laboratory show.
+  stops:
+    - node: qcclass.data.generar_mqt.generate
+      text: MQT Bench builds the circuit at each level, with a seed derived from its algorithm and size.
+    - node: qcclass.data.normalizar.to_canonical
+      text: The circuit is rewritten with only four gate types, rz, sx, x and cx.
+    - node: qcclass.data.deduplicar.deduplicate
+      text: Exact copies are removed and every circuit gets its training label.
+    - node: qcclass.formatos.etiquetas_puerta.labelled_canonical
+      text: Flattening block by block remembers which named block each gate came from.
+    - node: qcclass.formatos.comun.gate_sequence
+      text: The flattened circuit becomes a plain list of gates, in time order.
+    - node: qcclass.formatos.grafo_dag.dag_graph
+      text: Each gate becomes a node with nine numbers, and each dependency an arrow with control and target roles.
+    - node: qcclass.modelos.aristas.EdgeTransform.__call__
+      text: When loaded, every arrow is also added backwards with direction flags, the form the network reads.
+- id: paso_de_entrenamiento
+  title: One training step
+  text: From a batch of graphs to an update of the network's weights, as it happens thousands of times in each training.
+  stops:
+    - node: qcclass.entrenamiento.bloques.fold_training
+      text: The block's training part is balanced, exactly as the splits are.
+    - node: qcclass.modelos.lotes.NodeBudgetBatchSampler.batches
+      text: Graphs are shuffled and grouped into batches of at most 100,000 nodes.
+    - node: qcclass.entrenamiento.gnn.learning_rate_factor
+      text: The learning rate warms up and then follows a cosine down to zero.
+    - node: qcclass.entrenamiento.microlotes.AccumulatingStep.__call__
+      text: A batch too big for the GPU is split into pieces whose gradients add up to the whole batch.
+    - node: qcclass.modelos.gnn.CircuitGNN.forward
+      text: Gates exchange messages along the arrows layer by layer and each circuit is summarised in one vector.
+    - node: qcclass.modelos.gnn.MultiTaskLoss.from_sums
+      text: The loss adds the algorithm error and the family error, weighted by class.
+    - node: qcclass.entrenamiento.puntos_guardado.CheckpointManager.save
+      text: After every epoch a checkpoint is forced to disk, so a power cut costs at most one epoch.
+- id: modelo_a_web
+  title: From model to website
+  text: How the trained network's insides become the files this website reads.
+  stops:
+    - node: qcclass.demo.modelo.load_trained
+      text: A finished run is loaded read-only, checking that its last checkpoint is the final epoch.
+    - node: qcclass.demo.exportar.choose_gallery
+      text: The gallery is chosen among circuits the model never saw, with written rules.
+    - node: qcclass.demo.modelo.run_traced
+      text: The network runs once on each circuit and keeps every intermediate step.
+    - node: qcclass.demo.trazas.aligned_pca
+      text: Each stage is projected to 2D and aligned with the previous one, so the animation does not jump.
+    - node: qcclass.demo.modelo.integrated_gradients
+      text: Integrated gradients measure how much each gate pushed the answer.
+    - node: qcclass.demo.desconocidos.Mahalanobis.fit
+      text: A distance to every known class decides whether a circuit looks unknown.
+    - node: qcclass.demo.esquema.CircuitExport
+      text: Everything is written in the shape fixed by the data contract, which the website's types come from.

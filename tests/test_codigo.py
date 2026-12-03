@@ -366,9 +366,18 @@ def test_layout_is_seeded_and_stable(tmp_path: Path) -> None:
 
 
 def test_export_of_the_repository(repo_root: Path) -> None:
-    result = c.build_code_export(repo_root, repo_root / "docs" / "FASES.yaml")
+    # while a branch with written explanations is unmerged, the export needs it as pending ref
+    pending = "fase13"
+    known = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", pending], cwd=repo_root, capture_output=True
+    )
+    if known.returncode != 0:
+        pytest.skip(f"branch {pending} not available here")
+    result = c.build_code_export(repo_root, repo_root / "docs" / "FASES.yaml", pending)
     export = result.export
-    assert result.pending == [] and result.new_positions == []
+    assert result.new_positions == []
+    # explanations of an unmerged branch wait (checked with --rama-pendiente), never tree ids
+    assert not set(result.pending) & {n.id for n in result.export.nodes}
     data = json.loads(export.model_dump_json())
     jsonschema.Draft202012Validator(s.json_schema(s.CodeExport)).validate(data)
     ids = {n.id for n in export.nodes}
