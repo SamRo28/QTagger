@@ -1,7 +1,6 @@
 # Plan de análisis (pre-registro)
 
-> **Borrador del 7-12-2026, segunda versión, con los ajustes de la revisión. Todavía no lleva la
-> etiqueta `preregistro-v1`.** Cuando se apruebe, se crea la etiqueta y desde entonces este
+> **Versión aprobada el 7-12-2026, con la etiqueta `preregistro-v1`.** Desde la etiqueta, este
 > archivo no se cambia. Cualquier cambio posterior va en una sección «Enmiendas» con fecha y
 > motivo, y siempre antes de la fase 17.
 
@@ -374,25 +373,39 @@ tabla.
 
 | Clase | Patrones esperados | Respaldo | Estado |
 |---|---|---|---|
-| `dj` | US, UNC | Tab. II, fila «Deutsch-Jozsa» (p. 5) | Respaldada |
-| `grover` | US, CE, UNC | Tab. II, fila «Grover» (p. 5) | Respaldada |
-| `ae` | US, CE, QPE | Tab. II, fila «Amplitude Estimation» (p. 5) | Respaldada |
-| `qpeexact`, `qpeinexact` | US, CE, QPE | Tab. II, fila «QPE» (p. 5; el texto extraído del PDF pone «OPE») | Respaldada |
-| `qft` | US | Tab. II, fila «QFT» (p. 5) | Respaldada |
-| `qftentangled` | US, CE | Tab. II, fila «QFT w. entanglement» (p. 5) | Respaldada |
-| `ghz` | US, CE | Tab. II, fila «GHZ» (p. 5) | Respaldada |
-| `graphstate` | US, CE | Tab. II, fila «Graph State» (p. 5) | Respaldada |
-| `wstate` | CE | Tab. II, fila «W-State» (p. 5) | Respaldada |
-| `qaoa` | US, CE | Tab. II, fila «QAOA» (p. 5) | Respaldada |
-| `vqe_real_amp` | CE, AE | Tab. II, fila «Real Amplitudes» (p. 5) | Respaldada |
-| `vqe_su2` | CE, AE | Tab. II, fila «SU2 Ansatz» (p. 5) | Respaldada |
-| `vqe_two_local` | CE, AE | Tab. II, fila «VQE» (p. 5). El artículo no dice qué ansatz usa su VQE: se asume que corresponde a nuestro `vqe_two_local`, que es el único VQE sin fila propia | Respaldada, con esa salvedad |
-| `bv` | US | **Sin fila en la Tab. II.** Se justifica con la definición de US (p. 3) y con nuestros datos: su F7 marca el bloque `hadamard_inicial`, una H en cada cúbit. No se le asigna UNC: Shen et al. lo marcan en DJ, pero no hay base para trasladarlo a BV | **Propuesta: mantener, justificada por la definición** |
-| `simon` | US, CE | **Sin fila.** US por la definición y el bloque F7 `hadamard_inicial`. CE porque el oráculo de Simon copia el registro de entrada sobre el de salida con CX tras la superposición, lo que entrelaza los dos registros: es el caso de la Fig. 1 (H seguida de CNOT, p. 2) | **Propuesta: mantener, justificada por la definición** |
-| `superdense_coding` | CE | **Sin fila.** El circuito empieza con el par de Bell (H y CX), que es exactamente la Fig. 1 de Shen et al. (p. 2). No se le asigna BE aunque codifique bits con X y Z: la definición de BE (p. 3) es codificar un número en binario con X, no con X y Z sobre un par entrelazado | **Propuesta: mantener, justificada por la definición** |
-| `qnn` | US, CE, AE | **Sin fila.** En MQT Bench, `qnn` es un mapa de características (H y fases) seguido de un ansatz `RealAmplitudes`. CE y AE se toman de la fila «Real Amplitudes» de la Tab. II (p. 5); US, de la capa de H del mapa de características (definición, p. 3) | **Propuesta: mantener, justificada por sus componentes** |
-| `bmw_quark_cardinality` | — | **Sin fila.** Sus puertas son `rx`, `rxx` y `rz`, sin capa de H ni rotaciones `Ry`: ningún patrón de Shen et al. se le aplica de forma defendible | **Propuesta: quitarla de la tabla** (sin patrones esperados) |
-| `cdkm_ripple_carry_adder` | — | La Tab. II solo marca BE en los sumadores («Adder w./w/o overflow», p. 5), y procede de codificar las entradas con X. Nuestros circuitos `cdkm` no llevan esa codificación (su F7 solo tiene `MAJ`, `UMA` y `cx`). UNC (`UMA` deshace `MAJ`) tendría que justificarse con Cuccaro et al. (2004), fuera de este artículo | **Propuesta: quitarla de la tabla** (sin patrones esperados) |
+| `dj` | US, UNC | Tab. II, fila «Deutsch-Jozsa» (p. 5) | Respaldada (principal) |
+| `grover` | US, CE, UNC | Tab. II, fila «Grover» (p. 5) | Respaldada (principal) |
+| `ae` | US, CE, QPE | Tab. II, fila «Amplitude Estimation» (p. 5) | Respaldada (principal) |
+| `qpeexact`, `qpeinexact` | US, CE, QPE | Tab. II, fila «QPE» (p. 5; el texto extraído del PDF pone «OPE») | Respaldada (principal) |
+| `qft` | US | Tab. II, fila «QFT» (p. 5) | Respaldada (principal) |
+| `qftentangled` | US, CE | Tab. II, fila «QFT w. entanglement» (p. 5) | Respaldada (principal) |
+| `ghz` | US, CE | Tab. II, fila «GHZ» (p. 5) | Respaldada (principal) |
+| `graphstate` | US, CE | Tab. II, fila «Graph State» (p. 5) | Respaldada (principal) |
+| `wstate` | CE | Tab. II, fila «W-State» (p. 5) | Respaldada (principal) |
+| `qaoa` | US, CE | Tab. II, fila «QAOA» (p. 5) | Respaldada (principal) |
+| `vqe_real_amp` | CE, AE | Tab. II, fila «Real Amplitudes» (p. 5) | Respaldada (principal) |
+| `vqe_su2` | CE, AE | Tab. II, fila «SU2 Ansatz» (p. 5) | Respaldada (principal) |
+| `vqe_two_local` | CE, AE | Tab. II, fila «VQE» (p. 5). El artículo no dice qué ansatz usa su VQE: se asume que corresponde a nuestro `vqe_two_local`, que es el único VQE sin fila propia | Respaldada, con esa salvedad (principal) |
+| `bv` | US | **Sin fila en la Tab. II.** Se justifica con la definición de US (p. 3) y con nuestros datos: su F7 marca el bloque `hadamard_inicial`, una H en cada cúbit. No se le asigna UNC: Shen et al. lo marcan en DJ, pero no hay base para trasladarlo a BV | **Asignación propia** (secundaria) |
+| `simon` | US, CE | **Sin fila.** US por la definición y el bloque F7 `hadamard_inicial`. CE porque el oráculo de Simon copia el registro de entrada sobre el de salida con CX tras la superposición, lo que entrelaza los dos registros: es el caso de la Fig. 1 (H seguida de CNOT, p. 2) | **Asignación propia** (secundaria) |
+| `superdense_coding` | CE | **Sin fila.** El circuito empieza con el par de Bell (H y CX), que es exactamente la Fig. 1 de Shen et al. (p. 2). No se le asigna BE aunque codifique bits con X y Z: la definición de BE (p. 3) es codificar un número en binario con X, no con X y Z sobre un par entrelazado | **Asignación propia** (secundaria) |
+| `qnn` | US, CE, AE | **Sin fila.** En MQT Bench, `qnn` es un mapa de características (H y fases) seguido de un ansatz `RealAmplitudes`. CE y AE se toman de la fila «Real Amplitudes» de la Tab. II (p. 5); US, de la capa de H del mapa de características (definición, p. 3) | **Asignación propia** (secundaria) |
+
+**Clases fuera de la tabla.** `bmw_quark_cardinality` (solo `rx`, `rxx` y `rz`: ningún patrón
+de Shen et al. se le aplica de forma defendible) y `cdkm_ripple_carry_adder` (la Tab. II solo
+marca BE en los sumadores, por codificar la entrada con X, y nuestros `cdkm` no llevan esa
+codificación) no tienen patrones esperados.
+
+**Dos niveles de análisis:**
+
+1. **Principal:** solo las clases respaldadas por la Tab. II. Son 14 clases: `dj`, `grover`,
+   `ae`, `qpeexact`, `qpeinexact`, `qft`, `qftentangled`, `ghz`, `graphstate`, `wstate`, `qaoa`,
+   `vqe_real_amp`, `vqe_su2` y `vqe_two_local` (esta última con su salvedad).
+2. **Secundario:** las mismas 14 más las cuatro de asignación propia: `bv`, `simon`,
+   `superdense_coding` y `qnn`.
+
+Las cifras del nivel principal se informan primero. Las del secundario van después,
+etiquetadas como «incluye asignaciones propias».
 
 **Uso:** la comparación entre los motivos frecuentes (5.5) y los patrones esperados es
 **exploratoria y descriptiva**. Para cada clase con patrones esperados se informa cuáles aparecen
@@ -594,7 +607,7 @@ Se calculó con `scripts/preregistro_calculos.py`, cuyos resultados están en
 
 ---
 
-## 9. Antes de etiquetar
+## 9. Etiqueta
 
-- [ ] Decidir las filas sin respaldo directo en Shen et al. (5.2): `bv`, `simon`, `superdense_coding` y `qnn` (mantener con justificación); `bmw_quark_cardinality` y `cdkm_ripple_carry_adder` (quitar).
-- [ ] Crear la etiqueta `preregistro-v1` y subirla. `evaluar-final` la exige.
+Este documento se fija con la etiqueta `preregistro-v1`. `evaluar-final` la exige y comprueba que
+`docs/PLAN_ANALISIS.md` no ha cambiado desde ella (salvo la sección «Enmiendas»).
