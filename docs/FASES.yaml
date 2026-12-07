@@ -203,8 +203,10 @@ fases:
   - id: "14"
     grupo: understanding
     nombre: Pre-registro
-    estado: running
+    estado: closed
     inicio: "2026-12-07"
+    cierre: "2026-12-07"
+    commit_cierre: 8e6317b        # el de la etiqueta preregistro-v1
     equipos: [m3pro]
     metricas: []
 

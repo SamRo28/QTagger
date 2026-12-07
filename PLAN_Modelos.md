@@ -13,9 +13,8 @@
 
 **Comprueba este estado con `docs/FASES.yaml` y el historial de git antes de hacer nada.**
 
-- **Cerradas:** fases 9, 10, 11, 11b, 12 y 13. La 13 se cerró el 7-12. La red convolucional 1D no se hizo. En ese cierre **no** se regeneró `codigo.json`.
-- **Fase 14, en curso:** borrador de `docs/PLAN_ANALISIS.md`, que hay que revisar antes de crear la etiqueta `preregistro-v1`.
-- **Fase 15:** empieza por la tarea previa sobre MLflow (punto 0).
+- **Cerradas:** fases 9, 10, 11, 11b, 12, 13 y 14. La 13 se cerró el 7-12 (la red convolucional 1D no se hizo; **no** se regeneró `codigo.json`). La 14 se cerró el 7-12 con la etiqueta `preregistro-v1`: desde ella, `docs/PLAN_ANALISIS.md` solo cambia con «Enmiendas» fechadas.
+- **Fase 15, en curso:** implementar el comando de modelos finales (GNN y línea base) con los cambios de MLflow (punto 0); después, las comprobaciones con el responsable y el lanzamiento en el rtx3050.
 
 **Resultados hasta ahora** (todos en validación; el test sigue sin abrirse):
 - **Línea base:** WL con macro-F1 de 97,7 % en validación cruzada; E7, 57,3 %; F3, 84,8 %.
