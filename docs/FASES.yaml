@@ -1,9 +1,13 @@
 # Fases del proyecto para la página de fases de QTaggerDemo (sección `phases` de global.json,
-# esquema 0.1.1). Cada commit de cierre de fase actualiza este archivo y regenera la
-# exportación de la demo (PLAN_Modelos.md, fase 11b, ampliación).
+# esquema 0.1.1). Cada commit de cierre de fase actualiza este archivo. La exportación de la
+# demo y codigo.json no se regeneran al cerrar cada fase: se regeneran una sola vez, en la
+# fase 18 (PLAN_Modelos.md, «Estado actual»).
 #
 # - Fechas y commits: historial de git (primer commit de la fase y commit de cierre). Las
-#   fases 1 a 4 se subieron en un único commit (001c97d), y la 6 con la 7 (5f9fe25).
+#   fases 1 a 4 se subieron en un único commit (001c97d), y la 6 con la 7 (5f9fe25). Un
+#   commit no puede llevar su propio hash: cuando el cierre se hace en el mismo commit que
+#   este archivo, commit_cierre es el último commit del cierre anterior a ese (fase 13: el
+#   del informe regenerado).
 # - equipos: los que ejecutaron trabajo de la fase (el m1pro sirve MLflow y Optuna desde la
 #   fase 9; figura solo donde además entrenó o se montó).
 # - metricas: solo cifras que ya están en un informe o un RESUMEN.md, con su archivo; la
@@ -178,11 +182,23 @@ fases:
   - id: "13"
     grupo: understanding
     nombre: Ablaciones y modelo secuencial
-    estado: running
+    estado: closed
     inicio: "2026-11-30"
+    cierre: "2026-12-07"
+    commit_cierre: 287148d        # informe regenerado; el commit de documentación va después
     equipos: [rtx3050]
+    horas_perdidas: 8.3           # 3-12, 00:08 a 08:28: proceso parado sin apagado de WSL (DECISIONES)
     experimentos_mlflow: [gnn_ablaciones_prueba, gnn_ablaciones]
-    metricas: []
+    # La red convolucional 1D (punto 5) no se hizo.
+    metricas:
+      - {nombre: "Ruido de entrenamiento σ del completo, validación cruzada (3 semillas por bloque)", valor: 0.36, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "grafo_cubits: Δ F1 macro de algoritmo, validación cruzada", valor: -8.99, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "sin_angulos: Δ F1 macro de algoritmo, validación cruzada", valor: -3.76, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "solo_adelante: Δ F1 macro de algoritmo, validación cruzada (dudosa)", valor: -0.37, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "Completo: F1 macro de algoritmo, por_tamano (5 semillas)", valor: 98.97, unidad: "%", archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "grafo_cubits: Δ F1 macro de algoritmo, por_tamano", valor: -8.24, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "sin_angulos: Δ F1 macro de algoritmo, por_tamano", valor: -3.15, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {nombre: "Sensibilidad: ventaja del intento 19 sobre las semillas 43 y 44 (maldición del ganador)", valor: 0.49, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
 
   - id: "14"
     grupo: understanding

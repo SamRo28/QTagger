@@ -197,6 +197,16 @@ Condiciones del portátil Windows durante un trabajo largo:
   Comprobación: lanzar una sesión de prueba (`tmux new-session -d -s prueba "sleep 600"`),
   cerrar todas las terminales de Ubuntu, esperar dos minutos, abrir una nueva y ver que
   `tmux ls` sigue mostrando `prueba`. Mientras tanto, dejar una ventana de Ubuntu abierta.
+- **Parada sin apagado (fase 13).** El 3-12, de 00:08 a 08:28, el `rtx3050` estuvo 8,3 h
+  sin entrenar, con WSL y Windows encendidos todo el tiempo:
+  - sin eventos de energía ni de la GPU;
+  - un único arranque de WSL, del 2-12 a las 09:03 al 3-12 a las 22:55.
+
+  A las 08:28 el proceso siguió solo. Causa probable, sin confirmar: el MLflow del `m1pro`
+  no respondía y el cliente se quedó esperándolo. Hasta revisarlo (tarea previa de la
+  fase 15), durante un trabajo largo conviene comprobar de vez en cuando que `tail -f
+  logs/<nombre>.log` avanza y que `qcclass ping` responde. Si el proceso muere,
+  relanzar el mismo comando en tmux sigue desde el último punto de guardado.
 
 Los comandos concretos de cada fase se añaden aquí cuando existan.
 

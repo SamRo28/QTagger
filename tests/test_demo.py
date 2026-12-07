@@ -339,7 +339,7 @@ def test_phases_file_of_the_repository(repo_root: Path) -> None:
     entries = load_phases(repo_root / "docs" / "FASES.yaml", repo_root)
     assert tuple(e.info.id for e in entries) == PHASE_ORDER
     status = {e.info.id: e.info.status for e in entries}
-    assert status["12"] == "closed" and status["13"] == "running" and status["18"] == "pending"
+    assert status["13"] == "closed" and status["14"] == "pending" and status["18"] == "pending"
 
 
 def _phases_yaml(tmp_path: Path, repo_root: Path, change=None) -> Path:
@@ -375,7 +375,7 @@ def test_phases_file_rules(tmp_path: Path, repo_root: Path) -> None:
         phases[0]["grupo"] = "network"
 
     def open_but_closed(phases):
-        phases[13]["cierre"] = "2026-12-03"
+        phases[14].update(estado="running", inicio="2026-12-07", cierre="2026-12-08")
 
     def swapped(phases):
         phases[10], phases[11] = phases[11], phases[10]

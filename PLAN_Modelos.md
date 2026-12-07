@@ -13,16 +13,9 @@
 
 **Comprueba este estado con `docs/FASES.yaml` y el historial de git antes de hacer nada.**
 
-- **Cerradas:** fases 9, 10, 11, 11b y 12.
-- **Fase 13:** las 95 ejecuciones terminaron el 3 de diciembre. Su cierre se aprobó con estas condiciones (si falta alguna, es lo primero que hay que hacer):
-  - sección «Sensibilidad» del informe, sin la semilla 42 del completo y con el bootstrap también frente a las semillas 43 y 44;
-  - el «nan» corregido;
-  - 8,3 h perdidas por WSL;
-  - juntar `fase13` con `main`;
-  - relanzador corregido;
-  - `FASES.yaml` actualizado.
-  En ese cierre **no** se regeneró `codigo.json`.
-- **Siguiente:** fase 14 (borrador de `docs/PLAN_ANALISIS.md`, sin etiqueta).
+- **Cerradas:** fases 9, 10, 11, 11b, 12 y 13. La 13 se cerró el 7-12. La red convolucional 1D no se hizo. En ese cierre **no** se regeneró `codigo.json`.
+- **Fase 14, en curso:** borrador de `docs/PLAN_ANALISIS.md`, que hay que revisar antes de crear la etiqueta `preregistro-v1`.
+- **Fase 15:** empieza por la tarea previa sobre MLflow (punto 0).
 
 **Resultados hasta ahora** (todos en validación; el test sigue sin abrirse):
 - **Línea base:** WL con macro-F1 de 97,7 % en validación cruzada; E7, 57,3 %; F3, 84,8 %.
@@ -32,12 +25,13 @@
   - sin ángulos: −3 a −4 puntos;
   - solo aristas hacia delante: −0,4, «dudosa» en los dos protocolos;
   - roles, dirección, cabeza de familia y Jumping Knowledge: sin efecto medible.
+  - sensibilidad sin la semilla 42 del completo (exploratoria): el intento 19 saca +0,49 puntos a las semillas nuevas. Los efectos del grafo y de los ángulos se mantienen. JK y la cabeza de familia salen ligeramente a favor de quitarlas, pero no es concluyente, porque depende del σ que se use. La configuración no cambia.
 
 **Lecciones que obligan en las fases siguientes:**
 - **Ruido de entrenamiento:** la GPU no es determinista. Con la misma semilla, el F1 de un bloque varía con σ ≈ 0,28 puntos; con semillas distintas, σ ≈ 0,36 (validación cruzada) y 0,29 (`por_tamano`). Toda cifra final va como media ± desviación sobre las 10 semillas.
 - **Nunca reutilices una ejecución seleccionada como muestra en una comparación.** Reutilizar el intento 19, el mejor de 50, como semilla del completo sesgó las ablaciones (maldición del ganador). Los modelos finales son siempre entrenamientos nuevos.
 - **Precisión:** se entrena en float32; la precisión mixta está desactivada.
-- **rtx3050 (WSL):** ha tenido tres paradas largas. Antes de cada lanzamiento largo:
+- **rtx3050 (WSL):** ha tenido tres paradas largas: dos apagados de WSL en la fase 12 y la del 3-12, sin apagado y probablemente por MLflow. Antes de cada lanzamiento largo:
   - confirma conmigo que `.wslconfig` tiene `vmIdleTimeout=-1` y `instanceIdleTimeout=-1`, y que Windows no entrará en reposo ni se actualizará;
   - usa tmux y el relanzador;
   - los puntos de guardado se escriben con fsync y se reanuda desde ellos.
@@ -421,6 +415,7 @@ Cuando lo aprobemos, crea la etiqueta `preregistro-v1`.
 
 ### Tareas
 
+0. **Tarea previa: qué pasa si MLflow no responde** (añadida el 7-12-2026, tras la parada del 3-12 de la fase 13: 8,3 h sin entrenar con WSL encendido y el proceso siguiendo solo a las 08:28; causa probable, sin confirmar, MLflow inaccesible). Revisa `seguimiento/reintentos.py` y `seguimiento/registro.py`, y también los tiempos de espera del propio cliente de MLflow y del proxy gRPC de Optuna, para ver qué hace el entrenamiento cuando el servidor no responde. En concreto, si alguna llamada puede quedarse esperando sin límite: por ejemplo, una petición sin tiempo de espera o reintentos que vuelven a empezar. Si puede, propón cómo evitarlo antes de lanzar los modelos finales. **No cambies nada hasta que lo aprobemos.**
 1. **GNN:** la mejor configuración (intento 19), con 10 semillas **nuevas (100–109)** y sus 100 épocas. Orden: primero `abierto`, que la fase 16 necesita, y después `aleatorio`, `por_tamano`, `por_nivel` y `oraculos_no_vistos`. Antes de lanzar, aplica las precauciones del rtx3050 del «Estado actual».
    - `aleatorio`, `por_tamano`, `oraculos_no_vistos` y `por_nivel`: entrenamiento con train + val.
    - `abierto`: entrenamiento **solo con train**.
