@@ -9,6 +9,47 @@
 
 ---
 
+## Estado actual (7 de diciembre de 2026)
+
+**Comprueba este estado con `docs/FASES.yaml` y el historial de git antes de hacer nada.**
+
+- **Cerradas:** fases 9, 10, 11, 11b y 12.
+- **Fase 13:** las 95 ejecuciones terminaron el 3 de diciembre. Su cierre se aprobó con estas condiciones (si falta alguna, es lo primero que hay que hacer):
+  - sección «Sensibilidad» del informe, sin la semilla 42 del completo y con el bootstrap también frente a las semillas 43 y 44;
+  - el «nan» corregido;
+  - 8,3 h perdidas por WSL;
+  - juntar `fase13` con `main`;
+  - relanzador corregido;
+  - `FASES.yaml` actualizado.
+  En ese cierre **no** se regeneró `codigo.json`.
+- **Siguiente:** fase 14 (borrador de `docs/PLAN_ANALISIS.md`, sin etiqueta).
+
+**Resultados hasta ahora** (todos en validación; el test sigue sin abrirse):
+- **Línea base:** WL con macro-F1 de 97,7 % en validación cruzada; E7, 57,3 %; F3, 84,8 %.
+- **Búsqueda (fase 12):** el mejor es el intento 19, una GINE 128×5 sin nodo virtual, con media+máx., 100 épocas, tasa de aprendizaje 7,2e-4, dropout 0,05, λ 0,36 y regularización 1,5e-3. Macro-F1 de 97,91 ± 0,6, empatado con WL dentro del ruido.
+- **Ablaciones (fase 13):**
+  - grafo de cúbits en vez de grafo de puertas: −9 puntos;
+  - sin ángulos: −3 a −4 puntos;
+  - solo aristas hacia delante: −0,4, «dudosa» en los dos protocolos;
+  - roles, dirección, cabeza de familia y Jumping Knowledge: sin efecto medible.
+
+**Lecciones que obligan en las fases siguientes:**
+- **Ruido de entrenamiento:** la GPU no es determinista. Con la misma semilla, el F1 de un bloque varía con σ ≈ 0,28 puntos; con semillas distintas, σ ≈ 0,36 (validación cruzada) y 0,29 (`por_tamano`). Toda cifra final va como media ± desviación sobre las 10 semillas.
+- **Nunca reutilices una ejecución seleccionada como muestra en una comparación.** Reutilizar el intento 19, el mejor de 50, como semilla del completo sesgó las ablaciones (maldición del ganador). Los modelos finales son siempre entrenamientos nuevos.
+- **Precisión:** se entrena en float32; la precisión mixta está desactivada.
+- **rtx3050 (WSL):** ha tenido tres paradas largas. Antes de cada lanzamiento largo:
+  - confirma conmigo que `.wslconfig` tiene `vmIdleTimeout=-1` y `instanceIdleTimeout=-1`, y que Windows no entrará en reposo ni se actualizará;
+  - usa tmux y el relanzador;
+  - los puntos de guardado se escriben con fsync y se reanuda desde ellos.
+- **m1pro:** aloja los servidores de MLflow y Optuna en 192.168.1.135 (IP reservada en el router, con la dirección wifi privada desactivada). No hagas `pull` en un equipo mientras entrena.
+- **QTaggerDemo, en pausa hasta la fase 18:**
+  - en cada cierre de fase solo se actualiza `docs/FASES.yaml`;
+  - la exportación de la demo y `codigo.json` se regeneran una sola vez, en la fase 18;
+  - no toques las explicaciones de `docs/codigo/` hasta entonces.
+- **La red convolucional 1D** (fase 13, punto 5) no se hace salvo que yo lo pida.
+
+---
+
 ## 0. Contexto y decisiones de diseño
 
 La etapa de datos (fases 1 a 8) está terminada y la medición de rendimiento está hecha. Las decisiones de diseño de los modelos se tomaron paso a paso y están razonadas en el documento del proyecto. Aquí se resumen las que condicionan el código.
@@ -224,7 +265,7 @@ Para la página de fases de QTaggerDemo:
    - `compute_hours` por equipo: la suma de la duración de las ejecuciones de MLflow de cada fase, o `null` si no se registró;
    - `decision_ids`: los ids de las filas de `DECISIONES.md` de esa fase, tal como ya salen en la sección de decisiones.
    Es un cambio aditivo: `schema_version` 0.1.1 y etiqueta `esquema-demo-v0.1.1`.
-3. **A partir de ahora, cada commit de cierre de fase actualiza `docs/FASES.yaml` y regenera la exportación de la demo.**
+3. **Cada commit de cierre de fase actualiza `docs/FASES.yaml`.** La exportación de la demo no se regenera hasta la fase 18.
 
 ### Ampliación: el código explicado (`codigo.json`, esquema 0.1.2)
 
@@ -248,11 +289,11 @@ Para la sección «Code» de QTaggerDemo. Es un mapa navegable del paquete con e
    - un paso de entrenamiento;
    - del modelo a la web.
 3. **`qcclass exportar-codigo`**, que analiza `src/qcclass/` **con `ast`, sin importar ningún módulo**, y escribe `codigo.json` con:
-   - **nodos** (paquete, módulo, clase, función o método): ruta, líneas, número de líneas, si es público o privado, firma y, en clases y funciones, el código fuente y su `source_hash` (texto normalizado, sin espacios finales);
+   - **nodos** (paquete, módulo, clase, función o método): ruta, líneas, número de líneas, si es público o privado, firma y, en clases y funciones, el código fuente. Todos los nodos llevan su `source_hash`: en funciones y métodos, el del código completo normalizado; en módulos y clases, el de su parte pública (nombres, firmas y clases base);
    - **aristas**: importaciones, llamadas resueltas dentro del paquete (aproximadas, y marcadas así) y herencia;
    - **comandos de la CLI** con su función de entrada;
-   - **evolución por fases**: para cada fase cerrada de `FASES.yaml`, qué nodos existían en su `commit_cierre` (leídos con `git show`, **sin checkout**). De ahí salen la fase en que nació cada nodo y las fases que lo cambiaron;
-   - **disposición fija del mapa**: coordenadas de cada módulo calculadas una vez sobre el grafo completo, con semilla. Así, al avanzar de fase, los nodos aparecen en su sitio y no se recoloca todo;
+   - **evolución por fases**: para cada fase cerrada de `FASES.yaml`, qué nodos existían en su `commit_cierre` (leídos con `git show`, **sin checkout**). De ahí salen la fase en que nació cada nodo y las fases que lo cambiaron. Un módulo nace con su primera clase o función, no con el archivo vacío. Las fases que comparten commit de cierre (1–4) comparten instantánea;
+   - **disposición fija del mapa**: posiciones guardadas en `docs/codigo/disposicion.json`; en cada exportación solo se colocan los nodos nuevos. Así, al avanzar de fase, los nodos aparecen en su sitio y no se recoloca todo;
    - **estado de cada explicación**: `fresh` (la huella coincide), `stale` (el código cambió después) o `missing`, más los totales;
    - las explicaciones y los recorridos fusionados.
 4. **Esquema** `esquema/demo/codigo.schema.json`. Es un archivo nuevo, así que el cambio es aditivo: etiqueta `esquema-demo-v0.1.2`.
@@ -261,10 +302,7 @@ Para la sección «Code» de QTaggerDemo. Es un mapa navegable del paquete con e
    - después evaluación, línea base y modelos;
    - por último, la exportación de la demo.
    Al terminar cada capítulo, enséñame un recorrido y 10 explicaciones elegidas al azar para revisarlas.
-6. **En cada cierre de fase**, además de `FASES.yaml`:
-   - regenera `codigo.json`;
-   - informa de cuántas explicaciones están `fresh`, `stale` y `missing`;
-   - actualiza en ese mismo commit las `stale` de lo que hayas tocado.
+6. **`codigo.json` no se regenera en los cierres de fase.** Se genera una sola vez, al final del proyecto (tras la fase 18), y en ese momento se actualizan todas las explicaciones `stale` y se escriben las `missing`. Mientras tanto, la demo usa el último `codigo.json` publicado.
 
 ---
 
@@ -318,15 +356,28 @@ Informe de la búsqueda con el tiempo real consumido. **Sin test.**
    6. sin Jumping Knowledge.
 
    Cada una se mide (a) con validación cruzada de 5 bloques en `aleatorio` (1 semilla) y (b) en `por_tamano`, entrenando con su train y evaluando en su val, con 5 semillas.
-2. **Tabla de ablaciones:** diferencia de F1 macro respecto al modelo completo, con intervalos por bootstrap pareado por grupos. Es un análisis exploratorio.
-3. **Red convolucional 1D sobre F6 (prioridad baja).** **Pregúntame antes de empezarla.**
+2. **Modelo completo con 3 semillas por bloque** (cambio del 30-11-2026, tras medir el ruido de la GPU en la fase 12): el intento 19 es la semilla 1 de cada bloque y se entrenan 2 semillas más en cada bloque (10 ejecuciones). **Ruido de entrenamiento σ:** desviación típica dentro de cada bloque entre sus 3 semillas, combinada (*pooled*) sobre los 5 bloques: σ² = media de las 5 varianzas con n − 1 = 2 (10 grados de libertad).
+3. **Regla de lectura de cada ablación (fijada el 30-11-2026, antes de ver ningún resultado).** En la validación cruzada:
+   - Δ = media sobre los 5 bloques de (F1 macro de algoritmo de la ablación − media de las 3 semillas del completo en ese bloque).
+   - SD(Δ) = σ · √((1 + 1/3) / 5).
+   - |Δ| < 2 · SD(Δ): **«indistinguible del ruido de entrenamiento»**.
+   - |Δ| ≥ 3 · SD(Δ): **«efecto»**.
+   - 2 · SD(Δ) ≤ |Δ| < 3 · SD(Δ): **«dudosa»**. Se añaden 2 semillas por bloque a esa ablación y se recalcula con la media de sus 3 semillas: SD(Δ) = σ · √((1/3 + 1/3) / 5), con los mismos umbrales. Lo que salga se reporta tal cual (no hay una tercera ronda).
+   En `por_tamano` (5 semillas por modelo): σ_pt = desviación típica combinada (*pooled*) de las 8 variantes (completo + 7 ablaciones), cada una con sus 5 semillas (32 grados de libertad); se reporta también la de cada variante y se marca la que supere 2·σ_pt. Δ = media de la ablación − media del completo; SD(Δ) = σ_pt·√(2/5); mismos umbrales, sin ronda extra.
+   **Semillas:** 43 y 44 para el completo en la validación cruzada (la 42 es el intento 19), 42 para cada ablación en la validación cruzada, 43 y 44 para las extra de una «dudosa», y 42–46 en `por_tamano`. Compartir semillas empareja las comparaciones; SD(Δ) las trata como independientes, así que es conservadora. Todo en el rtx3050.
+   **λ = 0** (sin cabeza de familia): su F1 de familia no se interpreta («—» en la tabla).
+   Además, el bootstrap pareado por grupos (incertidumbre de los datos), como antes. La tabla lleva las dos cosas.
+4. **Tabla de ablaciones:** diferencia de F1 macro respecto al modelo completo, con intervalos por bootstrap pareado por grupos y la lectura de la regla anterior. Es un análisis exploratorio.
+5. **Red convolucional 1D sobre F6 (prioridad baja).** **Pregúntame antes de empezarla.**
    - Cada token se representa con el tipo de puerta, el seno y coseno del ángulo y el índice de cúbit normalizado.
    - Convoluciones 1D con dilatación, agregación global y las mismas dos cabezas.
-   - Optuna con 50 intentos y validación cruzada.
+   - Optuna con 50 intentos y validación cruzada. El recorte no puede actuar antes de terminar el primer bloque (regla para toda búsqueda futura; DECISIONES, 30-11-2026).
 
 ### Comprobación
 
 Tabla de ablaciones en `results/ablaciones/RESUMEN.md`. **Sin test.**
+
+> **Cómo se ejecutó.** Se usó la regla de ruido acordada: el completo con 3 semillas por bloque y cada ablación clasificada como efecto, ruido o dudosa con umbrales de 2 y 3 desviaciones. `por_tamano` se hizo con 5 semillas y σ combinada. Detalle en `docs/DECISIONES.md` y en `results/ablaciones/gnn_ablaciones/RESUMEN.md`. La red convolucional 1D no se hizo.
 
 ---
 
@@ -353,6 +404,14 @@ Redacta `docs/PLAN_ANALISIS.md`, **pero no crees la etiqueta**: lo revisaremos a
    - Parámetros de HDBSCAN fijados de antemano (por ejemplo, `min_cluster_size`).
    - Métricas: AUROC, falsos aceptados al 95 %, F1 de la clase desconocido, desglose por algoritmo, acierto de familia en `hhl` y `hrs_cumulative_multiplier`, y pureza de los grupos.
 6. **Regla de cambios posteriores:** cualquier análisis tras la fase 17 se guarda en `results/posterior/` y se etiqueta como análisis posterior.
+7. **Decisiones pendientes que el pre-registro debe fijar**, cada una justificada:
+   - **Los circuitos −1** en el umbral de desconocidos (punto 5).
+   - **Gradientes integrados:**
+     - implementación: la propia, ya validada con tests, o Captum;
+     - número de pasos;
+     - error de completitud máximo admitido para la clase explicada.
+   - **Cómo se combinan las 10 semillas en las comparaciones principales.** Por ejemplo, la media de las 10 diferencias de macro-F1 dentro de cada remuestreo del bootstrap (que estima el rendimiento de un modelo cualquiera), o un conjunto que promedie las probabilidades (que estima el del conjunto). Elige una y declara la otra como exploratoria.
+   - **Cómo se informa el ruido de entrenamiento** (desviación entre semillas) junto a cada cifra.
 
 Cuando lo aprobemos, crea la etiqueta `preregistro-v1`.
 
@@ -362,7 +421,7 @@ Cuando lo aprobemos, crea la etiqueta `preregistro-v1`.
 
 ### Tareas
 
-1. **GNN:** la mejor configuración, con 10 semillas y el número de épocas elegido.
+1. **GNN:** la mejor configuración (intento 19), con 10 semillas **nuevas (100–109)** y sus 100 épocas. Orden: primero `abierto`, que la fase 16 necesita, y después `aleatorio`, `por_tamano`, `por_nivel` y `oraculos_no_vistos`. Antes de lanzar, aplica las precauciones del rtx3050 del «Estado actual».
    - `aleatorio`, `por_tamano`, `oraculos_no_vistos` y `por_nivel`: entrenamiento con train + val.
    - `abierto`: entrenamiento **solo con train**.
 2. **Finalistas de la línea base:** entrenamiento con train + val en `aleatorio`, `por_tamano`, `oraculos_no_vistos` y `por_nivel`, con 10 semillas en los modelos con aleatoriedad.
@@ -378,7 +437,7 @@ Todo en esta fase se hace **sobre val del protocolo `abierto`**, con sus modelos
 ### Tareas
 
 1. **Explicabilidad.**
-   - Gradientes integrados con Captum (atributos a cero como referencia, 50 pasos), promediados sobre las 10 semillas.
+   - Gradientes integrados con la implementación, el número de pasos y el error de completitud fijados en el pre-registro (atributos a cero como referencia), promediados sobre las 10 semillas.
    - GNNExplainer sobre 3 semillas.
    - Oclusión de bloques completos de F7.
    - Métricas frente a los bloques característicos y frente a las dos referencias.
@@ -420,7 +479,14 @@ Se ejecuta **una sola vez**. Lo que venga después es análisis posterior.
    - Código: `LICENSE` (MIT), `CITATION.cff` y una sección del README para reproducir todo desde cero. Etiqueta de *release*.
    - Dataset para Zenodo: circuitos canónicos (QPY y QASM), metadatos, particiones, bloques, etiquetas y `VERSION.json` en un archivo comprimido con su ficha de metadatos, incluida la atribución a MQT Bench y su licencia.
    - Modelos finales (pesos y configuraciones) y una exportación del resumen de MLflow en CSV.
-2. **`qcclass exportar-demo` con los modelos finales**, siguiendo la última versión del esquema `esquema/demo/` de la fase 11b, que sustituye a la galería provisional. La galería definitiva sale **del test**, porque tras la fase 17 ya se puede usar: Grover pequeño como circuito principal, uno por familia, uno de los desconocidos y un error de la red, con los mismos criterios de legibilidad de la fase 11b (salvo el primero en el ejemplo de desconocido, que aquí sí debe ser uno de los algoritmos reservados). Las importancias son la media y la desviación sobre las 10 semillas, y los desconocidos usan el umbral de la fase 16. El archivo global va completo. Debe contener:
+2. **Antes de exportar, el esquema 0.2.0** con las peticiones acumuladas de QTaggerDemo (`docs/PETICIONES_CONTRATO.md` en ese repositorio):
+   - `schema_version` con patrón, no con un valor fijo;
+   - la semilla del circuito aleatorio como campo propio;
+   - en los ejemplos de error, gradientes integrados también para la clase real, con 256 pasos;
+   - el espacio de búsqueda y la configuración fija de la búsqueda;
+   - un mismo grupo en sus 4 niveles;
+   - las que se hayan añadido después.
+3. **`qcclass exportar-demo` con los modelos finales**, siguiendo la última versión del esquema `esquema/demo/` de la fase 11b, que sustituye a la galería provisional. La galería definitiva sale **del test**, porque tras la fase 17 ya se puede usar: Grover pequeño como circuito principal, uno por familia, uno de los desconocidos y un error de la red, con los mismos criterios de legibilidad de la fase 11b (salvo el primero en el ejemplo de desconocido, que aquí sí debe ser uno de los algoritmos reservados). Las importancias son la media y la desviación sobre las 10 semillas, y los desconocidos usan el umbral de la fase 16. El archivo global va completo. Debe contener:
    - **Circuitos de ejemplo:** 2 de test por clase (incluido un error cuando exista) y 1 por cada algoritmo desconocido. Para cada uno:
      - QASM y dibujo en SVG;
      - lista de puertas con índice de nodo en F4, tipo, cúbits, columna en el dibujo, ángulo y bloque F7;
@@ -429,7 +495,8 @@ Se ejecuta **una sola vez**. Lo que venga después es análisis posterior.
      - distancias de Mahalanobis por clase y veredicto de desconocido.
    - **Arquitectura:** descripción por capa y ruta a los pesos.
    - **Vistas globales:** proyección UMAP 2D de los vectores resumen de test y desconocidos con sus etiquetas; curvas de entrenamiento; historial e importancias de Optuna; matrices de confusión; tabla de ablaciones.
-3. **`docs/GLOSARIO.md`:** déjalo creado con la lista de conceptos (métricas, validación cruzada, bootstrap, regularización, tasa de aprendizaje, coseno con calentamiento, lotes, precisión mixta, procesos de carga, paso de mensajes, GINE, GATv2, atención, Jumping Knowledge, nodo virtual, sobresuavizado, agregación global, WL, gradientes integrados, GNNExplainer, oclusión, Mahalanobis, energía, HDBSCAN, pureza, pre-registro y corrección de Holm). El contenido lo redactaremos aparte.
+4. **`codigo.json` final.** Regenera `qcclass exportar-codigo` sobre el código definitivo, actualiza todas las explicaciones `stale`, escribe las `missing` y deja `docs/FASES.yaml` completo. Enséñame los totales y una muestra de 20 explicaciones.
+5. **`docs/GLOSARIO.md`:** déjalo creado con la lista de conceptos (métricas, validación cruzada, bootstrap, regularización, tasa de aprendizaje, coseno con calentamiento, lotes, precisión mixta, procesos de carga, paso de mensajes, GINE, GATv2, atención, Jumping Knowledge, nodo virtual, sobresuavizado, agregación global, WL, gradientes integrados, GNNExplainer, oclusión, Mahalanobis, energía, HDBSCAN, pureza, pre-registro y corrección de Holm). El contenido lo redactaremos aparte.
 
 ---
 
@@ -442,12 +509,12 @@ Se ejecuta **una sola vez**. Lo que venga después es análisis posterior.
 | 11 | RTX 3050 | Minutos (comprobaciones) |
 | 11b | M3 Pro (CPU) | 1–3 h, en paralelo a la fase 12 |
 | 12 | RTX 3050 (+ M3 Pro) | ~25 h |
-| 13 | RTX 3050 | ~20 h (+ 5–10 h si se hace la red convolucional 1D) |
-| 15 | RTX 3050 y M3 Pro | ~6 h |
-| 16 | RTX 3050 | ~3 h |
-| 17 | RTX 3050 | ~1 h |
+| 13 | RTX 3050 | ~29 h reales (95 ejecuciones) |
+| 15 | RTX 3050 (GNN) y M3 Pro (línea base) | ~20–25 h de GNN (50 entrenamientos de unos 20–30 min) más unas horas de línea base |
+| 16 | RTX 3050 | ~3–5 h |
+| 17 | RTX 3050 | ~1–2 h |
 
-En total, entre dos y tres días de máquina. Los entrenamientos largos se lanzan con los equipos enchufados y ventilados, preferiblemente de noche.
+Quedan unos dos días de máquina. Los entrenamientos largos se lanzan con los equipos enchufados y ventilados, preferiblemente de noche.
 
 ---
 
@@ -457,4 +524,7 @@ En total, entre dos y tres días de máquina. Los entrenamientos largos se lanza
 - Toda ejecución registra en MLflow la versión del dataset, el commit, el equipo y la configuración.
 - Nunca se usa `--evaluar-test` fuera de la fase 17.
 - Las configuraciones de los experimentos van en `configs/experimentos/`, una por experimento. Nada de rutas ni hiperparámetros escritos a mano en el código.
+- Sube a `main` al cerrar cada fase. No hagas `pull` en un equipo mientras entrena.
+- No reutilices una ejecución seleccionada como muestra de una comparación.
+- Explícame cada resultado y cada decisión en español, con claridad y con el porqué: lo quiero aprender, no solo aprobarlo.
 - Si una decisión de este plan resulta imposible o claramente mejorable al ver la API real o los datos, **detente y pregúntame**.

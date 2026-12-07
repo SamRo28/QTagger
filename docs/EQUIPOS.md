@@ -10,7 +10,7 @@ Documento vivo: se actualiza en cada fase. Las decisiones están en
 |---|---|---|---|---|
 | `m3pro` | MacBook Pro M3 Pro, 18 GB | Desarrollo, línea base, WL, análisis; GNN en CPU si hace falta. Origen de los datos | `/Users/samuel/Developer/personal/QTagger` | 192.168.1.136 |
 | `rtx3050` | Portátil Windows, RTX 3050 de 4 GB, WSL2 (Ubuntu, 11 GB) | Equipo principal de la GNN (búsqueda, ablaciones, modelos finales) | `/home/samue/QTagger` | por confirmar tras la reserva (era 192.168.1.140) |
-| `m1pro` | MacBook Pro M1 Pro, 16 GB | Servidor de MLflow y del almacenamiento de Optuna | `/Users/samuel/Documents/QTagger` | 192.168.1.142 (desde el 2026-11-30; antes .133) |
+| `m1pro` | MacBook Pro M1 Pro, 16 GB | Servidor de MLflow y del almacenamiento de Optuna | `/Users/samuel/Documents/QTagger` | 192.168.1.135 (desde el 2026-12-02; antes .142 y .133) |
 
 - Código: se sincroniza con git (`git pull`; si cambia `requirements.lock`, `make install`).
 - Datos: **no se regeneran**. Se copian desde el `m3pro` y se comprueban con
@@ -24,13 +24,18 @@ Documento vivo: se actualiza en cada fase. Las decisiones están en
 
 | Servicio | Equipo | Puerto | URI de los clientes |
 |---|---|---|---|
-| MLflow (interfaz y API) | `m1pro` | 5050 | `http://192.168.1.142:5050` |
-| Almacenamiento de Optuna (proxy gRPC) | `m1pro` | 13000 | `grpc://192.168.1.142:13000` |
+| MLflow (interfaz y API) | `m1pro` | 5050 | `http://192.168.1.135:5050` |
+| Almacenamiento de Optuna (proxy gRPC) | `m1pro` | 13000 | `grpc://192.168.1.135:13000` |
 | SSH (copia de datos con `rsync`) | `m3pro` | 22 | `samuel@192.168.1.136` |
 
 - **IPs fijas.** Hay que reservar las tres IPs en el router (reserva DHCP por dirección MAC):
   el 2026-11-30 el router cambió la del `m1pro` (.133 → .142) y los clientes dejaron de
-  verlo. Si cambian, solo hay que actualizar los `.env` (los del `m3pro` y el `rtx3050`; el
+  verlo; el 2026-12-02 volvió a cambiar (.142 → .135) aunque estaba reservada. Causa: la MAC
+  con la que el `m1pro` se conecta a la wifi es una **dirección privada** de macOS
+  (`4e:c9:8c:…`, administrada localmente) y puede rotar, así que la reserva por MAC no la
+  reconoce. Solución: en el `m1pro`, *Ajustes del Sistema → Wi‑Fi → Detalles de la red →
+  Dirección Wi‑Fi privada: Desactivada* (o *Fija*), y reservar en el router la MAC que
+  aparece entonces. Lo mismo en el `m3pro` si se conecta por wifi. Si cambian, solo hay que actualizar los `.env` (los del `m3pro` y el `rtx3050`; el
   del `m1pro` usa `127.0.0.1`). **Todo entrenamiento hace `qcclass ping` al arrancar** y se
   para si un servidor no responde.
 - **Puerto 5050 y no 5000**: en macOS el 5000 lo ocupa el receptor de AirPlay.
@@ -55,8 +60,8 @@ un mensaje claro: nunca registran en local.
 
 ```bash
 QCCLASS_EQUIPO=m3pro            # o rtx3050
-QCCLASS_MLFLOW_URI=http://192.168.1.142:5050
-QCCLASS_OPTUNA_STORAGE=grpc://192.168.1.142:13000
+QCCLASS_MLFLOW_URI=http://192.168.1.135:5050
+QCCLASS_OPTUNA_STORAGE=grpc://192.168.1.135:13000
 ```
 
 `m1pro` (servidor y, para comprobarse a sí mismo, cliente):
@@ -113,7 +118,7 @@ make parar-servidores    # = qcclass servidores parar
   MLflow (base de datos SQLite y artefactos en `QCCLASS_SERVIDORES_DIR/mlflow/`, servidos por
   el propio servidor) y el proxy gRPC de Optuna (SQLite en `QCCLASS_SERVIDORES_DIR/optuna/`).
   Espera hasta que ambos responden. Si ya estaban en marcha, no los duplica.
-- Interfaz de MLflow: <http://192.168.1.142:5050> desde cualquier equipo de la red.
+- Interfaz de MLflow: <http://192.168.1.135:5050> desde cualquier equipo de la red.
 - Logs: `QCCLASS_SERVIDORES_DIR/logs/{mlflow,optuna}.log`.
 - Copia de seguridad: con los servidores parados, copiar `QCCLASS_SERVIDORES_DIR` entero.
 
@@ -223,6 +228,13 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
   `bloque_0_rep2` y `bloque_0` = repeticiones 1, 2 y 3, con sus predicciones); la tabla la
   añade `qcclass informe-busqueda-gnn --repeticiones gnn_mejor --bloque-repeticiones 0`
   (descarga las predicciones de MLflow).
+- **Fase 13 (ablaciones, solo `rtx3050`).** Pruebas cortas:
+  `qcclass ablaciones-gnn --prueba` (2 épocas de cada modelo en el bloque 0 y en
+  `por_tamano`; experimento de MLflow `gnn_ablaciones_prueba`; tiempos y estimación en
+  `results/ablaciones/gnn_ablaciones/prueba_tiempos.csv`). Fase completa:
+  `qcclass ablaciones-gnn` (reanudable; experimento `gnn_ablaciones`; la primera vez calcula
+  `n_nodos` de `data/graphs/cubits/indice.csv`). Tabla, en cualquier equipo:
+  `qcclass informe-ablaciones-gnn` → `results/ablaciones/gnn_ablaciones/`.
 - **Fase 11b (exportación provisional para QTaggerDemo, `m3pro`, en paralelo a la fase 12).**
   Sin `git pull` en el `rtx3050` ni en el `m1pro` mientras dure la búsqueda. Pasos:
   `qcclass entrenar-gnn --experimento configs/experimentos/demo_referencia.yaml --dispositivo

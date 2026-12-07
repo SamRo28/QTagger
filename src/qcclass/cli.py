@@ -43,6 +43,7 @@ DEFAULT_EVALUATION_CONFIG = Path("configs/evaluacion.yaml")
 DEFAULT_DIAGNOSTICS_CONFIG = Path("configs/experimentos/diagnosticos_linea_base.yaml")
 DEFAULT_GNN_CONFIG = Path("configs/experimentos/gnn_referencia.yaml")
 DEFAULT_GNN_SEARCH_CONFIG = Path("configs/experimentos/gnn_busqueda.yaml")
+DEFAULT_ABLATION_CONFIG = Path("configs/experimentos/gnn_ablaciones.yaml")
 
 
 def _split_list(value: str | None) -> list[str] | None:
@@ -836,6 +837,126 @@ def informe_busqueda_gnn(
             evaluate_every=int(search.fixed_training.get("evaluar_cada", 1)),
             repeats=repeticiones,
             repeat_block=bloque_repeticiones,
+        )
+    except (ConfigError, ServerConnectionError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Report: {summary}")
+
+
+@app.command("ablaciones-gnn")
+def ablaciones_gnn(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: Annotated[Path, typer.Option(help="Ablation configuration.")] = (
+        DEFAULT_ABLATION_CONFIG
+    ),
+    dispositivo: Annotated[str, typer.Option(help="auto (CUDA, else CPU), cuda, cpu, mps.")] = (
+        "auto"
+    ),
+    procesos: Annotated[
+        int | None, typer.Option(help="Data-loading processes (default QCCLASS_PROCESOS_CARGA).")
+    ] = None,
+    prueba: Annotated[
+        bool,
+        typer.Option(
+            "--prueba",
+            help="Short runs of every model (block 0 and the fixed protocol) and the time "
+            "estimate of the whole phase.",
+        ),
+    ] = False,
+    max_lotes: Annotated[
+        int | None, typer.Option(help="Truncate every epoch to N batches (code checks only).")
+    ] = None,
+) -> None:
+    """Phase 13: extra seeds of the complete model, the ablations, the reading rule (extra
+    seeds of the doubtful ones) and the fixed protocol; resumable, never the test set."""
+    import mlflow
+
+    from qcclass.config import ConfigError
+    from qcclass.entrenamiento.ablaciones import (
+        OUTPUT_DIR,
+        load_ablation_config,
+        reference_f1,
+        run_ablations,
+        run_probe,
+    )
+    from qcclass.entrenamiento.gnn import TrainingDiverged
+    from qcclass.entrenamiento.gnn_experimento import cuda_allocator_environment, train_one_block
+    from qcclass.seguimiento.entorno import ServerConnectionError, load_env
+    from qcclass.seguimiento.mlflow_cliente import tracking_uri
+    from qcclass.versionado import VersionError
+
+    cuda_allocator_environment()
+    dataset = _load_dataset_config(config)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        ablations = load_ablation_config(experimento)
+        load_env(dataset.rutas.raiz)
+        _ping_before_training(dataset)
+        output = dataset.rutas.resultados / OUTPUT_DIR / ablations.name
+
+        def train(**kwargs):  # noqa: ANN202 - BlockResult
+            return train_one_block(
+                dataset,
+                split_config,
+                device=dispositivo,
+                workers=procesos,
+                max_batches=max_lotes,
+                **kwargs,
+            )
+
+        blocks = split_config.bloques_cv
+        if prueba:
+            table = run_probe(ablations, train, output, blocks)
+            typer.echo(table.to_string(index=False))
+            typer.echo(
+                f"Estimate: {table['horas'].sum():.1f} h; each doubtful ablation "
+                f"+{table.attrs.get('horas_por_dudosa', float('nan')):.1f} h"
+            )
+            return
+        mlflow.set_tracking_uri(tracking_uri())
+        reference = reference_f1(mlflow.MlflowClient(), ablations, blocks)
+        state = run_ablations(ablations, train, reference, output, blocks=blocks)
+    except (ConfigError, ServerConnectionError, VersionError, ValueError, TrainingDiverged) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for name, rule in state["ablaciones"].items():
+        typer.echo(f"{name}: {100 * rule['delta']:+.2f} points, {rule['lectura']}")
+    typer.echo(f"Report: qcclass informe-ablaciones-gnn --experimento {experimento}")
+
+
+@app.command("informe-ablaciones-gnn")
+def informe_ablaciones_gnn(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: Annotated[Path, typer.Option(help="Ablation configuration.")] = (
+        DEFAULT_ABLATION_CONFIG
+    ),
+    evaluacion: Annotated[Path, typer.Option(help="Evaluation configuration.")] = (
+        DEFAULT_EVALUATION_CONFIG
+    ),
+) -> None:
+    """Phase 13: table of the ablations (rule and paired group bootstrap) from the finished
+    runs in MLflow; read-only, never the test set."""
+    import mlflow
+
+    from qcclass.config import ConfigError, load_evaluation_config
+    from qcclass.entrenamiento.ablaciones import load_ablation_config
+    from qcclass.entrenamiento.informe_ablaciones import build_ablation_report
+    from qcclass.seguimiento.entorno import ServerConnectionError
+    from qcclass.seguimiento.mlflow_cliente import tracking_uri
+
+    dataset = _load_dataset_config(config)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        ablations = load_ablation_config(experimento)
+        evaluation = load_evaluation_config(evaluacion)
+        if _ping_servers(dataset):
+            raise typer.Exit(code=1)
+        mlflow.set_tracking_uri(tracking_uri())
+        summary = build_ablation_report(
+            dataset, ablations, mlflow.MlflowClient(), evaluation, split_config.bloques_cv
         )
     except (ConfigError, ServerConnectionError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)

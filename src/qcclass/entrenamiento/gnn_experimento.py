@@ -2,7 +2,9 @@
 mixed-precision check (``qcclass comprobar-precision-mixta``).
 
 Results go to ``<resultados>/gnn/<nombre>/<fingerprint>/bloque_<k>/`` (see
-:func:`~qcclass.entrenamiento.gnn.run_directory`): checkpoints, ``resultado.json``,
+:func:`~qcclass.entrenamiento.gnn.run_directory`), or ``.../<fingerprint>/<protocol>/`` for a
+fixed-set protocol (``por_tamano``: train on train, evaluate on val; the protocol is part of
+the fingerprint): checkpoints, ``resultado.json``,
 ``predicciones.parquet``, ``arquitectura.json`` and the local MLflow queue (``mlflow/``). The
 MLflow run carries the provenance, the configuration and the metrics of every epoch; the
 run continues after an interruption (same directory, same run).
@@ -19,7 +21,8 @@ import torch
 
 from qcclass.circuitos import write_text_atomic
 from qcclass.config import ConfigError, DatasetConfig, SplitsConfig, load_experiment_config
-from qcclass.entrenamiento.bloques import fold_training, load_pool
+from qcclass.data.particiones import CV_PROTOCOL
+from qcclass.entrenamiento.bloques import fold_training, load_pool, load_split_fold
 from qcclass.entrenamiento.gnn import (
     ARCHITECTURE_FILE,
     DEFAULT_MIN_MICRO_NODES,
@@ -130,16 +133,27 @@ def train_one_block(
     training: TrainingSettings | None = None,
     workers: int | None = None,
     max_batches: int | None = None,
+    protocol: str = CV_PROTOCOL,
+    seed: int | None = None,
+    tags: dict[str, str] | None = None,
 ) -> BlockResult:
-    """Train ``experiment`` on one block with an MLflow run (see the module docstring)."""
+    """Train ``experiment`` on one block (or on a fixed-set ``protocol``, ``block`` 0) with an
+    MLflow run (see the module docstring). ``seed`` replaces the experiment seed; ``tags``
+    are added to the run."""
     training = training or experiment.training
+    seed = experiment.seed if seed is None else int(seed)
     device = resolve_training_device(device)
     threads = configure_cpu_threads(device)
     provenance = start_provenance(config, experiment.name, device=device)
-    pool = load_pool(config, splits, experiment.name)
-    if not 0 <= block < pool.n_blocks:
-        raise ValueError(f"block must be in 0..{pool.n_blocks - 1}")
-    fold = fold_training(pool, block, splits)
+    if protocol == CV_PROTOCOL:
+        pool = load_pool(config, splits, experiment.name)
+        if not 0 <= block < pool.n_blocks:
+            raise ValueError(f"block must be in 0..{pool.n_blocks - 1}")
+        fold = fold_training(pool, block, splits)
+    else:
+        if block != 0:
+            raise ValueError(f"{protocol} has a single train/val fold: block must be 0")
+        pool, fold = load_split_fold(config, splits, protocol, experiment.name)
     amp = training.precision_mixta and device == "cuda"
     workers = loading_workers() if workers is None else workers
     micro = initial_micro_nodes(
@@ -150,18 +164,28 @@ def train_one_block(
         experiment.min_micro_nodes,
         device,
     )
-    params = run_identity(
-        experiment.model, training, experiment.seed, device=device, micro_nodes=micro
-    )
+    params = run_identity(experiment.model, training, seed, device=device, micro_nodes=micro)
+    if protocol != CV_PROTOCOL:
+        params = {**params, "protocolo": protocol}
     directory = run_directory(config.rutas.resultados / OUTPUT_DIR, experiment.name, params, block)
+    if protocol != CV_PROTOCOL:
+        directory = directory.with_name(protocol)
+    part = f"bloque{block}" if protocol == CV_PROTOCOL else protocol
     directory.mkdir(parents=True, exist_ok=True)
     from qcclass.seguimiento.mlflow_cliente import tracking_uri
 
     wait_for_mlflow(tracking_uri())  # never start without the server (it may fail later)
     run = ResilientRun(
         experiment=experiment.mlflow_experiment,
-        run_name=f"{experiment.name}.bloque{block}{'' if amp else '.fp32'}",
-        tags={**provenance.tags, "bloque": str(block), "huella": directory.parent.name},
+        run_name=f"{experiment.name}.{part}.s{seed}{'' if amp else '.fp32'}",
+        tags={
+            **provenance.tags,
+            "bloque": str(block),
+            "protocolo": protocol,
+            "semilla": str(seed),
+            "huella": directory.parent.name,
+            **(tags or {}),
+        },
         spool=directory / "mlflow",
     )
     if run.run_id is None:
@@ -170,6 +194,7 @@ def train_one_block(
                 {
                     **params,
                     "bloque": block,
+                    "protocolo": protocol,
                     "dispositivo": device,
                     "precision_mixta": amp,
                     "procesos_carga": workers,
@@ -189,7 +214,7 @@ def train_one_block(
             graphs_dir=config.rutas.graphs,
             model_settings=experiment.model,
             training=training,
-            seed=experiment.seed,
+            seed=seed,
             device=device,
             directory=directory,
             workers=workers,
