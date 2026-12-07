@@ -159,62 +159,6 @@ def test_stale_trials_are_requeued_with_their_hyperparameters() -> None:
 # --------------------------------------------------------------------------------------------
 
 
-class FakeClient:
-    """Records MLflow client calls; raises while ``down``."""
-
-    def __init__(self, log: list, state: dict) -> None:
-        self.log, self.state = log, state
-
-    def _check(self) -> None:
-        if self.state["down"]:
-            raise ConnectionError("Max retries exceeded")
-
-    def get_experiment_by_name(self, name):  # noqa: ANN001, ANN201
-        self._check()
-        return None
-
-    def create_experiment(self, name):  # noqa: ANN001, ANN201
-        self._check()
-        return "1"
-
-    def create_run(self, experiment_id, tags=None, run_name=None):  # noqa: ANN001, ANN201
-        self._check()
-        self.log.append(("create", run_name, dict(tags)))
-        return type("R", (), {"info": type("I", (), {"run_id": "abc"})()})()
-
-    def log_batch(self, run_id, metrics=(), params=(), tags=()):  # noqa: ANN001, ANN201
-        self._check()
-        self.log.append(("batch", len(metrics), len(params), len(tags)))
-
-    def log_artifact(self, run_id, path, artifact_path=None):  # noqa: ANN001, ANN201
-        self._check()
-        self.log.append(("artifact", Path(path).name))
-
-    def log_artifacts(self, run_id, path, artifact_path=None):  # noqa: ANN001, ANN201
-        self._check()
-
-    def set_terminated(self, run_id, status):  # noqa: ANN001, ANN201
-        self._check()
-        self.log.append(("end", status))
-
-
-@pytest.fixture
-def fake_mlflow(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
-    from qcclass.seguimiento import mlflow_cliente, registro
-
-    log, state = [], {"down": False}
-
-    def check(uri, timeout=5):  # noqa: ANN001, ANN202
-        if state["down"]:
-            raise ServerConnectionError("down")
-        return "3.18.0"
-
-    monkeypatch.setenv("QCCLASS_MLFLOW_URI", "http://127.0.0.1:1")
-    monkeypatch.setattr(mlflow_cliente, "check_mlflow", check)
-    monkeypatch.setattr(registro.ResilientRun, "_client", lambda self: FakeClient(log, state))
-    return log, state
-
-
 def test_resilient_run_queues_while_down_and_resumes(fake_mlflow, tmp_path: Path) -> None:
     from qcclass.seguimiento.registro import PENDING_FILE, ResilientRun
 
@@ -246,3 +190,76 @@ def test_resilient_run_queues_while_down_and_resumes(fake_mlflow, tmp_path: Path
         block=True
     )
     assert log[-1] == ("end", "FINISHED")
+
+
+def test_retry_counts_the_time_inside_the_calls() -> None:
+    """The total is wall-clock time: slow failing calls use it up too (3-12 of phase 13)."""
+    now = [0.0]
+    waits = []
+
+    def slow_down() -> None:
+        now[0] += 60.0  # every call spends a whole HTTP timeout
+        raise ConnectionError("timed out")
+
+    def sleep(seconds: float) -> None:
+        waits.append(seconds)
+        now[0] += seconds
+
+    backoff = Backoff(inicial=1, maxima=60, total=600)
+    with pytest.raises(ConnectionError):
+        retry(slow_down, what="t", backoff=backoff, sleep=sleep, clock=lambda: now[0])
+    assert now[0] <= 600 + 60  # at most one call beyond the total, never about an hour
+    assert len(waits) < 10
+
+
+def test_queue_writes_are_fsynced(fake_mlflow, tmp_path: Path, monkeypatch) -> None:
+    from qcclass import circuitos
+    from qcclass.seguimiento.registro import ResilientRun
+
+    synced = []
+    real = circuitos.os.fsync
+    monkeypatch.setattr(circuitos.os, "fsync", lambda fd: synced.append(fd) or real(fd))
+    run = ResilientRun(experiment="e", run_name="r", tags={}, spool=tmp_path, backoff=QUICK)
+    before = len(synced)
+    run.log_metrics({"perdida": 1.0}, step=1)
+    assert len(synced) >= before + 2  # the file and its directory
+
+
+def test_close_keeps_the_queue_and_send_pending_sends_it(fake_mlflow, tmp_path: Path, caplog):
+    """A run that starts and ends with the server down never raises; its queue is sent
+    later by enviar-pendientes, to the same run."""
+    from qcclass.seguimiento.registro import (
+        PENDING_FILE,
+        ResilientRun,
+        pending_spools,
+        send_pending,
+    )
+
+    log, state = fake_mlflow
+    state["down"] = True
+    spool = tmp_path / "gnn" / "abierto" / "s100" / "mlflow"
+    run = ResilientRun(experiment="e", run_name="r", tags={"a": "1"}, spool=spool, backoff=QUICK)
+    assert run.fresh
+    run.log_params({"x": 1})
+    assert run.flush(block=False) is False
+    assert "MLflow sin responder desde" in caplog.text
+    run.log_metrics({"perdida": 1.0}, step=1)
+    assert run.close("FINISHED", deadline=0.05) is False  # no exception
+    assert len(json.loads((spool / PENDING_FILE).read_text())) == 4
+    again = ResilientRun(experiment="e", run_name="r", tags={"a": "1"}, spool=spool)
+    assert not again.fresh  # a relaunch does not log its parameters again
+    assert [s.operations for s in pending_spools(tmp_path)] == [4]
+    assert send_pending(tmp_path, backoff=QUICK, deadline=0.05)[0][1] is False
+    state["down"] = False
+    assert send_pending(tmp_path, block=False)[0][1] is True
+    assert log[0] == ("create", "r", {"mlflow.runName": "r", "a": "1"})
+    assert log[-1] == ("end", "FINISHED")
+    assert list(pending_spools(tmp_path)) == []
+
+
+def test_old_queues_without_experiment_are_reported(fake_mlflow, tmp_path: Path) -> None:
+    from qcclass.seguimiento.registro import PENDING_FILE, send_pending
+
+    (tmp_path / "viejo").mkdir()
+    (tmp_path / "viejo" / PENDING_FILE).write_text('[{"op": "tags", "values": {}}]')
+    assert send_pending(tmp_path, backoff=QUICK, deadline=0.05)[0][1] is False

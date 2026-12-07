@@ -97,6 +97,24 @@ def write_text_atomic(text: str, path: Path) -> None:
     _write_atomic(text.encode("utf-8"), path)
 
 
+def write_text_durable(text: str, path: Path) -> None:
+    """Write a UTF-8 text file atomically and durably: the temporary file is fsynced before
+    the rename and the directory after it, so a crash of the machine (or of the WSL virtual
+    machine) leaves either the old file or the new one, never an empty one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    with temporary.open("wb") as handle:
+        handle.write(text.encode("utf-8"))
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+    directory = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 def write_qasm(circuit: QuantumCircuit, path: Path) -> None:
     """Serialise a circuit to OpenQASM 3 and write it atomically."""
     write_text_atomic(qasm3.dumps(make_exportable(circuit)), path)

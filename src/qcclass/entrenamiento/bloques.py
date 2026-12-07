@@ -16,6 +16,13 @@ the remaining train groups of each class (mean 1). The held-out block is always 
 val as the held-out part, with the loss weights of ``balanceo_<protocol>.json``. Its single
 "block" is 0, so the seeds derived from the block are those of block 0. Evaluation-only
 variants are left out, as in the cross-validation pool.
+
+:func:`load_final_fold` gives them for a final model (phase 15): train + val of a protocol as
+the training part, with the same balancing as a cross-validation block (the groups of every
+label capped at ``factor_mediana`` x the median, seeded with ``<protocol>_final``, and
+weights from the groups that remain), because the hyperparameters were chosen with that
+balancing. There is no held-out part: the "held-out" rows are the training rows themselves,
+so the F1 a run reports is a training F1 (sanity check only). The test set is never read.
 """
 
 import json
@@ -104,6 +111,37 @@ def load_split_fold(
         weights = stored.get("pesos") or {}
     pool = CrossValidationPool(rows.drop(columns="conjunto"), vocabulary, 1)
     return pool, FoldTraining(block=0, train_index=train, held_out_index=held, weights=weights)
+
+
+FINAL_SEED_KEY = "final"
+
+
+def load_final_fold(
+    config: DatasetConfig, splits: SplitsConfig, protocol: str, experiment: str
+) -> tuple[CrossValidationPool, FoldTraining]:
+    """Train + val of ``protocol`` as the training part of a final model (module docstring).
+
+    Raises:
+        ValueError: if train + val is empty.
+    """
+    table = split_ids(config, protocol, [TRAIN, VAL], experiment=experiment)
+    table = table[~table["solo_evaluacion"]]
+    metadata = read_table(config.rutas.metadata, METADATA_COLUMNS)
+    rows = candidate_rows(config, splits, metadata)
+    rows = rows.merge(table[["id"]], on="id", how="inner", validate="one_to_one")
+    if rows.empty:
+        raise ValueError(f"{protocol}: empty train + val")
+    rows, vocabulary = _with_targets(rows, config)
+    rows = rows.assign(bloque=0)
+    sets = pd.Series(TRAIN, index=rows.index, dtype=object)
+    mode = splits.balanceo.modo
+    if mode in ("muestreo", "combinado"):
+        cap = resolve_cap(splits, rows, sets)
+        sets = cap_train_groups(rows, sets, cap, splits, f"{protocol}_{FINAL_SEED_KEY}")
+    weights = class_weights(rows, sets) if mode in ("ponderacion", "combinado") else {}
+    train = np.flatnonzero((sets == TRAIN).to_numpy())
+    pool = CrossValidationPool(rows, vocabulary, 1)
+    return pool, FoldTraining(block=0, train_index=train, held_out_index=train, weights=weights)
 
 
 def load_pool(config: DatasetConfig, splits: SplitsConfig, experiment: str) -> CrossValidationPool:

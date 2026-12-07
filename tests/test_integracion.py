@@ -266,3 +266,130 @@ def test_gnn_on_the_mini_dataset(
         assert not (config.rutas.resultados / "accesos_test.log").exists()
     finally:
         runner.invoke(app, ["servidores", "parar", *config_args])
+
+
+MINI_GNN = """
+nombre: gnn_mini
+experimento_mlflow: gnn_mini
+semilla: 1
+modelo: {tipo_capa: gine, dim: 16, capas: 2, dropout: 0.1}
+entrenamiento:
+  epocas: 100
+  tasa_aprendizaje: 0.01
+  regularizacion_pesos: 0.0001
+  presupuesto_nodos: 100000
+  precision_mixta: false
+  evaluar_cada: 10
+"""
+
+
+@pytest.mark.slow
+def test_final_models_on_the_mini_dataset_with_mlflow_down(
+    repo_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``qcclass modelos-finales --prueba`` and ``modelos-finales-linea-base --prueba`` with
+    the MLflow server down from the start: both finish, keep their queues, and
+    ``qcclass enviar-pendientes`` sends them once the server is up."""
+    import json
+    import socket
+
+    from qcclass.entrenamiento.modelos_finales import MODEL_INFO, gnn_directory, output_root
+
+    def free_port() -> int:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            return sock.getsockname()[1]
+
+    for name in SERVER_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("QCCLASS_REINTENTO_TOTAL", "2")  # the server is down: give up soon
+    dataset_yaml, splits_yaml = _mini_configs(repo_root, tmp_path)
+    config_args = ["--config", str(dataset_yaml)]
+    runner = CliRunner()
+    assert runner.invoke(app, ["todo", *config_args, "--splits", str(splits_yaml)]).exit_code == 0
+    assert runner.invoke(app, ["versionar", *config_args, "--nombre", "m"]).exit_code == 0
+    mlflow_port, optuna_port = free_port(), free_port()
+    (tmp_path / ".env").write_text(
+        f"QCCLASS_EQUIPO=ci\nQCCLASS_SERVIDORES_DIR={tmp_path / 'servidores'}\n"
+        f"QCCLASS_SERVIDORES_HOST=127.0.0.1\nQCCLASS_MLFLOW_PUERTO={mlflow_port}\n"
+        f"QCCLASS_OPTUNA_PUERTO={optuna_port}\n"
+        f"QCCLASS_MLFLOW_URI=http://127.0.0.1:{mlflow_port}\n"
+        f"QCCLASS_OPTUNA_STORAGE=grpc://127.0.0.1:{optuna_port}\n"
+    )
+    config = load_dataset_config(dataset_yaml)
+    gnn, baseline = tmp_path / "gnn_mini.yaml", tmp_path / "lb_mini.yaml"
+    gnn.write_text(MINI_GNN)
+    baseline.write_text(MINI_BASELINE)
+    studies = {
+        "e7": ("lb_mini.e7.random_forest.algoritmo", "random_forest", {"n_estimators": 10}),
+        "wl": (
+            "lb_mini.wl.hist_gradient_boosting.algoritmo",
+            "hist_gradient_boosting",
+            {"h": 2, "min_circuitos": 1, "columnas_wl": 16, "max_iter": 10},
+        ),
+    }
+    for rung, (study, classifier, params) in studies.items():
+        path = config.rutas.resultados / "baseline" / "estudios" / study / "resultado.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            json.dumps(
+                {
+                    "peldano": rung,
+                    "objetivo": "algoritmo",
+                    "clasificador": classifier,
+                    "parametros": params,
+                }
+            )
+        )
+    final = tmp_path / "finales.yaml"
+    final.write_text(
+        f"""
+nombre: finales_mini
+experimento_mlflow: finales_mini
+gnn:
+  configuracion: {gnn}
+  semillas: [100, 101]
+  protocolos: [abierto, aleatorio]
+  solo_train: [abierto]
+linea_base:
+  configuracion: {baseline}
+  estudios: {{e7: {studies["e7"][0]}, wl: {studies["wl"][0]}}}
+  semillas: [100, 101]
+  comprobar_determinismo: [wl]
+  protocolos: [aleatorio, por_tamano]
+prueba:
+  experimento_mlflow: finales_mini_prueba
+  epocas: 2
+  semillas: [100]
+  protocolos_linea_base: [aleatorio]
+  semillas_linea_base: [100, 101, 102]
+"""
+    )
+    common = [*config_args, "--splits", str(splits_yaml), "--experimento", str(final)]
+    gnn_args = ["modelos-finales", *common, "--prueba", "--dispositivo", "cpu", "--procesos", "0"]
+    result = runner.invoke(app, gnn_args)
+    assert result.exit_code == 0, result.output
+    assert "MLflow does not answer" in result.output and "Estimate:" in result.output
+    root = output_root(config, True)
+    for protocol, checked in (("abierto", "val"), ("aleatorio", "entrenamiento")):
+        info = json.loads((gnn_directory(root, protocol, 100) / MODEL_INFO).read_text())
+        assert info["comprobacion"]["conjunto"] == checked
+        assert info["configuracion_entrenamiento"]["epocas"] == 2
+    lb = runner.invoke(app, ["modelos-finales-linea-base", *common, "--prueba"])
+    assert lb.exit_code == 0, lb.output
+    assert "aleatorio wl: 1 models" in lb.output and "aleatorio e7: 3 models" in lb.output
+    assert not (config.rutas.resultados / "accesos_test.log").exists()
+    pending = runner.invoke(app, ["enviar-pendientes", *config_args])
+    assert pending.exit_code == 1 and "STILL QUEUED" in pending.output
+    monkeypatch.setenv("QCCLASS_REINTENTO_TOTAL", "60")  # real servers may start slowly
+    try:
+        started = runner.invoke(app, ["servidores", "arrancar", *config_args])
+        assert started.exit_code == 0, started.output
+        pending = runner.invoke(app, ["enviar-pendientes", *config_args])
+        assert pending.exit_code == 0, pending.output
+        assert "Nothing queued" in pending.output
+        again = runner.invoke(app, gnn_args)
+        assert again.exit_code == 0 and again.output.count("(already trained)") == 2
+        assert "Estimate:" in again.output  # the first probe's estimate is kept
+    finally:
+        runner.invoke(app, ["servidores", "parar", *config_args])

@@ -10,6 +10,18 @@ a queue that is also written to ``<spool>/pendientes.json``, together with the r
 * ``flush(block=True)``: retries with exponential backoff (``seguimiento.reintentos``) and
   raises :class:`~qcclass.seguimiento.entorno.ServerConnectionError` if the server is still
   unreachable at the end. Used when a run (or an Optuna trial) finishes.
+* ``flush(block=True, deadline=s)``: the same, but gives up after ``s`` seconds of wall-clock
+  time and returns ``False`` instead of raising; the queue stays on disk.
+  :meth:`ResilientRun.close` (phase 15) uses it: a training that ends while the server is
+  down keeps its result and leaves the queue for ``qcclass enviar-pendientes``.
+
+The queue files are written durably (fsync of the file and of its directory): a crash of the
+machine leaves the previous queue or the new one, never an empty file.
+
+While the server does not answer, a warning gives the time of the first failure and the
+operations waiting («MLflow sin responder desde HH:MM; N operaciones en cola»).
+:func:`pending_spools` and :func:`send_pending` find and send every queue left under a
+directory (``qcclass enviar-pendientes``).
 
 A run created with the same ``spool`` directory continues the same MLflow run and sends
 what was left queued (resumed trainings). Only remote servers are accepted
@@ -20,10 +32,12 @@ import json
 import logging
 import tempfile
 import time
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from qcclass.circuitos import write_text_atomic
+from qcclass.circuitos import write_text_durable
 from qcclass.seguimiento.entorno import ServerConnectionError
 from qcclass.seguimiento.reintentos import Backoff, is_transient, retry
 
@@ -31,8 +45,10 @@ logger = logging.getLogger(__name__)
 
 PENDING_FILE = "pendientes.json"
 RUN_FILE = "run.json"
+EXPERIMENT_FILE = "experimento.json"  # experiment and run name of a spool (send_pending)
 ARTIFACTS_DIR = "artefactos"
 QUICK_CHECK_TIMEOUT = 2.0  # seconds, health check of a non-blocking flush
+CLOSE_DEADLINE = 120.0  # seconds of wall-clock time to send the queue when a run ends
 
 
 class ResilientRun:
@@ -57,10 +73,18 @@ class ResilientRun:
         self._temporary = None if spool is not None else tempfile.TemporaryDirectory()
         self.spool = Path(spool) if spool is not None else Path(self._temporary.name)
         self.spool.mkdir(parents=True, exist_ok=True)
+        if spool is not None and experiment and not (self.spool / EXPERIMENT_FILE).is_file():
+            write_text_durable(
+                json.dumps({"experimento": experiment, "nombre": run_name}, ensure_ascii=False),
+                self.spool / EXPERIMENT_FILE,
+            )
         stored = self._read(RUN_FILE, {})
         self.run_id: str | None = stored.get("run_id")
         self._pending: list[dict[str, Any]] = self._read(PENDING_FILE, [])
-        if self.run_id is None and not self._pending:
+        self._down_since: float | None = None
+        #: nothing was logged yet with this spool (first launch, not a resumed one)
+        self.fresh = self.run_id is None and not self._pending
+        if self.fresh:
             self._queue({"op": "tags", "values": {"mlflow.runName": run_name, **tags}})
 
     # ---- queue ---------------------------------------------------------------------------
@@ -70,7 +94,7 @@ class ResilientRun:
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
 
     def _save(self) -> None:
-        write_text_atomic(json.dumps(self._pending, ensure_ascii=False), self.spool / PENDING_FILE)
+        write_text_durable(json.dumps(self._pending, ensure_ascii=False), self.spool / PENDING_FILE)
 
     def _queue(self, operation: dict[str, Any]) -> None:
         self._pending.append(operation)
@@ -111,7 +135,7 @@ class ResilientRun:
         """Write ``content`` as JSON into the spool and queue it as an artifact ``name``."""
         path = self.spool / ARTIFACTS_DIR / f"{len(self._pending):05d}" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        write_text_atomic(json.dumps(content, indent=2, ensure_ascii=False, default=str), path)
+        write_text_durable(json.dumps(content, indent=2, ensure_ascii=False, default=str), path)
         parent = str(Path(name).parent) if Path(name).parent != Path(".") else None
         self.log_artifact(path, parent)
 
@@ -135,7 +159,7 @@ class ResilientRun:
         tags = first["values"] if first else {"mlflow.runName": self.run_name}
         run = client.create_run(experiment_id, tags=tags, run_name=self.run_name)
         self.run_id = run.info.run_id
-        write_text_atomic(json.dumps({"run_id": self.run_id}), self.spool / RUN_FILE)
+        write_text_durable(json.dumps({"run_id": self.run_id}), self.spool / RUN_FILE)
         if first:
             self._pending.pop(0)
             self._save()
@@ -180,12 +204,23 @@ class ResilientRun:
             self._pending.pop(0)
             self._save()
 
-    def flush(self, *, block: bool) -> bool:
+    def _unreachable(self) -> None:
+        """Warn that the server does not answer, with the time of the first failure."""
+        if self._down_since is None:
+            self._down_since = time.time()
+        logger.warning(
+            "MLflow sin responder desde %s; %d operaciones en cola (%s)",
+            time.strftime("%H:%M", time.localtime(self._down_since)),
+            len(self._pending),
+            self.spool,
+        )
+
+    def flush(self, *, block: bool, deadline: float | None = None) -> bool:
         """Send the queue (see the module docstring); ``True`` if nothing is left.
 
         Raises:
-            ServerConnectionError: with ``block=True``, if the server is still unreachable
-                after the retries.
+            ServerConnectionError: with ``block=True`` and no ``deadline``, if the server is
+                still unreachable after the retries.
         """
         from qcclass.seguimiento.mlflow_cliente import check_mlflow
 
@@ -198,28 +233,123 @@ class ResilientRun:
             except Exception as error:
                 if not is_transient(error):
                     raise
-                logger.warning(
-                    "MLflow unreachable: %d operations kept in %s", len(self._pending), self.spool
-                )
+                self._unreachable()
                 return False
+            self._down_since = None
             return True
+        backoff = self.backoff
+        if deadline is not None:
+            backoff = Backoff(
+                inicial=backoff.inicial, maxima=backoff.maxima, total=min(backoff.total, deadline)
+            )
         try:
-            retry(self._send_all, what="MLflow", backoff=self.backoff)
+            retry(self._send_all, what="MLflow", backoff=backoff)
         except Exception as error:
-            if is_transient(error):
-                raise ServerConnectionError(
-                    f"MLflow at {self.uri} still unreachable; {len(self._pending)} operations "
-                    f"kept in {self.spool}"
-                ) from error
-            raise
+            if not is_transient(error):
+                raise
+            self._unreachable()
+            if deadline is not None:
+                return False
+            raise ServerConnectionError(
+                f"MLflow at {self.uri} still unreachable; {len(self._pending)} operations "
+                f"kept in {self.spool}"
+            ) from error
+        self._down_since = None
         return True
 
     def finish(self, status: str = "FINISHED") -> None:
-        """Queue the end of the run and send everything (blocking)."""
+        """Queue the end of the run and send everything (blocking; raises if the server is
+        still unreachable after the retries)."""
         self._queue({"op": "end", "status": status})
         self.flush(block=True)
         if self._temporary is not None:
             self._temporary.cleanup()
 
+    def close(self, status: str = "FINISHED", deadline: float = CLOSE_DEADLINE) -> bool:
+        """Queue the end of the run and try to send everything for at most ``deadline``
+        seconds; ``True`` if the queue is empty. Never raises for an unreachable server: the
+        queue stays in the spool for ``qcclass enviar-pendientes``. Needs a spool directory."""
+        if self._temporary is not None:
+            raise ValueError("close() keeps the queue on disk: give the run a spool directory")
+        self._queue({"op": "end", "status": status})
+        sent = self.flush(block=True, deadline=deadline)
+        if not sent:
+            logger.warning(
+                "run %s closed with %d operations queued in %s: send them with "
+                "`qcclass enviar-pendientes`",
+                self.run_name,
+                len(self._pending),
+                self.spool,
+            )
+        return sent
+
     def __repr__(self) -> str:
         return f"ResilientRun({self.run_name!r}, run_id={self.run_id}, pending={self.pending})"
+
+
+# --------------------------------------------------------------------------------------------
+# Queues left on disk
+# --------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PendingSpool:
+    """A spool directory with operations not yet sent."""
+
+    directory: Path
+    operations: int
+    run_id: str | None
+
+
+def pending_spools(root: Path) -> Iterator[PendingSpool]:
+    """Every spool under ``root`` whose queue is not empty, or whose run was never created."""
+    for path in sorted(Path(root).rglob(PENDING_FILE)):
+        directory = path.parent
+        try:
+            operations = len(json.loads(path.read_text(encoding="utf-8")))
+            run = directory / RUN_FILE
+            run_id = (
+                json.loads(run.read_text(encoding="utf-8")).get("run_id") if run.is_file() else None
+            )
+        except (OSError, ValueError) as error:
+            raise ValueError(f"unreadable MLflow queue in {directory}: {error}") from error
+        if operations or run_id is None:
+            yield PendingSpool(directory, operations, run_id)
+
+
+def send_pending(
+    root: Path,
+    *,
+    block: bool = True,
+    backoff: Backoff | None = None,
+    deadline: float | None = None,
+) -> list[tuple[PendingSpool, bool]]:
+    """Send every queue under ``root`` (:func:`pending_spools`); ``(spool, sent)`` per queue.
+
+    With ``block=False`` each queue gets one quick attempt (start of every training run);
+    with ``block=True`` it is retried for at most ``deadline`` seconds (default
+    :data:`CLOSE_DEADLINE`; ``qcclass enviar-pendientes``). A queue with a run id goes to
+    that run; one without starts with its tags (which carry ``mlflow.runName``) in the
+    experiment of ``experimento.json`` (written by every run with a spool since phase 15).
+    """
+    results = []
+    for spool in pending_spools(root):
+        path = spool.directory / EXPERIMENT_FILE
+        info = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        if spool.run_id is None and "experimento" not in info:
+            logger.error("%s: queue without a run nor an experiment: skipped", spool.directory)
+            results.append((spool, False))
+            continue
+        run = ResilientRun(
+            experiment=info.get("experimento", ""),
+            run_name=info.get("nombre", spool.directory.name),
+            tags={},
+            spool=spool.directory,
+            backoff=backoff,
+        )
+        if block:
+            sent = run.flush(block=True, deadline=deadline or CLOSE_DEADLINE)
+        else:
+            sent = run.flush(block=False)
+        results.append((spool, sent))
+    return results

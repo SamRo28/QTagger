@@ -1,11 +1,19 @@
 """MLflow client: connection check and runs that always carry their provenance.
 
-Only remote tracking servers (``http://`` or ``https://``) are accepted, and the server is
-checked (``/health``, with the retries of ``seguimiento.reintentos``) before any run starts:
-if it cannot be reached the program aborts with
-:class:`~qcclass.seguimiento.entorno.ServerConnectionError` instead of logging locally. Runs
-are :class:`~qcclass.seguimiento.registro.ResilientRun` objects: what they log is queued and
-sent with retries, so a short cut of the server does not lose anything.
+Only remote tracking servers (``http://`` or ``https://``) are accepted; nothing is ever
+logged to a local store. Runs are :class:`~qcclass.seguimiento.registro.ResilientRun`
+objects: what they log is queued and sent with retries, so a cut of the server does not lose
+anything. :func:`tracked_run` (short jobs: reports, baseline studies) checks the server
+(``/health``, with the retries of ``seguimiento.reintentos``) before it starts and aborts with
+:class:`~qcclass.seguimiento.entorno.ServerConnectionError` if it cannot be reached. GNN
+trainings do not wait for the server since phase 15: they start with the queue on disk and
+send it when the server answers (the 3-12 stop of phase 13: every relaunch died waiting for
+MLflow).
+
+Every HTTP request of the MLflow client is bounded by ``MLFLOW_HTTP_REQUEST_TIMEOUT`` (60 s)
+with one retry of its own. Artifact uploads to the tracking server go through the same
+request function, so the same bound applies; ``MLFLOW_ARTIFACT_UPLOAD_DOWNLOAD_TIMEOUT``
+exists in MLflow 3.18 but only the GCS and Azure artifact stores read it, so it is not set.
 
 Every run records the dataset version and fingerprint, the git commit (and whether the
 working tree had uncommitted changes), the machine, its hardware description and the full

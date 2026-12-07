@@ -213,8 +213,9 @@ fases:
   - id: "15"
     grupo: verdict
     nombre: Modelos finales
-    estado: pending
-    equipos: []
+    estado: running
+    inicio: "2026-12-07"
+    equipos: [m3pro]
     metricas: []
 
   - id: "16"

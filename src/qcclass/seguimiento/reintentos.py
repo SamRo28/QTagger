@@ -3,7 +3,10 @@
 A call that fails with a *transient* error (the server cannot be reached, a timeout, a 5xx
 answer; see :func:`is_transient`) is repeated after 1, 2, 4... seconds, each wait capped at
 ``espera_maxima``, until it succeeds or ``total`` seconds have passed (about 10 minutes by
-default); then the last error is raised. Any other error is raised at once.
+default); then the last error is raised. Any other error is raised at once. ``total`` is
+wall-clock time: it counts the time spent inside the failed calls as well as the waits
+(before phase 15 it only counted the waits, so a give-up could take about an hour when every
+call spent its own HTTP timeouts).
 
 The waits come from the environment / ``.env`` (see ``docs/EQUIPOS.md``):
 ``QCCLASS_REINTENTO_ESPERA_INICIAL`` (1 s), ``QCCLASS_REINTENTO_ESPERA_MAXIMA`` (60 s) and
@@ -125,22 +128,33 @@ def retry[T](
     what: str,
     backoff: Backoff | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
 ) -> T:
-    """Run ``call``, retrying transient errors with exponential backoff (module docstring)."""
+    """Run ``call``, retrying transient errors with exponential backoff (module docstring).
+
+    The time spent is the larger of the wall-clock time since the first call and the sum of
+    the waits (the latter matters only with an injected ``sleep``, in tests); no wait goes
+    beyond ``total``.
+    """
     backoff = backoff or Backoff.from_env()
-    delays = backoff.delays()
+    started, waited = clock(), 0.0
+    delay = backoff.inicial
     while True:
         try:
             return call()
         except Exception as error:
             if not is_transient(error):
                 raise
-            delay = next(delays, None)
-            if delay is None:
-                logger.error("%s: server still unreachable after %.0f s", what, backoff.total)
+            spent = max(clock() - started, waited)
+            remaining = backoff.total - spent
+            if remaining <= 1e-9:
+                logger.error("%s: server still unreachable after %.0f s", what, spent)
                 raise
-            logger.warning("%s: %s; retrying in %.0f s", what, _short(error), delay)
-            sleep(delay)
+            wait = min(delay, remaining)
+            logger.warning("%s: %s; retrying in %.0f s", what, _short(error), wait)
+            sleep(wait)
+            waited += wait
+            delay = min(2 * delay, backoff.maxima)
 
 
 def _short(error: BaseException) -> str:

@@ -44,6 +44,7 @@ DEFAULT_DIAGNOSTICS_CONFIG = Path("configs/experimentos/diagnosticos_linea_base.
 DEFAULT_GNN_CONFIG = Path("configs/experimentos/gnn_referencia.yaml")
 DEFAULT_GNN_SEARCH_CONFIG = Path("configs/experimentos/gnn_busqueda.yaml")
 DEFAULT_ABLATION_CONFIG = Path("configs/experimentos/gnn_ablaciones.yaml")
+DEFAULT_FINAL_CONFIG = Path("configs/experimentos/modelos_finales.yaml")
 
 
 def _split_list(value: str | None) -> list[str] | None:
@@ -962,6 +963,189 @@ def informe_ablaciones_gnn(
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     typer.echo(f"Report: {summary}")
+
+
+def _warn_if_mlflow_down(dataset: "DatasetConfig") -> None:
+    """Final models never wait for MLflow (phase 15): a server that does not answer is only
+    reported; the runs keep their queue on disk (``qcclass enviar-pendientes``)."""
+    from qcclass.seguimiento.entorno import ServerConnectionError, load_env
+    from qcclass.seguimiento.mlflow_cliente import check_mlflow, tracking_uri
+
+    load_env(dataset.rutas.raiz)
+    try:
+        uri = tracking_uri()
+        typer.echo(f"MLflow {uri}: ok, server {check_mlflow(uri)}")
+    except ServerConnectionError as exc:
+        typer.echo(
+            f"Warning: MLflow does not answer ({exc}); the runs queue their logs on disk "
+            "and send them later (qcclass enviar-pendientes)",
+            err=True,
+        )
+
+
+FinalConfigOption = Annotated[
+    Path, typer.Option("--experimento", help="Final-models configuration.")
+]
+ProbeOption = Annotated[
+    bool,
+    typer.Option(
+        "--prueba",
+        help="Short runs in results/modelos_finales_prueba/ and the time estimate.",
+    ),
+]
+
+
+@app.command("modelos-finales")
+def modelos_finales(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: FinalConfigOption = DEFAULT_FINAL_CONFIG,
+    dispositivo: Annotated[str, typer.Option(help="auto (CUDA, else CPU), cuda, cpu, mps.")] = (
+        "auto"
+    ),
+    procesos: Annotated[
+        int | None, typer.Option(help="Data-loading processes (default QCCLASS_PROCESOS_CARGA).")
+    ] = None,
+    prueba: ProbeOption = False,
+    max_lotes: Annotated[
+        int | None, typer.Option(help="Truncate every epoch to N batches (code checks only).")
+    ] = None,
+) -> None:
+    """Phase 15: the GNN final models (trial 19, seeds 100-109, every protocol); resumable,
+    never the test set."""
+    from qcclass.config import ConfigError
+    from qcclass.entrenamiento.gnn import TrainingDiverged
+    from qcclass.entrenamiento.gnn_experimento import cuda_allocator_environment
+    from qcclass.entrenamiento.modelos_finales import (
+        TIMES_FILE,
+        DirtyWorkingTreeError,
+        load_final_config,
+        output_root,
+        train_final_gnn,
+    )
+    from qcclass.versionado import VersionError
+
+    cuda_allocator_environment()
+    dataset = _load_dataset_config(config)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        final = load_final_config(experimento, dataset.rutas.raiz)
+        _warn_if_mlflow_down(dataset)
+        rows = train_final_gnn(
+            dataset,
+            split_config,
+            final,
+            device=dispositivo,
+            workers=procesos,
+            max_batches=max_lotes,
+            probe=prueba,
+        )
+    except (
+        ConfigError,
+        DirtyWorkingTreeError,
+        VersionError,
+        ValueError,
+        TrainingDiverged,
+    ) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for row in rows:
+        typer.echo(
+            f"{row['protocolo']} s{row['semilla']}: "
+            f"macro F1 {100 * row['f1_macro_algoritmo']:.2f} % "
+            f"({row['conjunto_comprobacion']})"
+            f"{' (already trained)' if row['reutilizado'] else ''}"
+        )
+    if prueba:
+        import pandas as pd
+
+        table = pd.read_csv(output_root(dataset, True) / TIMES_FILE)
+        typer.echo(table.to_string(index=False))
+        typer.echo(f"Estimate: {table['horas'].sum():.1f} h")
+
+
+@app.command("modelos-finales-linea-base")
+def modelos_finales_linea_base(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: FinalConfigOption = DEFAULT_FINAL_CONFIG,
+    prueba: ProbeOption = False,
+) -> None:
+    """Phase 15: the baseline finalists refitted on train + val of every protocol; resumable,
+    never the test set."""
+    from qcclass.config import ConfigError
+    from qcclass.entrenamiento.modelos_finales import (
+        DirtyWorkingTreeError,
+        load_final_config,
+        output_root,
+    )
+    from qcclass.lineabase.configuracion import load_baseline_config
+    from qcclass.lineabase.finales import (
+        TIMES_FILE,
+        NotDeterministicError,
+        train_final_baseline,
+    )
+    from qcclass.versionado import VersionError
+
+    dataset = _load_dataset_config(config)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        final = load_final_config(experimento, dataset.rutas.raiz)
+        baseline = load_baseline_config(final.baseline_config)
+        _warn_if_mlflow_down(dataset)
+        rows = train_final_baseline(dataset, split_config, final, baseline, probe=prueba)
+    except (
+        ConfigError,
+        DirtyWorkingTreeError,
+        NotDeterministicError,
+        VersionError,
+        ValueError,
+    ) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for row in rows:
+        typer.echo(
+            f"{row['protocolo']} {row['modelo']}: {row['modelos_guardados']} models, training "
+            f"macro F1 {100 * row['f1_macro_entrenamiento']:.2f} %"
+            f"{' (already fitted)' if row['reutilizado'] else ''}"
+        )
+    if prueba:
+        import pandas as pd
+
+        table = pd.read_csv(output_root(dataset, True) / TIMES_FILE)
+        typer.echo(table.to_string(index=False))
+        typer.echo(f"Estimate: {table['minutos'].sum():.0f} min")
+
+
+@app.command("enviar-pendientes")
+def enviar_pendientes(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    raiz: Annotated[
+        Path | None,
+        typer.Option(help="Folder to search for MLflow queues (default: the results folder)."),
+    ] = None,
+) -> None:
+    """Send every MLflow queue left on disk; fails if anything is still queued (phase
+    close check)."""
+    from qcclass.seguimiento.entorno import ServerConnectionError, load_env
+    from qcclass.seguimiento.registro import send_pending
+
+    dataset = _load_dataset_config(config)
+    load_env(dataset.rutas.raiz)
+    root = raiz or dataset.rutas.resultados
+    try:
+        results = send_pending(root)
+    except (ServerConnectionError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    left = [spool for spool, sent in results if not sent]
+    for spool, sent in results:
+        state = "sent" if sent else "STILL QUEUED"
+        typer.echo(f"{spool.directory}: {spool.operations} operations, {state}")
+    if left:
+        typer.echo(f"Error: {len(left)} queues still pending under {root}", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(f"Nothing queued under {root}")
 
 
 def optuna_state(name: str):  # noqa: ANN201 - optuna.trial.TrialState

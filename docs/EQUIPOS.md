@@ -91,12 +91,20 @@ Comprobación desde cualquier equipo: `qcclass ping` (o `make ping`); `ping` no 
 ### Cortes de los servidores
 
 Todas las llamadas a MLflow y a Optuna se reintentan con espera exponencial (1, 2, 4… s,
-hasta 60 s entre intentos y unos 10 minutos en total). Además, mientras se entrena la GNN:
+hasta 60 s entre intentos y unos 10 minutos en total, contados con reloj real e incluida la
+duración de cada llamada; desde la fase 15). Además, mientras se entrena la GNN:
 
-- lo que hay que registrar en MLflow se guarda en local (`<resultados>/gnn/…/mlflow/`) y se
-  envía en cuanto el servidor responde; el entrenamiento no se detiene. Solo falla al final
-  si el servidor sigue sin responder tras los reintentos, y lo pendiente se conserva: al
-  relanzar el mismo comando se envía a la misma ejecución de MLflow;
+- desde la fase 15 el entrenamiento **no espera a MLflow** ni al empezar ni al terminar. Lo
+  que hay que registrar se guarda en una cola en disco (`<carpeta de la ejecución>/mlflow/`,
+  con fsync) y se envía en cuanto el servidor responde. Al terminar se intenta enviar
+  durante 2 min como mucho; si no responde, la cola se queda y el comando sigue con el
+  siguiente modelo. Mientras no responde, el registro avisa con «MLflow sin responder desde
+  HH:MM; N operaciones en cola»;
+- `qcclass enviar-pendientes` envía todas las colas que haya bajo `results/` y falla si
+  queda alguna. **Al cerrar cada fase debe acabar sin nada en cola** en cada equipo que haya
+  entrenado;
+- si una época tarda más de 30 min, la pila de cada hilo se escribe en el registro (cada
+  30 min mientras dure), para saber dónde se ha quedado parado el proceso;
 - los valores intermedios de Optuna se guardan en local y se envían después (mientras haya
   pendientes no se recorta el intento);
 - al relanzar una búsqueda, los intentos que este equipo dejó a medias se marcan como
@@ -251,6 +259,20 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
   cpu` (la referencia en el bloque 0, experimento de MLflow `demo_provisional`, ~21 min con 12
   hilos), `qcclass esquema-demo` (reescribe `esquema/demo/`) y `qcclass exportar-demo
   --provisional` (~30 s; escribe `exports/demo/provisional/`, no versionado).
+- **Fase 15 (modelos finales).** Configuración en
+  `configs/experimentos/modelos_finales.yaml`; resultados en `results/modelos_finales/` (la
+  prueba, en `results/modelos_finales_prueba/`); MLflow, experimentos `modelos_finales` y
+  `modelos_finales_prueba`. Los dos comandos son reanudables (relanzar se salta los modelos
+  con `modelo.json`) y exigen un commit sin cambios, salvo con `--prueba`.
+  - GNN, solo en el `rtx3050`: `qcclass modelos-finales --prueba` (2 épocas de la semilla
+    100 en cada protocolo y estimación en `prueba_tiempos.csv`) y después, en tmux con el
+    relanzador, `qcclass modelos-finales` (orden `abierto`, `aleatorio`, `por_tamano`,
+    `por_nivel`, `oraculos_no_vistos`; 10 semillas de cada uno; registro en
+    `logs/fase15.log`).
+  - Línea base, solo en el `m3pro`: `caffeinate -i .venv/bin/qcclass
+    modelos-finales-linea-base > logs/fase15_linea_base.log 2>&1` (~1 h; sin `caffeinate`
+    el Mac se duerme y el trabajo se para, como en la prueba del 7-12).
+  - Cierre: `qcclass enviar-pendientes` en los dos equipos, sin nada en cola.
 - **GPU del `rtx3050` (una vez):** Panel de control de NVIDIA → *Administrar configuración
   3D* → *CUDA - Sysmem Fallback Policy* → **Prefer No Sysmem Fallback**. Sin esto, lo que no
   cabe en los 4 GB se desborda a la RAM sin error y va unas 50 veces más lento. Los comandos

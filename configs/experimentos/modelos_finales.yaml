@@ -1,0 +1,33 @@
+# Phase 15: final models (docs/PLAN_ANALISIS.md, section 1; tag preregistro-v1). Never the
+# test set: test and the unknowns are evaluated only in phase 17 (qcclass evaluar-final).
+#
+# qcclass modelos-finales [--prueba]              GNN, on the rtx3050
+# qcclass modelos-finales-linea-base [--prueba]   baseline, on the m3pro
+# Results in results/modelos_finales/ (probe: results/modelos_finales_prueba/).
+
+nombre: modelos_finales
+experimento_mlflow: modelos_finales
+
+gnn:
+  configuracion: configs/experimentos/gnn_mejor.yaml   # trial 19, unchanged
+  semillas: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+  # Order of the plan: abierto first (phase 16 needs it), then the rest.
+  protocolos: [abierto, aleatorio, por_tamano, por_nivel, oraculos_no_vistos]
+  solo_train: [abierto]          # val is kept for the unknown threshold and phase 16
+
+linea_base:
+  configuracion: configs/experimentos/linea_base.yaml
+  estudios:                      # the finalists of the pre-registration (section 1)
+    e7: linea_base_v1.e7.random_forest.algoritmo
+    f3: linea_base_v1.f3.random_forest.algoritmo
+    wl: linea_base_v1.wl.hist_gradient_boosting.algoritmo.r2
+  semillas: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+  comprobar_determinismo: [wl]   # one model if the 10 seeds give identical models
+  protocolos: [aleatorio, por_tamano, oraculos_no_vistos, por_nivel]
+
+prueba:
+  experimento_mlflow: modelos_finales_prueba
+  epocas: 2
+  semillas: [100]
+  protocolos_linea_base: [aleatorio]
+  semillas_linea_base: [100, 101]

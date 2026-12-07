@@ -14,7 +14,7 @@
 **Comprueba este estado con `docs/FASES.yaml` y el historial de git antes de hacer nada.**
 
 - **Cerradas:** fases 9, 10, 11, 11b, 12, 13 y 14. La 13 se cerró el 7-12 (la red convolucional 1D no se hizo; **no** se regeneró `codigo.json`). La 14 se cerró el 7-12 con la etiqueta `preregistro-v1`: desde ella, `docs/PLAN_ANALISIS.md` solo cambia con «Enmiendas» fechadas.
-- **Fase 15, en curso:** implementar el comando de modelos finales (GNN y línea base) con los cambios de MLflow (punto 0); después, las comprobaciones con el responsable y el lanzamiento en el rtx3050.
+- **Fase 15, en curso:** comandos de modelos finales (`qcclass modelos-finales` para la GNN y `qcclass modelos-finales-linea-base`) y cambios de MLflow (punto 0) hechos y probados; falta repasar las comprobaciones con el responsable y lanzar (GNN en el rtx3050, línea base en el m3pro).
 
 **Resultados hasta ahora** (todos en validación; el test sigue sin abrirse):
 - **Línea base:** WL con macro-F1 de 97,7 % en validación cruzada; E7, 57,3 %; F3, 84,8 %.
@@ -30,7 +30,8 @@
 - **Ruido de entrenamiento:** la GPU no es determinista. Con la misma semilla, el F1 de un bloque varía con σ ≈ 0,28 puntos; con semillas distintas, σ ≈ 0,36 (validación cruzada) y 0,29 (`por_tamano`). Toda cifra final va como media ± desviación sobre las 10 semillas.
 - **Nunca reutilices una ejecución seleccionada como muestra en una comparación.** Reutilizar el intento 19, el mejor de 50, como semilla del completo sesgó las ablaciones (maldición del ganador). Los modelos finales son siempre entrenamientos nuevos.
 - **Precisión:** se entrena en float32; la precisión mixta está desactivada.
-- **rtx3050 (WSL):** ha tenido tres paradas largas: dos apagados de WSL en la fase 12 y la del 3-12, sin apagado y probablemente por MLflow. Antes de cada lanzamiento largo:
+- **rtx3050 (WSL):** ha tenido tres paradas largas: dos apagados de WSL en la fase 12 y la del 3-12, sin apagado y causada por MLflow (el arranque esperaba al servidor; corregido en la fase 15: los entrenamientos ya no esperan a MLflow).
+- **Cierre de cada fase:** `qcclass enviar-pendientes` debe acabar sin nada en cola en cada equipo que haya entrenado. Antes de cada lanzamiento largo:
   - confirma conmigo que `.wslconfig` tiene `vmIdleTimeout=-1` y `instanceIdleTimeout=-1`, y que Windows no entrará en reposo ni se actualizará;
   - usa tmux y el relanzador;
   - los puntos de guardado se escriben con fsync y se reanuda desde ellos.
@@ -414,7 +415,7 @@ Cuando lo aprobemos, crea la etiqueta `preregistro-v1`.
 
 ### Tareas
 
-0. **Tarea previa: qué pasa si MLflow no responde** (añadida el 7-12-2026, tras la parada del 3-12 de la fase 13: 8,3 h sin entrenar con WSL encendido y el proceso siguiendo solo a las 08:28; causa probable, sin confirmar, MLflow inaccesible). Revisa `seguimiento/reintentos.py` y `seguimiento/registro.py`, y también los tiempos de espera del propio cliente de MLflow y del proxy gRPC de Optuna, para ver qué hace el entrenamiento cuando el servidor no responde. En concreto, si alguna llamada puede quedarse esperando sin límite: por ejemplo, una petición sin tiempo de espera o reintentos que vuelven a empezar. Si puede, propón cómo evitarlo antes de lanzar los modelos finales. **No cambies nada hasta que lo aprobemos.**
+0. **Tarea previa: qué pasa si MLflow no responde** (añadida el 7-12-2026, tras la parada del 3-12 de la fase 13: 8,3 h sin entrenar con WSL encendido y el proceso siguiendo solo a las 08:28; causa probable, sin confirmar, MLflow inaccesible). Revisa `seguimiento/reintentos.py` y `seguimiento/registro.py`, y también los tiempos de espera del propio cliente de MLflow y del proxy gRPC de Optuna, para ver qué hace el entrenamiento cuando el servidor no responde. En concreto, si alguna llamada puede quedarse esperando sin límite: por ejemplo, una petición sin tiempo de espera o reintentos que vuelven a empezar. Si puede, propón cómo evitarlo antes de lanzar los modelos finales. **No cambies nada hasta que lo aprobemos.** *(Hecho el 7-12-2026: causa confirmada y cambios aprobados e implementados; ver `docs/DECISIONES.md`, fase 15.)*
 1. **GNN:** la mejor configuración (intento 19), con 10 semillas **nuevas (100–109)** y sus 100 épocas. Orden: primero `abierto`, que la fase 16 necesita, y después `aleatorio`, `por_tamano`, `por_nivel` y `oraculos_no_vistos`. Antes de lanzar, aplica las precauciones del rtx3050 del «Estado actual».
    - `aleatorio`, `por_tamano`, `oraculos_no_vistos` y `por_nivel`: entrenamiento con train + val.
    - `abierto`: entrenamiento **solo con train**.
