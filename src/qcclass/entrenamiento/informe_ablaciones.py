@@ -15,7 +15,13 @@ predictions (macro F1, evaluation-only variants out). Writes
 * ``por_tamano.csv`` (``protocolo_fijo``): mean and standard deviation of the seeds of every
   model, pooled σ_pt over all of them (a model with more than twice σ_pt is marked), Δ,
   SD(Δ) = σ_pt·√(1/n + 1/n), reading, and the paired bootstrap of seed ``base.seed``;
-* ``resumen.json`` and ``RESUMEN.md``.
+* ``sensibilidad.csv``: the cross-validation reading again **without seed** ``base.seed``
+  **of the complete model** (the reference trial, chosen as the best of the search on these
+  same blocks, so its F1 is biased upwards: winner's curse): σ and the complete model from
+  its fresh seeds only, plus the paired bootstrap of the ablation against each of them;
+  ``ganador.csv`` measures that bias block by block;
+* ``resumen.json`` (with the commit, the dataset version and the commits of the trainings)
+  and ``RESUMEN.md``.
 
 Exploratory analysis; the family F1 of a model without the family loss (λ = 0) is not
 interpreted (``—``). Never the test set.
@@ -124,6 +130,7 @@ def collect_runs(client: Any, config: AblationConfig, cache: Path) -> list[dict[
                 "bloque": block,
                 "semilla": seed,
                 "run_id": run.info.run_id,
+                "git_commit": run.data.tags.get("git_commit", ""),
                 "predicciones": pd.read_parquet(path),
             }
         )
@@ -150,7 +157,7 @@ def runs_table(runs: list[dict[str, Any]], n_classes: dict[str, int]) -> pd.Data
     return pd.DataFrame(
         [
             {
-                **{k: v for k, v in r.items() if k != "predicciones"},
+                **{k: v for k, v in r.items() if k not in ("predicciones", "git_commit")},
                 **{f"f1_{h}": head_f1(r["predicciones"], h, n) for h, n in n_classes.items()},
             }
             for r in runs
@@ -283,6 +290,84 @@ def fixed_table(
     return pd.DataFrame(rows), state
 
 
+def winner_table(config: AblationConfig, table: pd.DataFrame) -> pd.DataFrame:
+    """Per block, the F1 of the reference trial (seed ``base.seed`` of the complete model)
+    against the mean of the fresh seeds of the complete model, and their difference."""
+    cv = table[(table["protocolo"] == CV_PROTOCOL) & (table["variante"] == COMPLETE)]
+    rows = []
+    for block, part in cv.groupby("bloque"):
+        reference = part.loc[part["semilla"] == config.base.seed, "f1_algoritmo"]
+        fresh = part.loc[part["semilla"] != config.base.seed, "f1_algoritmo"]
+        if reference.empty or fresh.empty:
+            continue
+        rows.append(
+            {
+                "bloque": int(block),
+                "f1_referencia": float(reference.iloc[0]),
+                "f1_semillas_nuevas": float(fresh.mean()),
+                "semillas_nuevas": len(fresh),
+                "diferencia": float(reference.iloc[0] - fresh.mean()),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def sensitivity_table(
+    config: AblationConfig,
+    table: pd.DataFrame,
+    runs: list[dict[str, Any]],
+    n_classes: dict[str, int],
+    evaluation: EvaluationConfig,
+    blocks: int,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """The cross-validation reading without the reference trial (exploratory sensitivity).
+
+    The complete model keeps only its fresh seeds (``complete_seeds``): σ is pooled over them
+    and SD(Δ) uses their number; the ablations are unchanged. The paired group bootstrap of
+    the algorithm head compares seed ``base.seed`` of every ablation with each fresh seed of
+    the complete model (held-out predictions of the five blocks together)."""
+    cv = table[table["protocolo"] == CV_PROTOCOL]
+    fresh = cv[~((cv["variante"] == COMPLETE) & (cv["semilla"] == config.base.seed))]
+    f1 = {
+        (r.variante, int(r.bloque), int(r.semilla)): float(r.f1_algoritmo)
+        for r in fresh.itertuples(index=False)
+    }
+    state = cv_reading(config, f1, blocks)
+    state["sin_semilla_completo"] = config.base.seed
+    head = "algoritmo"
+    rows = []
+    for name in config.variants:
+        rule = state["ablaciones"].get(name)
+        row: dict[str, Any] = {
+            "variante": name,
+            "semillas": rule["semillas"] if rule else None,
+            "delta_algoritmo": rule["delta"] if rule else np.nan,
+            "sd_delta": rule["sd_delta"] if rule else np.nan,
+            "razon": rule["razon"] if rule else np.nan,
+            "lectura": rule["lectura"] if rule else "pendiente",
+        }
+        ablation = _predictions(runs, name, CV_PROTOCOL, config.base.seed)
+        for seed in config.complete_seeds:
+            complete = _predictions(runs, COMPLETE, CV_PROTOCOL, seed)
+            if ablation is None or complete is None or len(ablation) != len(complete):
+                continue
+            result = paired(
+                ablation,
+                complete,
+                head,
+                n_classes[head],
+                evaluation,
+                config.name,
+                name,
+                CV_PROTOCOL,
+                "sensibilidad",
+                seed,
+            )
+            row.update({f"bootstrap_s{seed}_{k}": v for k, v in result.items()})
+        rows.append(row)
+    return pd.DataFrame(rows), state
+
+
 # --------------------------------------------------------------------------------------------
 # Markdown
 # --------------------------------------------------------------------------------------------
@@ -306,6 +391,94 @@ def _interval(row: dict[str, Any], head: str) -> str:
 
 def _ratio(value: Any) -> str:
     return "—" if value is None or np.isnan(value) else f"{value:.2f}"
+
+
+def _text(value: Any) -> str:
+    """A table cell; missing values (``None`` or NaN, which is truthy) as ``—``."""
+    if value is None or (isinstance(value, float) and np.isnan(value)) or value == "":
+        return "—"
+    if isinstance(value, float) and value.is_integer():  # counts become floats next to NaN
+        return str(int(value))
+    return str(value)
+
+
+def _seed_interval(row: dict[str, Any], seed: int) -> str:
+    point = row.get(f"bootstrap_s{seed}_diferencia")
+    if point is None or (isinstance(point, float) and np.isnan(point)):
+        return "—"
+    return (
+        f"{_points(point)} [{_points(row[f'bootstrap_s{seed}_ic_inf'])}, "
+        f"{_points(row[f'bootstrap_s{seed}_ic_sup'])}]"
+    )
+
+
+def sensitivity_markdown(config: AblationConfig, figures: dict[str, Any]) -> list[str]:
+    """The «Sensibilidad» section of ``RESUMEN.md``."""
+    state = figures["estado_sensibilidad"]
+    seeds = config.complete_seeds
+    names = " y ".join(str(s) for s in seeds)
+    base = config.base.seed
+    lines = [
+        f"## Sensibilidad: validación cruzada sin la semilla {base} del completo",
+        "",
+        f"La semilla {base} del completo es el intento de referencia de la búsqueda: se eligió "
+        "por ser el mejor de todos **en estos mismos bloques**, así que su F1 lleva a favor "
+        "parte de la suerte que lo hizo ganar (maldición del ganador) y aleja al completo de "
+        "las ablaciones. Aquí el completo son solo sus semillas nuevas "
+        f"({names}), entrenadas para esta fase. Es un análisis exploratorio: la lectura "
+        "oficial es la de la tabla anterior, con la regla fijada antes de ver resultados. "
+        "`por_tamano` no se repite: allí todas las semillas del completo son entrenamientos "
+        "nuevos.",
+        "",
+        f"### Cuánto se separa el intento de referencia de las semillas {names}",
+        "",
+        f"| Bloque | Semilla {base} (referencia) (%) | Media de {names} (%) "
+        "| Diferencia (puntos) |",
+        "|---|---|---|---|",
+    ]
+    winner = figures["ganador"]
+    for row in winner.to_dict("records"):
+        lines.append(
+            f"| {row['bloque']} | {_points(row['f1_referencia'], sign=False)} | "
+            f"{_points(row['f1_semillas_nuevas'], sign=False)} | {_points(row['diferencia'])} |"
+        )
+    if len(winner):
+        lines.append(
+            f"| media | {_points(winner['f1_referencia'].mean(), sign=False)} | "
+            f"{_points(winner['f1_semillas_nuevas'].mean(), sign=False)} | "
+            f"{_points(winner['diferencia'].mean())} |"
+        )
+    official = {r["variante"]: r for r in figures["validacion_cruzada"].to_dict("records")}
+    lines += [
+        "",
+        "### Regla sin la referencia",
+        "",
+        f"σ (completo, semillas {names}, combinada sobre los bloques, "
+        f"{state['grados_libertad']} g. l.) = {_points(state['sigma'], sign=False)} puntos. "
+        f"Δ = media sobre los bloques de (ablación − media de las semillas {names} del "
+        f"completo); SD(Δ) = σ·√((1/n_ablación + 1/{len(seeds)})/5); mismos umbrales. "
+        f"Bootstrap pareado por grupos del algoritmo: semilla {base} de la ablación frente a "
+        f"cada semilla nueva del completo, predicciones fuera de bloque de los 5 bloques "
+        "juntas.",
+        "",
+        "| Ablación | Δ oficial (puntos) | Lectura oficial | Δ sin referencia (puntos) "
+        "| SD(Δ) | \\|Δ\\|/SD | Lectura sin referencia "
+        + "".join(f"| Bootstrap frente a {s} [IC 95 %] " for s in seeds)
+        + "|",
+        "|---|---|---|---|---|---|---" + "|---" * len(seeds) + "|",
+    ]
+    for row in figures["sensibilidad"].to_dict("records"):
+        first = official.get(row["variante"], {})
+        lines.append(
+            f"| {row['variante']} | {_points(first.get('delta_algoritmo'))} | "
+            f"{_text(first.get('lectura'))} | {_points(row['delta_algoritmo'])} | "
+            f"{_points(row['sd_delta'], sign=False)} | {_ratio(row['razon'])} | "
+            f"{_text(row['lectura'])} "
+            + "".join(f"| {_seed_interval(row, s)} " for s in seeds)
+            + "|"
+        )
+    lines.append("")
+    return lines
 
 
 def summary_markdown(config: AblationConfig, figures: dict[str, Any]) -> str:
@@ -337,7 +510,7 @@ def summary_markdown(config: AblationConfig, figures: dict[str, Any]) -> str:
     ]
     for row in figures["validacion_cruzada"].to_dict("records"):
         lines.append(
-            f"| {row['variante']} | {row['semillas'] or '—'} | "
+            f"| {row['variante']} | {_text(row['semillas'])} | "
             f"{_points(row['f1_algoritmo'], sign=False)} | {_points(row['delta_algoritmo'])} | "
             f"{_points(row['sd_delta'], sign=False)} | {_ratio(row['razon'])} | "
             f"{row['lectura']} | {_interval(row, 'algoritmo')} | "
@@ -366,18 +539,21 @@ def summary_markdown(config: AblationConfig, figures: dict[str, Any]) -> str:
             f"{_points(row['desviacion'], sign=False)}{flag} | "
             f"{_points(row.get('delta_algoritmo'))} | "
             f"{_points(row.get('sd_delta'), sign=False)} | {_ratio(row.get('razon', np.nan))} | "
-            f"{row.get('lectura') or '—'} | {_interval(row, 'algoritmo')} | "
+            f"{_text(row.get('lectura'))} | {_interval(row, 'algoritmo')} | "
             f"{_points(row['f1_familia'], sign=False)} | {_interval(row, 'familia')} |"
         )
     lines += [
         "",
         "Las semillas se comparten entre modelos (empareja las comparaciones); SD(Δ) las trata "
         "como independientes, así que es conservadora. `sin_familia` (λ = 0) no entrena la "
-        "cabeza de familia: su F1 de familia no se interpreta (—).",
+        "cabeza de familia: su F1 de familia no se interpreta (—). El completo no tiene "
+        "lectura: es la referencia de las demás filas.",
         "",
+        *sensitivity_markdown(config, figures),
         "## Archivos",
         "",
-        "`ejecuciones.csv`, `validacion_cruzada.csv`, `por_tamano.csv`, `resumen.json`.",
+        "`ejecuciones.csv`, `validacion_cruzada.csv`, `por_tamano.csv`, `sensibilidad.csv`, "
+        "`ganador.csv`, `resumen.json`.",
         "",
     ]
     return "\n".join(lines)
@@ -391,7 +567,8 @@ def build_ablation_report(
     from qcclass.entrenamiento.gnn_experimento import OUTPUT_DIR as GNN_DIR
     from qcclass.entrenamiento.informe_busqueda import runs_by_fingerprint
     from qcclass.formatos.comun import LabelVocabulary
-    from qcclass.versionado import LABEL_VOCABULARY_FILE
+    from qcclass.seguimiento.mlflow_cliente import git_state
+    from qcclass.versionado import LABEL_VOCABULARY_FILE, version_stamp
 
     results = dataset.rutas.resultados
     huella = config.reference["huella"]
@@ -412,21 +589,34 @@ def build_ablation_report(
     table = runs_table(runs, n_classes)
     cv, state = cv_table(config, table, runs, n_classes, evaluation, blocks)
     fixed, fixed_state = fixed_table(config, table, runs, n_classes, evaluation)
+    sensitivity, sensitivity_state = sensitivity_table(
+        config, table, runs, n_classes, evaluation, blocks
+    )
+    winner = winner_table(config, table)
     figures = {
         "validacion_cruzada": cv,
         "por_tamano": fixed,
+        "sensibilidad": sensitivity,
+        "ganador": winner,
         "estado_cv": state,
         "estado_fijo": fixed_state,
+        "estado_sensibilidad": sensitivity_state,
     }
     directory = results / OUTPUT_DIR / config.name
     directory.mkdir(parents=True, exist_ok=True)
     table.to_csv(directory / "ejecuciones.csv", index=False)
     cv.to_csv(directory / "validacion_cruzada.csv", index=False)
     fixed.to_csv(directory / "por_tamano.csv", index=False)
+    sensitivity.to_csv(directory / "sensibilidad.csv", index=False)
+    winner.to_csv(directory / "ganador.csv", index=False)
     payload = {
         "exploratorio": True,
+        **version_stamp(dataset),
+        **git_state(dataset.rutas.raiz),
+        "commits_entrenamientos": sorted({r["git_commit"] for r in runs if r.get("git_commit")}),
         "validacion_cruzada": state,
         config.fixed_protocol: fixed_state,
+        "sensibilidad": sensitivity_state,
     }
     write_text_atomic(
         json.dumps(payload, indent=2, ensure_ascii=False, default=float) + "\n",
@@ -446,5 +636,8 @@ __all__ = [
     "paired",
     "reference_runs",
     "runs_table",
+    "sensitivity_markdown",
+    "sensitivity_table",
     "summary_markdown",
+    "winner_table",
 ]

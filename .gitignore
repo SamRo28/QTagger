@@ -9,6 +9,7 @@
 !/results/medicion/
 !/results/baseline/
 !/results/busqueda_gnn/
+!/results/ablaciones/
 /results/baseline/estudios/
 /results/baseline/cache/
 

@@ -32,7 +32,14 @@ from qcclass.entrenamiento.ablaciones import (
 )
 from qcclass.entrenamiento.bloques import CrossValidationPool, FoldTraining
 from qcclass.entrenamiento.gnn import TrainingSettings, train_block
-from qcclass.entrenamiento.informe_ablaciones import cv_table, fixed_table, runs_table
+from qcclass.entrenamiento.informe_ablaciones import (
+    cv_table,
+    fixed_table,
+    runs_table,
+    sensitivity_table,
+    summary_markdown,
+    winner_table,
+)
 from qcclass.evaluacion.predicciones import make_table
 from qcclass.formatos.comun import LabelVocabulary
 from qcclass.formatos.construir import DAG_DIR, QUBIT_DIR
@@ -338,3 +345,36 @@ def test_report_tables(config) -> None:
     assert fixed.loc["sin_rol", "delta_algoritmo"] > 0
     assert np.isnan(fixed.loc["sin_familia", "f1_familia"])
     assert fixed["dispersion_alta"].dtype == bool
+
+    # sensitivity: the complete model without its seed 42 (the reference trial)
+    sensitivity, sensitivity_state = sensitivity_table(config, table, runs, n, FAST, 5)
+    assert sensitivity_state["semillas_completo"] == 2
+    assert sensitivity_state["grados_libertad"] == 5
+    assert sensitivity_state["sin_semilla_completo"] == 42
+    rows = sensitivity.set_index("variante")
+    assert rows.loc["sin_jk", "lectura"] == EFFECT
+    for seed in (43, 44):
+        assert rows.loc["sin_jk", f"bootstrap_s{seed}_ic_sup"] < 0
+    assert rows.loc["sin_rol", "lectura"] == "pendiente"
+    complete = table[(table["variante"] == COMPLETE) & (table["protocolo"] == CV_PROTOCOL)]
+    expected = (
+        complete.loc[complete["semilla"] == 42, "f1_algoritmo"].to_numpy()
+        - complete[complete["semilla"] != 42].groupby("bloque")["f1_algoritmo"].mean().to_numpy()
+    )
+    winner = winner_table(config, table)
+    assert list(winner["bloque"]) == list(range(5))
+    assert np.allclose(winner["diferencia"], expected)
+
+    summary = summary_markdown(
+        config,
+        {
+            "validacion_cruzada": cv,
+            "por_tamano": fixed.reset_index(),
+            "sensibilidad": sensitivity,
+            "ganador": winner,
+            "estado_cv": state,
+            "estado_fijo": fixed_state,
+            "estado_sensibilidad": sensitivity_state,
+        },
+    )
+    assert "## Sensibilidad" in summary and "nan" not in summary
