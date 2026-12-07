@@ -1,0 +1,81 @@
+{
+  "exploratorio": false,
+  "uso": "Justificación del margen de equivalencia (D6) de docs/PLAN_ANALISIS.md",
+  "margen": 0.01,
+  "grupos_de_test_con_clase_de_algoritmo": {
+    "aleatorio": 537,
+    "por_tamano": 548
+  },
+  "casos": {
+    "aleatorio_semillas_43_44": {
+      "semillas_gnn": [
+        43,
+        44
+      ],
+      "grupos_por_remuestreo": 537,
+      "grupos_fuera_de_bloque": 1755,
+      "circuitos_fuera_de_bloque": 8071,
+      "diferencia_fuera_de_bloque": -0.003306863867214349,
+      "error_tipico": 0.0042768238184017265,
+      "anchura_ic95": 0.016680985757181306,
+      "anchura_ic90": 0.014073300758932428,
+      "semi_anchura_ic90": 0.007036650379466214,
+      "p_equivalencia_si_diferencia_0": 0.5118976036216591,
+      "p_equivalencia_si_diferencia_fuera_de_bloque": 0.39691697039957985,
+      "margen_minimo_80_si_diferencia_0": 0.012515719429561692
+    },
+    "aleatorio_semillas_42_43_44": {
+      "semillas_gnn": [
+        42,
+        43,
+        44
+      ],
+      "grupos_por_remuestreo": 537,
+      "grupos_fuera_de_bloque": 1755,
+      "circuitos_fuera_de_bloque": 8071,
+      "diferencia_fuera_de_bloque": -0.0017058222563645087,
+      "error_tipico": 0.004377188246840528,
+      "anchura_ic95": 0.01753132028516121,
+      "anchura_ic90": 0.014437767837099269,
+      "semi_anchura_ic90": 0.0072188839185496345,
+      "p_equivalencia_si_diferencia_0": 0.4776440378789373,
+      "p_equivalencia_si_diferencia_fuera_de_bloque": 0.4470705182327095,
+      "margen_minimo_80_si_diferencia_0": 0.0128094264140869
+    },
+    "por_tamano_semillas_43_44": {
+      "semillas_gnn": [
+        43,
+        44
+      ],
+      "grupos_por_remuestreo": 548,
+      "grupos_fuera_de_bloque": 1755,
+      "circuitos_fuera_de_bloque": 8071,
+      "diferencia_fuera_de_bloque": -0.003306863867214349,
+      "error_tipico": 0.004258693637568805,
+      "anchura_ic95": 0.01664762588832256,
+      "anchura_ic90": 0.01392820072704301,
+      "semi_anchura_ic90": 0.006964100363521505,
+      "p_equivalencia_si_diferencia_0": 0.5181213998858172,
+      "p_equivalencia_si_diferencia_fuera_de_bloque": 0.4013525494572686,
+      "margen_minimo_80_si_diferencia_0": 0.012462663174231338
+    },
+    "por_tamano_semillas_42_43_44": {
+      "semillas_gnn": [
+        42,
+        43,
+        44
+      ],
+      "grupos_por_remuestreo": 548,
+      "grupos_fuera_de_bloque": 1755,
+      "circuitos_fuera_de_bloque": 8071,
+      "diferencia_fuera_de_bloque": -0.0017058222563645087,
+      "error_tipico": 0.004376350929152263,
+      "anchura_ic95": 0.017417348052031087,
+      "anchura_ic90": 0.01439105371880603,
+      "semi_anchura_ic90": 0.007195526859403015,
+      "p_equivalencia_si_diferencia_0": 0.47792822022189,
+      "p_equivalencia_si_diferencia_fuera_de_bloque": 0.44733082827982384,
+      "margen_minimo_80_si_diferencia_0": 0.012806976083256193
+    }
+  }
+}

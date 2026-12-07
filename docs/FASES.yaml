@@ -203,8 +203,9 @@ fases:
   - id: "14"
     grupo: understanding
     nombre: Pre-registro
-    estado: pending
-    equipos: []
+    estado: running
+    inicio: "2026-12-07"
+    equipos: [m3pro]
     metricas: []
 
   - id: "15"

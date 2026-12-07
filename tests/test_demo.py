@@ -339,7 +339,7 @@ def test_phases_file_of_the_repository(repo_root: Path) -> None:
     entries = load_phases(repo_root / "docs" / "FASES.yaml", repo_root)
     assert tuple(e.info.id for e in entries) == PHASE_ORDER
     status = {e.info.id: e.info.status for e in entries}
-    assert status["13"] == "closed" and status["14"] == "pending" and status["18"] == "pending"
+    assert status["13"] == "closed" and status["14"] == "running" and status["18"] == "pending"
 
 
 def _phases_yaml(tmp_path: Path, repo_root: Path, change=None) -> Path:

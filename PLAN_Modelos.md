@@ -456,10 +456,10 @@ Implementa `qcclass evaluar-final`, que:
 2. **Evalúa en test** los finalistas en todos los protocolos, con todas las métricas, desgloses e intervalos.
 3. **Calcula las tres comparaciones principales** con bootstrap pareado y corrección de Holm.
 4. **En `abierto`:**
-   - Detección de desconocidos sobre los 552 circuitos desconocidos, con el umbral de la fase 16.
+   - Detección de desconocidos sobre los 471 circuitos desconocidos que no son variantes `solo_evaluacion` (los 552 con ellas, en una tabla secundaria), con el umbral de la fase 16 (`docs/PLAN_ANALISIS.md`, sección 6).
    - Acierto de familia en `hhl` y `hrs_cumulative_multiplier`.
    - Agrupación con HDBSCAN y pureza.
-5. **Explicabilidad sobre las 556 variantes etiquetadas de test**, con los modelos finales de `aleatorio`.
+5. **Explicabilidad sobre las 556 variantes etiquetadas de test**, con los modelos finales de `aleatorio`. Las métricas por bloque, solo sobre las 337 de las 7 clases con bloque característico (`docs/PLAN_ANALISIS.md`, sección 5.1).
 6. **Registra** cada acceso, escribe `results/final/` (JSON, `RESUMEN.md` y figuras) y lo registra todo en MLflow.
 
 Se ejecuta **una sola vez**. Lo que venga después es análisis posterior.
