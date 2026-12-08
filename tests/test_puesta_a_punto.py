@@ -336,3 +336,49 @@ def test_fast_alg2_marks_the_same_layers_as_the_direct_comparison() -> None:
                     if np.array_equal(inverted[a : a + size][::-1], plain[b : b + size]):
                         expected[a : a + size] = expected[b : b + size] = True
         assert np.array_equal(firmas.matched_layers(plain, inverted), expected)
+
+
+def test_log_run_uploads_the_report_again_on_the_same_run(monkeypatch, tmp_path: Path) -> None:
+    from qcclass.puesta_a_punto import ejecutar
+    from qcclass.seguimiento import registro
+
+    calls: list[tuple] = []
+
+    class FakeRun:
+        def __init__(self, **kwargs) -> None:  # noqa: ANN003
+            self.fresh = not calls
+            calls.append(("start", self.fresh))
+
+        def log_params(self, params) -> None:  # noqa: ANN001
+            calls.append(("params",))
+
+        def log_metrics(self, metrics) -> None:  # noqa: ANN001
+            calls.append(("metrics",))
+
+        def log_artifact(self, path) -> None:  # noqa: ANN001
+            calls.append(("artifact", Path(path).name))
+
+        def log_artifacts(self, directory, artifact_path=None) -> None:  # noqa: ANN001
+            calls.append(("artifacts", artifact_path))
+
+        def close(self, status: str) -> bool:
+            return True
+
+    monkeypatch.setattr(registro, "ResilientRun", FakeRun)
+    tuning = load_tuning_config(
+        Path(__file__).parents[1] / "configs/experimentos/puesta_a_punto.yaml"
+    )
+    summary = {
+        "semillas": [100],
+        "variantes": 1,
+        "bien_clasificados": 1,
+        "gradientes_integrados": {"excluidos": 0, "repetidos_con_mas_pasos": 0},
+    }
+    for _ in range(2):
+        ejecutar.log_run(summary, tmp_path, tuning)
+    second = calls[calls.index(("start", False)) :]
+    assert ("params",) not in second and ("metrics",) not in second
+    assert ("artifact", ejecutar.REPORT_FILE) in second and (
+        "artifact",
+        ejecutar.SUMMARY_FILE,
+    ) in second

@@ -846,7 +846,8 @@ def render_report(summary: dict[str, Any]) -> str:
 
 
 def log_run(summary: dict[str, Any], root: Path, tuning: TuningConfig) -> bool:
-    """One MLflow run with the summary (queued on disk if the server does not answer)."""
+    """One MLflow run with the summary (queued on disk if the server does not answer); run
+    again on the same run, it uploads the report again."""
     from qcclass.seguimiento.entorno import machine
     from qcclass.seguimiento.registro import ResilientRun
 
@@ -867,7 +868,9 @@ def log_run(summary: dict[str, Any], root: Path, tuning: TuningConfig) -> bool:
                 "ig_repetidos": ig["repetidos_con_mas_pasos"],
             }
         )
-        for name in (SUMMARY_FILE, REPORT_FILE):
-            run.log_artifact(root / name)
-        run.log_artifacts(root / MOTIFS_DIR, MOTIFS_DIR)
+    # the report is uploaded again when the analysis is redone on the same run (it replaces
+    # the files at the same paths); parameters and metrics do not change
+    for name in (SUMMARY_FILE, REPORT_FILE):
+        run.log_artifact(root / name)
+    run.log_artifacts(root / MOTIFS_DIR, MOTIFS_DIR)
     return run.close("FINISHED")
