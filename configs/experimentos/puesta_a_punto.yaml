@@ -45,6 +45,10 @@ motivos:                               # sec. 5.5
 
 patrones:                              # sec. 5.2
   fraccion_firma: 0.5                  # a motif shows a pattern if >= half its gates match
+  minimo_detector: 0.90                # amendment 1: an expected pattern must appear in at
+                                       # least this share of the val variants of its class
+  contradicciones_fuente:              # amendment 1: Tab. II expects what the definition
+    ghz: [US]                          # rules out (GHZ has a single h); fixed before the check
   principales:
     dj: [US, UNC]
     grover: [US, CE, UNC]

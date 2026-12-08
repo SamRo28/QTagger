@@ -84,6 +84,7 @@ def prepare_variants(config: DatasetConfig, sets: TuningSets) -> list[Variant]:
     from qcclass.demo.disposicion import blocks_of, check_same_gates
 
     variants = []
+    cache: dict = {}
     for row in sets.variants_val.to_dict("records"):
         canonical = read_qpy(qpy_path(config.rutas.raiz / row["ruta_canonical"]))
         gates = gate_sequence(canonical)
@@ -94,7 +95,7 @@ def prepare_variants(config: DatasetConfig, sets: TuningSets) -> list[Variant]:
         names = [expanded.instructions[b][0] for b in expanded.block_of_gate]
         if names != labels:
             raise ValueError(f"{row['id']}: rebuilt blocks differ from the stored F7 labels")
-        keys, inverses = firmas.instruction_keys(original)
+        decomposition = firmas.decompose(original, gates, cache)
         multi = np.array([len(expanded.instructions[b][1]) > 1 for b in expanded.block_of_gate])
         variants.append(
             Variant(
@@ -107,10 +108,61 @@ def prepare_variants(config: DatasetConfig, sets: TuningSets) -> list[Variant]:
                 labels=labels,
                 block_of_gate=expanded.block_of_gate,
                 multi_qubit=multi,
-                signatures=firmas.signatures(gates, labels, keys, inverses, expanded.block_of_gate),
+                signatures=firmas.signatures(decomposition, labels),
             )
         )
     return variants
+
+
+DETECTOR_FILE = "comprobacion_detectores.csv"
+VALID = "válido"
+INVALID = "detector no válido para esta clase"
+CONTRADICTION = "contradicción en la fuente"
+
+
+def detector_check(variants: list[Variant], tuning: TuningConfig) -> pd.DataFrame:
+    """Amendment 1: for every class of the table of sec. 5.2, the share of its variants in
+    which each expected pattern appears (on the whole circuit, without any model), and the
+    state of the pair: a contradiction in the source (fixed in the configuration), else
+    valid only if the share reaches ``minimo_detector``."""
+    rows = []
+    for level, expected in (("principal", tuning.expected_main), ("propia", tuning.expected_own)):
+        for name, patterns in sorted(expected.items()):
+            chosen = [v for v in variants if v.clase == name]
+            for pattern in patterns:
+                found = sum(bool(v.signatures[pattern].any()) for v in chosen)
+                share = found / len(chosen) if chosen else float("nan")
+                if pattern in tuning.source_contradictions.get(name, ()):
+                    state = CONTRADICTION
+                elif chosen and share >= tuning.detector_minimum:
+                    state = VALID
+                else:
+                    state = INVALID
+                rows.append(
+                    {
+                        "clase": name,
+                        "nivel": level,
+                        "patron": pattern,
+                        "variantes": len(chosen),
+                        "con_patron": found,
+                        "fraccion": share,
+                        "estado": state,
+                    }
+                )
+    return pd.DataFrame(rows)
+
+
+def signature_presence(variants: list[Variant]) -> pd.DataFrame:
+    """Share of the val variants of every class in which each signature appears (all the
+    signatures, expected or not; UNC is very permissive, see :mod:`.firmas`)."""
+    rows = []
+    for name in sorted({v.clase for v in variants}):
+        chosen = [v for v in variants if v.clase == name]
+        row = {"clase": name, "variantes": len(chosen)}
+        for pattern in firmas.SIGNATURES:
+            row[pattern] = sum(bool(v.signatures[pattern].any()) for v in chosen) / len(chosen)
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def probe_sample(variants: list[Variant]) -> list[Variant]:
@@ -359,8 +411,12 @@ def analyse(
     variants: list[Variant],
     seeds: list[dict[str, Any]],
     root: Path,
+    detectors: pd.DataFrame,
 ) -> dict[str, Any]:
-    """Stage 2 (module docstring); writes the drawings and returns the summary."""
+    """Stage 2 (module docstring); writes the drawings and returns the summary. Only the
+    pattern-class pairs that pass the detector check (amendment 1) enter the comparison."""
+    valid = {(row.clase, row.patron) for row in detectors.itertuples() if row.estado == VALID}
+    states = {(row.clase, row.patron): row.estado for row in detectors.itertuples()}
     n = len(variants)
     ids = [v.id for v in variants]
     for seed in seeds:
@@ -475,20 +531,18 @@ def analyse(
         comparison = {}
         for level in LEVELS:
             expected = tuning.expected(level)
-            comparison[level] = {
-                name: {
-                    "esperados": list(expected[name]),
-                    "en_motivos": sorted(
-                        {p for row in patterns.get(name, []) for p in row["patrones"]}
-                        & set(expected[name])
-                    ),
-                    "no_esperados": sorted(
-                        {p for row in patterns.get(name, []) for p in row["patrones"]}
-                        - set(expected[name])
-                    ),
+            comparison[level] = {}
+            for name in sorted(expected):
+                shown = {p for row in patterns.get(name, []) for p in row["patrones"]}
+                kept = [p for p in expected[name] if (name, p) in valid]
+                comparison[level][name] = {
+                    "esperados": kept,
+                    "excluidos": {
+                        p: states[(name, p)] for p in expected[name] if (name, p) not in valid
+                    },
+                    "en_motivos": sorted(shown & set(kept)),
+                    "no_esperados": sorted(shown - set(expected[name])),
                 }
-                for name in sorted(expected)
-            }
         motif_results[subset] = {"motivos": patterns, "patrones": comparison}
 
     # unknown thresholds
@@ -539,6 +593,8 @@ def analyse(
             "metricas": block_metrics,
             "dispersion_entre_semillas": spread,
         },
+        "detectores": detectors.to_dict("records"),
+        "firmas_por_clase": signature_presence(variants).to_dict("records"),
         "motivos": motif_results,
         "desconocidos": {
             "aceptacion": tuning.acceptance,
@@ -597,6 +653,14 @@ def run_tuning(
         len(sets.variants_val),
     )
     variants = prepare_variants(config, sets)
+    detectors = detector_check(variants, tuning)
+    root.mkdir(parents=True, exist_ok=True)
+    detectors.to_csv(root / DETECTOR_FILE, index=False)
+    logger.info(
+        "detector check: %d of %d expected pairs valid",
+        int((detectors["estado"] == VALID).sum()),
+        len(detectors),
+    )
     total_nodes = sum(len(v.gates) for v in variants)
     if probe:
         variants = probe_sample(variants)
@@ -630,7 +694,7 @@ def run_tuning(
         estimate = probe_estimate(loaded[0]["info"], total_nodes, tuning)
         estimate.to_csv(root / "prueba_tiempos.csv", index=False)
         return {"estimacion": estimate, "semilla": loaded[0]["info"]}
-    summary = analyse(tuning, evaluation, variants, loaded, root)
+    summary = analyse(tuning, evaluation, variants, loaded, root, detectors)
     write_text_durable(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", root / SUMMARY_FILE
     )
@@ -667,6 +731,36 @@ def render_report(summary: dict[str, Any]) -> str:
     ]
     if "parada" in summary:
         lines += ["", f"**PARADA:** {summary['parada']}"]
+    lines += [
+        "",
+        "## Comprobación de los detectores (enmienda 1)",
+        "",
+        "Sin modelo, sobre las variantes etiquetadas de val: en qué fracción de las variantes de "
+        "cada clase aparece cada patrón esperado (sec. 5.2). Un par por debajo del mínimo queda "
+        "fuera de la comparación de patrones como «detector no válido para esta clase»; las "
+        "contradicciones en la fuente se fijaron antes de la comprobación.",
+        "",
+        "| Clase | Nivel | Patrón | Variantes | Con el patrón | % | Estado |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for row in summary["detectores"]:
+        lines.append(
+            f"| {row['clase']} | {row['nivel']} | {row['patron']} | {row['variantes']} | "
+            f"{row['con_patron']} | {_pct(row['fraccion'])} | {row['estado']} |"
+        )
+    lines += [
+        "",
+        "Presencia de cada firma por clase (% de variantes; esperadas o no). UNC sigue el "
+        "algoritmo 2 de Shen et al. tal como lo describe el artículo, muy permisivo: cualquier "
+        "capa de puertas autoinversas repetida más adelante ya cuenta, y por eso sale en todas "
+        "las variantes de clases como qnn y vqe_two_local.",
+        "",
+        "| Clase | Variantes | " + " | ".join(firmas.SIGNATURES) + " |",
+        "|---|---|" + "---|" * len(firmas.SIGNATURES),
+    ]
+    for row in summary["firmas_por_clase"]:
+        shares = " | ".join(_pct(row[p]) for p in firmas.SIGNATURES)
+        lines.append(f"| {row['clase']} | {row['variantes']} | {shares} |")
     for subset, title in (
         ("todos", "Todos los circuitos"),
         ("bien_clasificados", "Solo bien clasificados"),
@@ -714,10 +808,12 @@ def render_report(summary: dict[str, Any]) -> str:
                 "",
             ]
             for name, row in summary["motivos"][subset]["patrones"][level].items():
+                excluded = "; ".join(f"{p}: {s}" for p, s in row["excluidos"].items())
                 lines.append(
-                    f"- {name}: esperados {', '.join(row['esperados'])}; en motivos "
+                    f"- {name}: esperados {', '.join(row['esperados']) or '—'}; en motivos "
                     f"{', '.join(row['en_motivos']) or '—'}; no esperados "
                     f"{', '.join(row['no_esperados']) or '—'}"
+                    + (f"; excluidos ({excluded})" if excluded else "")
                 )
     unknown = summary["desconocidos"]
     lines += [

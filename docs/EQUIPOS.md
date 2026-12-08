@@ -305,6 +305,8 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
     cada clase; estimación en `prueba_tiempos.csv`).
   - Completo, en tmux con el relanzador: `qcclass puesta-a-punto` (registro en
     `logs/fase16.log`). Reanudable por semilla (`results/dev/semillas/s<semilla>/semilla.json`).
+  - Antes de las semillas escribe `results/dev/comprobacion_detectores.csv` (enmienda 1 del
+    pre-registro: qué patrones esperados entran en la comparación de 5.2).
   - Para con código 1 si más del 5 % de los circuitos falla el criterio de completitud
     (pre-registro, 5.3): entonces se pregunta antes de seguir.
 - **GPU del `rtx3050` (una vez):** Panel de control de NVIDIA → *Administrar configuración

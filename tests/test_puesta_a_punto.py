@@ -31,6 +31,7 @@ def test_configuration_follows_the_preregistration(repo_root: Path) -> None:
     assert (tuning.important_fraction, tuning.important_minimum) == (0.10, 3)
     assert (tuning.wl_iterations, tuning.angle_bins, tuning.motifs_per_class) == (2, 16, 3)
     assert len(tuning.expected("principal")) == 14 and len(tuning.expected("secundario")) == 18
+    assert tuning.detector_minimum == 0.90 and tuning.source_contradictions == {"ghz": ("US",)}
     assert tuning.acceptance == 0.95
 
 
@@ -89,38 +90,6 @@ def test_aggregate_is_a_macro_mean_with_a_group_interval() -> None:
 
 def _g(name: str, *qubits: int, angle: float | None = None) -> GateRecord:
     return GateRecord(name, qubits, angle)
-
-
-def test_uniform_superposition_needs_every_active_qubit() -> None:
-    gates = [_g("rz", 0, angle=1.0), _g("sx", 1), _g("cx", 0, 1), _g("rz", 1, angle=1.0)]
-    labels = ["h", "h", "cx", "h"]
-    assert firmas.uniform_superposition(gates, labels).tolist() == [True, True, False, False]
-    assert not firmas.uniform_superposition(gates, ["h", "x", "cx", "h"]).any()
-
-
-def test_creating_entanglement_marks_the_h_and_the_controlled_gate() -> None:
-    gates = [_g("sx", 0), _g("cx", 0, 1), _g("sx", 1), _g("cx", 0, 1)]
-    labels = ["h", "cx", "h", "cx"]
-    blocks = [0, 1, 2, 3]
-    marked = firmas.creating_entanglement(gates, labels, blocks)
-    assert marked.tolist() == [True, True, False, False]  # qubit 1 is the target of gate 3
-    # a cz is h·cx·h on its target: whole instruction marked
-    gates = [_g("sx", 0), _g("sx", 1), _g("cx", 0, 1), _g("sx", 1)]
-    marked = firmas.creating_entanglement(gates, ["h", "cz", "cz", "cz"], [0, 1, 1, 1])
-    assert marked.all()
-
-
-def test_inverse_subcircuits_follow_shen_algorithm_2() -> None:
-    h0, h1 = ("h", (0,), ()), ("h", (1,), ())
-    ry, ry_inv = ("ry", (0,), (0.5,)), ("ry", (0,), (-0.5,))
-    cx = ("cx", (0, 1), ())
-    keys = [ry, cx, h1, cx, ry_inv]
-    inverses = [ry_inv, cx, h1, cx, ry]
-    found = firmas.inverse_subcircuits(keys, inverses)
-    assert (0, 3, 2) in found  # [ry; cx] is followed by [cx; ry(-θ)]
-    assert not firmas.inverse_subcircuits([ry, h0], [ry_inv, h0])
-    unc = firmas.uncompute(keys, inverses, [0, 0, 1, 2, 3, 4])
-    assert unc.tolist() == [True, True, True, False, True, True]  # h1 (layer 2) is not
 
 
 def test_important_gates_and_motifs() -> None:
@@ -215,3 +184,155 @@ def test_unknown_threshold_accepts_the_share_of_known_val() -> None:
         assert values.mean() == pytest.approx(0.95, abs=0.01), name
     far = detector.mahalanobis(np.full((1, 4), 50.0))
     assert far[0] > detector.thresholds["mahalanobis"]
+
+
+def _decomposed(circuit):  # noqa: ANN001, ANN202
+    """Canonical gates of a whole circuit (as stored by the pipeline) and its decomposition."""
+    from qiskit import transpile
+
+    from qcclass.circuitos import CANONICAL_BASIS
+    from qcclass.formatos.comun import gate_sequence
+
+    flat = transpile(circuit, basis_gates=list(CANONICAL_BASIS), optimization_level=0)
+    gates = gate_sequence(flat)
+    return gates, firmas.decompose(circuit, gates)
+
+
+def _block(name: str, width: int, build):  # noqa: ANN001, ANN202
+    from qiskit import QuantumCircuit
+
+    block = QuantumCircuit(width, name=name)
+    build(block)
+    return block.to_gate()
+
+
+def _marked_leaves(decomposition, mask) -> list[str]:  # noqa: ANN001
+    return [leaf.name for leaf in decomposition.leaves if mask[list(leaf.nodes)].all()]
+
+
+def test_decomposition_maps_every_leaf_to_its_canonical_gates() -> None:
+    from qiskit import QuantumCircuit
+
+    circuit = QuantumCircuit(3)
+    circuit.append(_block("bloque", 3, lambda b: (b.h(0), b.cx(0, 2), b.h(1))), range(3))
+    circuit.mcx([0, 1], 2)
+    circuit.ry(0.3, 1)
+    gates, decomposition = _decomposed(circuit)
+    assert [leaf.name for leaf in decomposition.leaves] == ["h", "cx", "h", "ccx", "ry"]
+    nodes = sorted(n for leaf in decomposition.leaves for n in leaf.nodes)
+    assert nodes == list(range(len(gates))) and decomposition.whole == 0
+    for leaf in decomposition.leaves:
+        assert {q for n in leaf.nodes for q in gates[n].qubits} <= set(leaf.qubits)
+    with pytest.raises(ValueError):
+        firmas.decompose(circuit, gates[:-1])
+
+
+def test_custom_mcx_gates_are_kept_whole() -> None:
+    from qiskit import QuantumCircuit
+
+    inner = QuantumCircuit(4)
+    inner.mcx([0, 1, 2], 3)
+    custom = inner.to_gate()
+    custom.name = "mcx_b95"  # as QPY stores the multi-controlled X of our oracles
+    circuit = QuantumCircuit(4)
+    circuit.append(custom, range(4))
+    _, decomposition = _decomposed(circuit)
+    (leaf,) = decomposition.leaves
+    assert leaf.name == "mcx" and leaf.inverse[0] == "mcx"
+
+
+def test_uniform_superposition_needs_a_whole_register() -> None:
+    from qiskit import QuantumCircuit, QuantumRegister
+
+    q, ancilla = QuantumRegister(3, "q"), QuantumRegister(1, "a")
+    circuit = QuantumCircuit(q, ancilla)
+    circuit.append(_block("hadamard_inicial", 3, lambda b: b.h(range(3))), q)  # one level down
+    circuit.x(ancilla[0])
+    circuit.cx(q[0], ancilla[0])
+    gates, decomposition = _decomposed(circuit)
+    mask = firmas.uniform_superposition(decomposition)
+    assert _marked_leaves(decomposition, mask) == ["h", "h", "h"]
+    assert mask.sum() == sum(len(leaf.nodes) for leaf in decomposition.leaves[:3])
+    ghz = QuantumCircuit(3)
+    ghz.h(0)
+    ghz.cx(0, 1)
+    ghz.cx(1, 2)
+    assert not firmas.uniform_superposition(_decomposed(ghz)[1]).any()
+
+
+def test_creating_entanglement_follows_the_definition() -> None:
+    from qiskit import QuantumCircuit
+
+    circuit = QuantumCircuit(3)
+    circuit.h(0)
+    circuit.cp(0.5, 0, 1)  # h then an entangling gate on that qubit: CE
+    circuit.ry(math.pi, 2)  # a multiple of π creates no superposition
+    circuit.cx(2, 1)
+    circuit.rx(0.7, 2)
+    circuit.rzz(0.2, 1, 2)  # rx(0.7) then rzz acting on qubit 2 (as target): CE
+    circuit.h(1)
+    circuit.swap(1, 2)  # swap does not entangle
+    gates, decomposition = _decomposed(circuit)
+    mask = firmas.creating_entanglement(decomposition)
+    assert _marked_leaves(decomposition, mask) == ["h", "cp", "rx", "rzz"]
+
+
+def test_unc_h_oracle_h_matches_across_labels() -> None:
+    """DJ shape: ``hadamard_inicial`` and ``hadamard_final`` hold the same H gates, so the
+    detector matches them through their content, not their names (Shen et al., Tab. II)."""
+    from qiskit import QuantumCircuit
+
+    circuit = QuantumCircuit(3)
+    circuit.append(_block("hadamard_inicial", 3, lambda b: b.h(range(3))), range(3))
+    circuit.append(_block("oraculo", 3, lambda b: (b.cz(0, 1), b.x(2))), range(3))
+    circuit.append(_block("hadamard_final", 3, lambda b: b.h(range(3))), range(3))
+    gates, decomposition = _decomposed(circuit)
+    mask = firmas.uncompute(decomposition)
+    assert _marked_leaves(decomposition, mask) == ["h"] * 6
+    assert (0, 2, 1) in firmas.inverse_subcircuits(decomposition.leaves)
+
+
+def test_unc_compares_whole_layers_as_the_authors_code() -> None:
+    """Alg. 2 compares whole ASAP layers with exact equality (``window == compare.inverse()``
+    in the authors' code). Without barriers, final H gates on n - 1 qubits after an oracle
+    that frees the qubits at different times do not form the inverse of the first layer."""
+    from qiskit import QuantumCircuit
+
+    circuit = QuantumCircuit(3)
+    circuit.append(_block("hadamard_inicial", 3, lambda b: b.h(range(3))), range(3))
+    circuit.append(_block("oraculo", 3, lambda b: (b.cx(0, 2), b.cx(1, 2))), range(3))
+    circuit.append(_block("hadamard_final", 2, lambda b: b.h(range(2))), range(2))
+    _, decomposition = _decomposed(circuit)
+    assert not firmas.uncompute(decomposition).any()
+
+
+def test_unc_two_equal_cx_layers_and_rotations() -> None:
+    from qiskit import QuantumCircuit
+
+    circuit = QuantumCircuit(2)
+    circuit.cx(0, 1)
+    circuit.ry(0.4, 0)
+    circuit.cx(0, 1)
+    _, decomposition = _decomposed(circuit)
+    assert _marked_leaves(decomposition, firmas.uncompute(decomposition)) == ["cx", "cx"]
+    rotations = QuantumCircuit(1)
+    rotations.ry(0.4, 0)
+    rotations.ry(0.4, 0)
+    assert not firmas.uncompute(_decomposed(rotations)[1]).any()
+    rotations.ry(-0.4, 0)
+    assert firmas.uncompute(_decomposed(rotations)[1]).all()
+
+
+def test_fast_alg2_marks_the_same_layers_as_the_direct_comparison() -> None:
+    rng = np.random.default_rng(3)
+    for _ in range(200):
+        depth = int(rng.integers(1, 30))
+        plain = rng.integers(1, 4, size=depth)
+        inverted = rng.integers(1, 4, size=depth)
+        expected = np.zeros(depth, dtype=bool)
+        for size in range(1, depth // 2 + 1):
+            for a in range(depth - 2 * size + 1):
+                for b in range(a + size, depth - size + 1):
+                    if np.array_equal(inverted[a : a + size][::-1], plain[b : b + size]):
+                        expected[a : a + size] = expected[b : b + size] = True
+        assert np.array_equal(firmas.matched_layers(plain, inverted), expected)

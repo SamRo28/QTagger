@@ -66,6 +66,8 @@ class TuningConfig:
     signature_fraction: float
     expected_main: dict[str, tuple[str, ...]]
     expected_own: dict[str, tuple[str, ...]]
+    detector_minimum: float
+    source_contradictions: dict[str, tuple[str, ...]]
     acceptance: float
 
     def expected(self, level: str) -> dict[str, tuple[str, ...]]:
@@ -128,6 +130,10 @@ def load_tuning_config(path: Path | str) -> TuningConfig:
             signature_fraction=float(patterns["fraccion_firma"]),
             expected_main=_patterns(patterns["principales"], "patrones.principales"),
             expected_own=_patterns(patterns["propias"], "patrones.propias"),
+            detector_minimum=float(patterns["minimo_detector"]),
+            source_contradictions=_patterns(
+                patterns["contradicciones_fuente"], "patrones.contradicciones_fuente"
+            ),
             acceptance=float(dict(data["desconocidos"])["aceptacion"]),
         )
     except (KeyError, TypeError, ValueError) as exc:

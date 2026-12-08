@@ -1,93 +1,314 @@
-"""Gate signatures of the patterns of Shen et al. (pre-registration, sec. 5.2).
+"""Gate signatures of the patterns of Shen et al. (pre-registration, sec. 5.2, amendment 1).
 
-Every signature marks canonical gates (F4 nodes) using the **F7 label** of each gate (the
-instruction of the original circuit it comes from), because in the canonical basis an ``h``
-is ``rz``·``sx``·``rz`` and could not be recognised otherwise.
+The original (F1) circuit is taken apart without losing track of the canonical gates (F4
+nodes): every top-level instruction (the F7 level) is expanded through its Qiskit definitions
+into **leaves**, gates of Qiskit's standard library (``mcx`` and ``mcphase`` kept whole, also
+when QPY stores them as custom gates named ``mcx_<suffix>``, as in our oracles); each leaf is
+transpiled alone, on a circuit of its own qubits, to the canonical basis
+(``optimization_level=0``) and its gates are
+matched to the stored canonical gates by following the sequence of gates of every qubit (the
+transpiler may write the gates of a composite instruction in another topological order, but
+the sequence on each qubit is the same); every gate must match in name, qubits and angle, so
+the two circuits are checked to have the same dependency graph, and every leaf owns a known
+set of F4 nodes. Qiskit may synthesise a multi-controlled gate differently inside a composite
+instruction (it can borrow the other qubits of the instruction as ancillas); when the leaves of
+a top-level instruction do not give its stored gates, that instruction is transpiled whole, as
+it was when the canonical circuit was stored, and becomes a single leaf and a single piece
+(:attr:`Decomposition.whole` counts them; in val of ``abierto`` only the MQT Grover operator
+``Q``). A signature marks leaves (or one-level pieces) and, through them,
+F4 nodes.
 
-* **US:** gates labelled ``h`` or ``hadamard_inicial`` before the first two-qubit gate of
-  their qubit, only if every active qubit has one.
-* **CE:** a gate labelled ``h`` followed on its qubit (the next gate with another label) by a
-  ``cx`` or ``cz`` gate whose control is that qubit (Fig. 1 of Shen et al.); the gates of
-  both are marked.
-* **AE:** gates labelled ``ry``.
-* **QPE:** gates of the blocks ``c-unitary`` or ``qft_dg`` (``ae``) or labelled ``cp``
-  (``qpeexact``, ``qpeinexact``); applied to every class alike.
-* **UNC:** gates of a subcircuit followed by its inverse, with the detector of Shen et al.
-  (Alg. 2, p. 4) on the original circuit's instructions (the F7 level): the instructions are
-  grouped in ASAP layers; for every size ``i`` of 1 to ⌊m/2⌋ layers, a subcircuit of ``i``
-  consecutive layers is matched if some later subcircuit of ``i`` consecutive layers is its
-  inverse (Qiskit's ``inverse()``: the layers in reverse order, every instruction inverted,
-  compared by name, qubits and parameters rounded to 1e-9). Alg. 2 only answers yes or no;
-  the signature keeps every matched pair, and its gates are those of both subcircuits.
+* **CE:** a leaf that creates superposition (``h``, or ``ry``, ``rx`` or ``u`` whose rotation
+  angle is not a multiple of π) followed on that qubit (the next leaf acting on it) by an
+  entangling leaf of two or more qubits acting on it (any such gate but ``swap``); both
+  leaves are marked.
+* **US:** ``h`` on every qubit of a quantum register of the circuit. Composite instructions
+  (``qft``, ``Q``, ``hadamard_inicial``...) are looked into one level down; the first ``h`` of
+  every qubit of such a register is marked.
+* **AE:** gates whose F7 label is ``ry``. **QPE:** F7 labels ``c-unitary``, ``qft_dg`` or
+  ``cp``. (Unchanged by the amendment.)
+* **UNC:** Alg. 2 of Shen et al. (p. 4) on the ASAP layers of the leaves: a window of ``i``
+  layers (``i`` = 1 … ⌊m/2⌋) is matched if some later window of ``i`` layers is its inverse
+  (layers in reverse order, every leaf replaced by its Qiskit ``inverse()``; leaves compared
+  by name, qubits and parameters rounded to 1e-9). Every matched window, on both sides, is
+  marked. As in the article this is very permissive: a layer of self-inverse gates repeated
+  later already matches. Layers get exact integer codes; windows of codes are compared by a
+  double polynomial hash (two primes near 1e9, so a false match has a probability of about
+  1e-18 per comparison); :func:`inverse_subcircuits` is the direct comparison, used by the
+  tests to check it.
 
 BE and AMP have no signature (no class expects them).
 """
 
+import math
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 import numpy as np
 
 from qcclass.formatos.comun import GateRecord
 
-HADAMARD_LABELS = ("h", "hadamard_inicial")
-ENTANGLING_LABELS = ("cx", "cz")
+ATOMIC = ("mcx", "mcphase")  # multi-controlled gates kept whole (not standard in Qiskit)
+SUPERPOSING_ROTATIONS = ("ry", "rx", "u")
+NOT_ENTANGLING = ("swap",)
 QPE_LABELS = ("c-unitary", "qft_dg", "cp")
 SIGNATURES = ("US", "CE", "AE", "QPE", "UNC")
 DIGITS = 9
+_MODULI = (1_000_000_007, 998_244_353)
+_BASE = 1_000_003
 
 
-def uniform_superposition(gates: Sequence[GateRecord], labels: Sequence[str]) -> np.ndarray:
-    """US signature (module docstring)."""
-    marked = np.zeros(len(gates), dtype=bool)
-    blocked: set[int] = set()
-    covered: set[int] = set()
-    active = {q for gate in gates for q in gate.qubits}
-    for index, (gate, label) in enumerate(zip(gates, labels, strict=True)):
-        if len(gate.qubits) > 1:
-            blocked.update(gate.qubits)
-        elif label in HADAMARD_LABELS and gate.qubits[0] not in blocked:
-            marked[index] = True
-            covered.add(gate.qubits[0])
-    return marked if active and covered == active else np.zeros(len(gates), dtype=bool)
+@dataclass(frozen=True)
+class Leaf:
+    """A standard gate of the expanded circuit and its F4 nodes."""
+
+    name: str
+    qubits: tuple[int, ...]
+    params: tuple[float, ...]
+    inverse: tuple
+    nodes: tuple[int, ...]
+
+    @property
+    def key(self) -> tuple:
+        """``(name, qubits, params)``."""
+        return (self.name, self.qubits, self.params)
 
 
-def creating_entanglement(
-    gates: Sequence[GateRecord], labels: Sequence[str], block_of_gate: Sequence[int]
-) -> np.ndarray:
-    """CE signature (module docstring): whole instructions are marked (``block_of_gate``
-    gives the instruction of every gate; a ``cz`` is ``h``·``cx``·``h`` in the basis)."""
-    instructions: set[int] = set()
-    by_qubit: dict[int, list[int]] = defaultdict(list)
-    for index, gate in enumerate(gates):
+@dataclass(frozen=True)
+class Piece:
+    """A one-level piece of a top-level instruction and its F4 nodes."""
+
+    name: str
+    qubits: tuple[int, ...]
+    nodes: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Decomposition:
+    """Leaves and one-level pieces of a circuit, and its quantum registers."""
+
+    leaves: list[Leaf]
+    pieces: list[Piece]
+    registers: list[tuple[int, ...]]
+    num_gates: int
+    whole: int = 0  # top-level instructions kept as one leaf (module docstring)
+
+
+def _numbers(params: Sequence) -> tuple[float, ...]:
+    values = []
+    for param in params:
+        try:
+            values.append(round(float(param), DIGITS) + 0.0)
+        except (TypeError, ValueError):
+            continue
+    return tuple(values)
+
+
+def _is_leaf(operation) -> bool:  # noqa: ANN001
+    from qiskit.circuit.library import get_standard_gate_name_mapping
+
+    return (
+        operation.name in get_standard_gate_name_mapping()
+        or _atomic(operation.name) is not None
+        or operation.definition is None
+    )
+
+
+def _atomic(name: str) -> str | None:
+    """``mcx`` or ``mcphase`` for the multi-controlled gates (any QPY suffix), else None."""
+    for base in ATOMIC:
+        if name == base or name.startswith(base + "_"):
+            return base
+    return None
+
+
+def _leaf_name(name: str) -> str:
+    return _atomic(name) or name
+
+
+def _parts(operation, qubits: tuple[int, ...]) -> list[tuple]:  # noqa: ANN001
+    """``(operation, qubits)`` one level down (the operation itself if it is a leaf)."""
+    if _is_leaf(operation):
+        return [(operation, qubits)]
+    definition = operation.definition
+    return [
+        (inner.operation, tuple(qubits[definition.find_bit(q).index] for q in inner.qubits))
+        for inner in definition.data
+    ]
+
+
+def _expand(operation, qubits: tuple[int, ...]) -> list[tuple]:  # noqa: ANN001
+    """``(operation, qubits)`` of the leaves of an operation."""
+    if _is_leaf(operation):
+        return [(operation, qubits)]
+    return [leaf for part in _parts(operation, qubits) for leaf in _expand(*part)]
+
+
+def _canonical(operation, qubits: tuple[int, ...], cache: dict) -> list[GateRecord]:  # noqa: ANN001
+    """Canonical gates of one leaf, transpiled alone on a circuit of its own qubits."""
+    key = (operation.name, len(qubits), _numbers(operation.params))
+    if key not in cache:
+        cache[key] = _transpiled(operation, tuple(range(len(qubits))), len(qubits))
+    return [GateRecord(g.name, tuple(qubits[q] for q in g.qubits), g.angle) for g in cache[key]]
+
+
+def _transpiled(operation, qubits: tuple[int, ...], width: int) -> list[GateRecord]:  # noqa: ANN001
+    from qiskit import QuantumCircuit, transpile
+
+    from qcclass.circuitos import CANONICAL_BASIS
+    from qcclass.formatos.comun import gate_sequence
+
+    piece = QuantumCircuit(width)
+    piece.append(operation, list(qubits))
+    flat = transpile(piece, basis_gates=list(CANONICAL_BASIS), optimization_level=0)
+    return gate_sequence(flat)
+
+
+def _make_leaf(operation, qubits: tuple[int, ...], nodes: tuple[int, ...]) -> Leaf:  # noqa: ANN001
+    inverse = operation.inverse()
+    return Leaf(
+        _leaf_name(operation.name),
+        qubits,
+        _numbers(operation.params),
+        (_leaf_name(inverse.name), qubits, _numbers(inverse.params)),
+        nodes,
+    )
+
+
+def decompose(original, gates: Sequence[GateRecord], cache: dict | None = None) -> Decomposition:  # noqa: ANN001
+    """Leaves and pieces of an original circuit (module docstring).
+
+    Raises:
+        ValueError: if the leaves, transpiled one by one, do not give the stored canonical
+            gates with the same sequence on every qubit.
+    """
+    from qcclass.data.normalizar import strip_non_unitary
+
+    cache = {} if cache is None else cache
+    body = strip_non_unitary(original, drop_idle_qubits=False)
+    matcher = _NodeMatcher(gates)
+    leaves: list[Leaf] = []
+    pieces: list[Piece] = []
+    whole = 0
+    for instruction in body.data:
+        operation = instruction.operation
+        qubits = tuple(body.find_bit(q).index for q in instruction.qubits)
+        saved = matcher.save()
+        try:
+            new_leaves, new_pieces = [], []
+            for part, part_qubits in _parts(operation, qubits):
+                piece_nodes: list[int] = []
+                for leaf, leaf_qubits in _expand(part, part_qubits):
+                    nodes = tuple(matcher.take(g) for g in _canonical(leaf, leaf_qubits, cache))
+                    piece_nodes += nodes
+                    if leaf_qubits:  # not a global phase
+                        new_leaves.append(_make_leaf(leaf, leaf_qubits, nodes))
+                new_pieces.append(Piece(part.name, part_qubits, tuple(piece_nodes)))
+        except ValueError:
+            if _is_leaf(operation):
+                raise
+            matcher.restore(saved)
+            nodes = tuple(matcher.take(g) for g in _transpiled(operation, qubits, body.num_qubits))
+            new_leaves = [_make_leaf(operation, qubits, nodes)]
+            new_pieces = [Piece(operation.name, qubits, nodes)]
+            whole += 1
+        leaves += new_leaves
+        pieces += new_pieces
+    matcher.finish()
+    registers = [tuple(body.find_bit(q).index for q in register) for register in body.qregs]
+    return Decomposition(leaves, pieces, registers, len(gates), whole)
+
+
+class _NodeMatcher:
+    """Matches rebuilt gates to the stored ones through the gate sequence of every qubit."""
+
+    def __init__(self, gates: Sequence[GateRecord]) -> None:
+        self.gates = list(gates)
+        self.queues: dict[int, list[int]] = defaultdict(list)
+        for index, gate in enumerate(self.gates):
+            for qubit in gate.qubits:
+                self.queues[qubit].append(index)
+        self.next: dict[int, int] = defaultdict(int)
+        self.taken = 0
+
+    def take(self, gate: GateRecord) -> int:
+        heads = set()
         for qubit in gate.qubits:
-            by_qubit[qubit].append(index)
-    for qubit, sequence in by_qubit.items():
-        run: list[int] = []
-        for index in sequence:
-            label = labels[index]
-            if label == "h":
-                run.append(index)
-                continue
-            if label in ENTANGLING_LABELS and gates[index].name == "cx":
-                if run and gates[index].qubits[0] == qubit:
-                    instructions.update(block_of_gate[i] for i in run)
-                    instructions.add(block_of_gate[index])
-                run = []
-            elif label in ENTANGLING_LABELS:
-                continue  # the h of a cz decomposition on its target: same instruction
-            else:
-                run = []
-    return np.isin(np.asarray(block_of_gate), sorted(instructions))
+            queue, at = self.queues[qubit], self.next[qubit]
+            if at >= len(queue):
+                raise ValueError(f"extra gate {gate} on qubit {qubit}")
+            heads.add(queue[at])
+        if len(heads) != 1:
+            raise ValueError(f"{gate} does not match the next gate of each of its qubits")
+        (index,) = heads
+        stored = self.gates[index]
+        same_angle = (gate.angle is None and stored.angle is None) or (
+            gate.angle is not None
+            and stored.angle is not None
+            and abs(gate.angle - stored.angle) < 1e-9
+        )
+        if stored.name != gate.name or stored.qubits != gate.qubits or not same_angle:
+            raise ValueError(f"gate {index} differs: {stored} / {gate}")
+        for qubit in gate.qubits:
+            self.next[qubit] += 1
+        self.taken += 1
+        return index
+
+    def save(self) -> tuple[dict, int]:
+        return dict(self.next), self.taken
+
+    def restore(self, saved: tuple[dict, int]) -> None:
+        self.next = defaultdict(int, saved[0])
+        self.taken = saved[1]
+
+    def finish(self) -> None:
+        if self.taken != len(self.gates):
+            raise ValueError(f"{self.taken} gates rebuilt instead of {len(self.gates)}")
+
+
+def _superposing(leaf: Leaf) -> bool:
+    if leaf.name == "h":
+        return True
+    if leaf.name in SUPERPOSING_ROTATIONS and leaf.params:
+        ratio = leaf.params[0] / math.pi
+        return abs(ratio - round(ratio)) > 1e-9
+    return False
+
+
+def creating_entanglement(decomposition: Decomposition) -> np.ndarray:
+    """CE signature (module docstring)."""
+    mask = np.zeros(decomposition.num_gates, dtype=bool)
+    by_qubit: dict[int, list[Leaf]] = defaultdict(list)
+    for leaf in decomposition.leaves:
+        for qubit in leaf.qubits:
+            by_qubit[qubit].append(leaf)
+    for sequence in by_qubit.values():
+        for first, second in zip(sequence, sequence[1:], strict=False):
+            entangling = len(second.qubits) >= 2 and second.name not in NOT_ENTANGLING
+            if entangling and _superposing(first):
+                mask[list(first.nodes)] = True
+                mask[list(second.nodes)] = True
+    return mask
+
+
+def uniform_superposition(decomposition: Decomposition) -> np.ndarray:
+    """US signature (module docstring)."""
+    mask = np.zeros(decomposition.num_gates, dtype=bool)
+    first_h: dict[int, Piece] = {}
+    for piece in decomposition.pieces:
+        if piece.name == "h" and len(piece.qubits) == 1:
+            first_h.setdefault(piece.qubits[0], piece)
+    for register in decomposition.registers:
+        if register and all(q in first_h for q in register):
+            for qubit in register:
+                mask[list(first_h[qubit].nodes)] = True
+    return mask
 
 
 def label_set(labels: Sequence[str], names: Sequence[str]) -> np.ndarray:
-    """Gates whose label is one of ``names`` (AE, QPE)."""
+    """Gates whose F7 label is one of ``names`` (AE, QPE)."""
     return np.isin(np.asarray(labels, dtype=object), list(names))
-
-
-def _key(name: str, qubits: tuple[int, ...], params: Sequence[float]) -> tuple:
-    return (name, qubits, tuple(round(float(p), DIGITS) for p in params))
 
 
 def _layers(qubit_sets: Sequence[tuple[int, ...]]) -> list[int]:
@@ -101,89 +322,106 @@ def _layers(qubit_sets: Sequence[tuple[int, ...]]) -> list[int]:
     return layers
 
 
-def inverse_subcircuits(
-    instructions: Sequence[tuple], inverses: Sequence[tuple]
-) -> list[tuple[int, int, int]]:
-    """Alg. 2 of Shen et al. on instruction keys (module docstring).
-
-    ``instructions[k]`` and ``inverses[k]`` are ``(name, qubits, params)`` keys of every
-    instruction and of its inverse. Returns ``(start, later_start, size)`` in layers of every
-    subcircuit followed by its inverse.
-    """
-    layers = _layers([key[1] for key in instructions])
+def layer_codes(leaves: Sequence[Leaf]) -> tuple[list[int], np.ndarray, np.ndarray]:
+    """ASAP layer of every leaf, and exact integer codes of every layer and of its inverse
+    (equal codes = equal sets of leaves)."""
+    layers = _layers([leaf.qubits for leaf in leaves])
     depth = max(layers) + 1 if layers else 0
-    forward = [[] for _ in range(depth)]
-    backward = [[] for _ in range(depth)]
-    for layer, key, inverse in zip(layers, instructions, inverses, strict=True):
-        forward[layer].append(key)
-        backward[layer].append(inverse)
-    plain = [hash(tuple(sorted(keys, key=repr))) for keys in forward]
-    inverted = [hash(tuple(sorted(keys, key=repr))) for keys in backward]
-    matches = []
+    forward: list[list[tuple]] = [[] for _ in range(depth)]
+    backward: list[list[tuple]] = [[] for _ in range(depth)]
+    for layer, leaf in zip(layers, leaves, strict=True):
+        forward[layer].append(leaf.key)
+        backward[layer].append(leaf.inverse)
+    codes: dict[tuple, int] = {}
+
+    def code(keys: list[tuple]) -> int:
+        return codes.setdefault(tuple(sorted(keys, key=repr)), len(codes) + 1)
+
+    plain = np.array([code(keys) for keys in forward], dtype=np.int64)
+    inverted = np.array([code(keys) for keys in backward], dtype=np.int64)
+    return layers, plain, inverted
+
+
+def _prefix(values: np.ndarray, modulus: int) -> np.ndarray:
+    prefix = np.zeros(len(values) + 1, dtype=np.int64)
+    for i, value in enumerate(values.tolist()):
+        prefix[i + 1] = (int(prefix[i]) * _BASE + value) % modulus
+    return prefix
+
+
+def _windows(prefixes: list[np.ndarray], size: int) -> np.ndarray:
+    """One int64 key per window of ``size`` values (both hashes combined)."""
+    parts = []
+    for prefix, modulus in zip(prefixes, _MODULI, strict=True):
+        power = pow(_BASE, size, modulus)
+        n = len(prefix) - 1
+        parts.append((prefix[size:] - prefix[: n - size + 1] * power % modulus) % modulus)
+    return parts[0] * _MODULI[1] + parts[1]
+
+
+def matched_layers(plain: np.ndarray, inverted: np.ndarray) -> np.ndarray:
+    """Layers inside a window matched by Alg. 2, on either side (module docstring)."""
+    depth = len(plain)
+    marks = np.zeros(depth + 1, dtype=np.int64)  # difference array over layers
+    forward_prefixes = [_prefix(plain, m) for m in _MODULI]
+    backward_prefixes = [_prefix(inverted[::-1], m) for m in _MODULI]
     for size in range(1, depth // 2 + 1):
-        # window [a, a + size) inverted = layers a + size - 1, ..., a, each inverted
-        later: dict[tuple, list[int]] = defaultdict(list)
-        for b in range(depth - size + 1):
-            later[tuple(plain[b : b + size])].append(b)
-        for a in range(depth - 2 * size + 1):
-            wanted = tuple(inverted[a + size - 1 - k] for k in range(size))
-            for b in later.get(wanted, ()):
-                if b >= a + size:
-                    matches.append((a, b, size))
-    return matches
+        count = depth - size + 1
+        later = _windows(forward_prefixes, size)  # window starting at b
+        # inverse of the window starting at a: the reversed inverse codes starting at
+        # depth - a - size
+        wanted = _windows(backward_prefixes, size)[::-1]
+        starts = np.arange(count)
+        # a window a is matched if the last later window with its key starts at a + size
+        order = np.argsort(later, kind="stable")
+        ranked = later[order]
+        at = np.searchsorted(ranked, wanted, side="right") - 1
+        found = (at >= 0) & (ranked[np.maximum(at, 0)] == wanted)
+        last_b = np.where(found, order[np.maximum(at, 0)], -1)
+        hit_a = starts[found & (last_b >= starts + size)]
+        # a window b is matched if the first earlier window wanting its key ends by b
+        order = np.argsort(wanted, kind="stable")
+        ranked = wanted[order]
+        at = np.searchsorted(ranked, later, side="left")
+        found = (at < count) & (ranked[np.minimum(at, count - 1)] == later)
+        first_a = np.where(found, order[np.minimum(at, count - 1)], depth)
+        hit_b = starts[found & (first_a + size <= starts)]
+        for hits in (hit_a, hit_b):
+            np.add.at(marks, hits, 1)
+            np.add.at(marks, hits + size, -1)
+    return np.cumsum(marks)[:depth] > 0
 
 
-def uncompute(
-    instructions: Sequence[tuple], inverses: Sequence[tuple], block_of_gate: Sequence[int]
-) -> np.ndarray:
-    """UNC signature on the canonical gates (module docstring)."""
-    layers = _layers([key[1] for key in instructions])
-    marked_layers: set[int] = set()
-    for a, b, size in inverse_subcircuits(instructions, inverses):
-        marked_layers.update(range(a, a + size))
-        marked_layers.update(range(b, b + size))
-    marked_instructions = {k for k, layer in enumerate(layers) if layer in marked_layers}
-    return np.isin(np.asarray(block_of_gate), sorted(marked_instructions))
+def inverse_subcircuits(leaves: Sequence[Leaf]) -> list[tuple[int, int, int]]:
+    """Every ``(start, later_start, size)`` of Alg. 2 by direct comparison of the codes."""
+    _, plain, inverted = layer_codes(leaves)
+    depth = len(plain)
+    return [
+        (a, b, size)
+        for size in range(1, depth // 2 + 1)
+        for a in range(depth - 2 * size + 1)
+        for b in range(a + size, depth - size + 1)
+        if np.array_equal(inverted[a : a + size][::-1], plain[b : b + size])
+    ]
 
 
-def instruction_keys(circuit) -> tuple[list[tuple], list[tuple]]:  # noqa: ANN001
-    """``(name, qubits, params)`` of every top-level instruction of an original circuit
-    (measurements and barriers removed, as in F7) and of its Qiskit ``inverse()``."""
-    from qcclass.data.normalizar import strip_non_unitary
-
-    body = strip_non_unitary(circuit, drop_idle_qubits=False)
-    keys, inverses = [], []
-    for instruction in body.data:
-        qubits = tuple(body.find_bit(q).index for q in instruction.qubits)
-        operation = instruction.operation
-        keys.append(_key(operation.name, qubits, _numbers(operation.params)))
-        inverse = operation.inverse()
-        inverses.append(_key(inverse.name, qubits, _numbers(inverse.params)))
-    return keys, inverses
+def uncompute(decomposition: Decomposition) -> np.ndarray:
+    """UNC signature on the F4 nodes (module docstring)."""
+    mask = np.zeros(decomposition.num_gates, dtype=bool)
+    layers, plain, inverted = layer_codes(decomposition.leaves)
+    matched = matched_layers(plain, inverted)
+    for leaf, layer in zip(decomposition.leaves, layers, strict=True):
+        if matched[layer]:
+            mask[list(leaf.nodes)] = True
+    return mask
 
 
-def _numbers(params: Sequence) -> list[float]:
-    values = []
-    for param in params:
-        try:
-            values.append(float(param))
-        except (TypeError, ValueError):
-            continue
-    return values
-
-
-def signatures(
-    gates: Sequence[GateRecord],
-    labels: Sequence[str],
-    instructions: Sequence[tuple],
-    inverses: Sequence[tuple],
-    block_of_gate: Sequence[int],
-) -> dict[str, np.ndarray]:
-    """Every signature of one circuit: pattern -> boolean mask over its gates."""
+def signatures(decomposition: Decomposition, labels: Sequence[str]) -> dict[str, np.ndarray]:
+    """Every signature of one circuit: pattern -> boolean mask over its F4 nodes."""
     return {
-        "US": uniform_superposition(gates, labels),
-        "CE": creating_entanglement(gates, labels, block_of_gate),
+        "US": uniform_superposition(decomposition),
+        "CE": creating_entanglement(decomposition),
         "AE": label_set(labels, ("ry",)),
         "QPE": label_set(labels, QPE_LABELS),
-        "UNC": uncompute(instructions, inverses, block_of_gate),
+        "UNC": uncompute(decomposition),
     }
