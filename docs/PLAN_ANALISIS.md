@@ -611,3 +611,46 @@ Se calculó con `scripts/preregistro_calculos.py`, cuyos resultados están en
 
 Este documento se fija con la etiqueta `preregistro-v1`. `evaluar-final` la exige y comprueba que
 `docs/PLAN_ANALISIS.md` no ha cambiado desde ella (salvo la sección «Enmiendas»).
+
+---
+
+## Enmiendas
+
+Todo lo anterior a esta sección es el texto de la etiqueta `preregistro-v1` y no cambia. Cada
+enmienda lleva su fecha, el motivo y lo que sustituye.
+
+### Enmienda 1 (8-12-2026): firmas de los patrones (5.2) y regla de validez de los detectores
+
+**Cuándo:** en la fase 16, antes de ejecutar nada sobre los modelos. Solo se había comprobado,
+sin ningún modelo, en qué variantes de val de `abierto` aparecen los patrones esperados.
+
+**Motivo:** con las firmas de 5.2, 19 de los 37 pares patrón–clase esperados aparecían en
+menos del 90 % de las variantes de su clase. La causa es que esas firmas eran mucho más
+estrechas que las definiciones de Shen et al. (en el artículo, US y CE se detectan sobre el
+estado, Tab. I). Por ejemplo, CE exigía una `h` seguida de `cx` o `cz`, y quedaba fuera el
+entrelazamiento con `cp`, `rzz`, `mcx` o `ry`+`cx`. Las firmas nuevas salen de las definiciones
+del artículo (sec. III.B, p. 3, y IV.B, p. 4), no de la tabla de fallos.
+
+**Sustituye** la tabla «Firmas de puertas» de 5.2 por:
+
+| Patrón | Firma |
+|---|---|
+| CE | Una puerta que crea superposición (`h`, o `ry`, `rx` o `u` con un ángulo de rotación que no es múltiplo de π) seguida, en ese mismo cúbit (la siguiente puerta que actúa sobre él), de una puerta entrelazante de dos o más cúbits que actúa sobre él (`cx`, `cz`, `cp`, `crz`, `rzz`, `mcx`…; los bloques compuestos, como `c-unitary`, se miran por sus puertas). Se marcan las dos puertas |
+| US | `h` en todos los cúbits de un registro del circuito (Hadamard sobre cada cúbit, p. 3). Los bloques compuestos (`qft`, `Q`, `hadamard_inicial`…) se descomponen un nivel para buscar dentro. Se marca la primera `h` de cada cúbit del registro |
+| AE | Sin cambios: puertas con etiqueta `ry` |
+| QPE | Sin cambios: bloques `c-unitary` o `qft_dg`, o puertas `cp` |
+| UNC | Algoritmo 2 de Shen et al. sobre las capas ASAP de las **puertas** del circuito (todas las instrucciones descompuestas hasta puertas de la biblioteca estándar de Qiskit, con `mcx` y `mcphase` enteras), no sobre instrucciones enteras. Un subcircuito de i capas se empareja si alguna ventana posterior de i capas es su inversa (`inverse()` de Qiskit; capas en orden inverso). Se mantiene la permisividad del artículo |
+
+Las firmas se aplican sobre las puertas así descompuestas, y cada puerta marcada marca las
+puertas canónicas (nodos F4) en que se descompone.
+
+**Contradicciones en la fuente:** si la Tab. II del artículo espera un patrón que su propia
+definición no permite en esa clase (por ejemplo, US en GHZ, que solo tiene una `h`), el
+detector sigue la definición y la fila se marca como «contradicción en la fuente».
+
+**Regla de validez (fijada antes de repetir la comprobación):** la comprobación de detectores
+sobre val de `abierto`, sin modelo, se repite **una sola vez** con estas firmas. Cada par
+patrón–clase esperado que aparezca en menos del 90 % de las variantes de su clase queda
+excluido de la comparación de 5.2 y se informa como «detector no válido para esta clase» (o
+«contradicción en la fuente», si es el caso anterior). Las firmas no se retocan más. La tabla
+de la comprobación va en el informe de la fase 16 y se aplica igual en la fase 17.
