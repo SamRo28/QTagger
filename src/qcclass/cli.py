@@ -45,6 +45,7 @@ DEFAULT_GNN_CONFIG = Path("configs/experimentos/gnn_referencia.yaml")
 DEFAULT_GNN_SEARCH_CONFIG = Path("configs/experimentos/gnn_busqueda.yaml")
 DEFAULT_ABLATION_CONFIG = Path("configs/experimentos/gnn_ablaciones.yaml")
 DEFAULT_FINAL_CONFIG = Path("configs/experimentos/modelos_finales.yaml")
+DEFAULT_TUNING_CONFIG = Path("configs/experimentos/puesta_a_punto.yaml")
 
 
 def _split_list(value: str | None) -> list[str] | None:
@@ -1162,6 +1163,77 @@ def enviar_pendientes(
         typer.echo(f"Error: {len(left)} queues still pending under {root}", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"Nothing queued under {root}")
+
+
+@app.command("puesta-a-punto")
+def puesta_a_punto(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: Annotated[Path, typer.Option(help="Phase 16 configuration.")] = (
+        DEFAULT_TUNING_CONFIG
+    ),
+    evaluacion: Annotated[Path, typer.Option(help="Evaluation configuration.")] = (
+        DEFAULT_EVALUATION_CONFIG
+    ),
+    dispositivo: Annotated[str, typer.Option(help="auto (CUDA, else CPU), cuda, cpu.")] = "auto",
+    prueba: ProbeOption = False,
+    modelos: Annotated[
+        Path | None,
+        typer.Option(
+            help="Folder of the s<seed> models (default: the final models of the "
+            "protocol, results/modelos_finales/gnn/<protocol>)."
+        ),
+    ] = None,
+) -> None:
+    """Phase 16 on val of abierto: explainability and unknown threshold (pre-registration,
+    sections 5 and 6); resumable. Never the test set nor the unknown circuits."""
+    from qcclass.config import ConfigError, load_evaluation_config
+    from qcclass.entrenamiento.gnn import resolve_training_device
+    from qcclass.entrenamiento.modelos_finales import GNN_DIR
+    from qcclass.entrenamiento.modelos_finales import output_root as final_root
+    from qcclass.puesta_a_punto.configuracion import load_tuning_config
+    from qcclass.puesta_a_punto.ejecutar import (
+        REPORT_FILE,
+        TooManyExcludedError,
+        log_run,
+        output_root,
+        run_tuning,
+    )
+    from qcclass.puesta_a_punto.modelos import ModelMismatchError
+    from qcclass.seguimiento.entorno import load_env
+    from qcclass.versionado import VersionError
+
+    dataset = _load_dataset_config(config)
+    load_env(dataset.rutas.raiz)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        tuning = load_tuning_config(experimento)
+        evaluation = load_evaluation_config(evaluacion)
+        device = resolve_training_device(dispositivo)
+        models = modelos or final_root(dataset, False) / GNN_DIR / tuning.protocol
+        result = run_tuning(
+            dataset,
+            split_config,
+            tuning,
+            evaluation,
+            models_root=models,
+            device=device,
+            probe=prueba,
+        )
+    except (ConfigError, ModelMismatchError, VersionError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    root = output_root(dataset, prueba)
+    if prueba:
+        table = result["estimacion"]
+        typer.echo(table.to_string(index=False))
+        typer.echo(f"Estimate: {table['horas'].sum():.1f} h on {device}")
+        return
+    log_run(result, root, tuning)
+    typer.echo(f"Report: {root / REPORT_FILE}")
+    if "parada" in result:
+        typer.echo(f"Error: {result['parada']}", err=True)
+        raise typer.Exit(code=1) from TooManyExcludedError(result["parada"])
 
 
 @app.command("copias-modelos-finales")

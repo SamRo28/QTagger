@@ -226,8 +226,9 @@ fases:
   - id: "16"
     grupo: verdict
     nombre: Puesta a punto en validación
-    estado: pending
-    equipos: []
+    estado: running
+    inicio: "2026-12-08"
+    equipos: [m3pro]
     metricas: []
 
   - id: "17"

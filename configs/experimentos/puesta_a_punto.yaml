@@ -1,0 +1,70 @@
+# Phase 16: tuning on val of `abierto` (docs/PLAN_ANALISIS.md, tag preregistro-v1).
+# Every value below is fixed by the pre-registration (section in brackets); nothing here is
+# chosen by looking at results. Never the test set nor the unknown circuits: the command
+# only asks the splits for train and val of `abierto`.
+
+nombre: puesta_a_punto
+experimento_mlflow: puesta_a_punto
+protocolo: abierto
+semillas: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]   # the 10 final models (sec. 1)
+
+gradientes_integrados:                 # sec. 5.3 (D2)
+  pasos: 256
+  pasos_reintento: 1024
+  error_relativo: 0.05                 # accepted if e / |Δf| <= 5 %
+  error_absoluto: 0.05                 # ... or e <= 0.05 logits
+  max_excluidos: 0.05                  # more than 5 % excluded: stop and ask
+
+gnnexplainer:                          # sec. 5.3
+  semillas: [100, 101, 102]
+  epocas: 200
+  tasa_aprendizaje: 0.01
+
+# Characteristic block of every class (sec. 5.1): F7 labels whose gates form the block.
+# `qftentangled`: the gates outside `qft` (its preparation with `h` and `cx`).
+# Literal reading (decided 8-12): a variant without these labels is left out of the block
+# metrics and counted.
+bloques_caracteristicos:
+  grover: [difusor]
+  dj: [oraculo]
+  bv: [oraculo]
+  simon: [oraculo]
+  ae: [c-unitary]
+  qftentangled: [h, cx]
+  cdkm_ripple_carry_adder: [MAJ, UMA]
+
+importantes:                           # sec. 5.4
+  fraccion: 0.10
+  minimo: 3
+
+motivos:                               # sec. 5.5
+  iteraciones_wl: 2
+  intervalos_angulo: 16                # intervals of pi/8
+  por_clase: 3
+  min_puertas: 2                       # a motif is a subgraph: at least two gates
+
+patrones:                              # sec. 5.2
+  fraccion_firma: 0.5                  # a motif shows a pattern if >= half its gates match
+  principales:
+    dj: [US, UNC]
+    grover: [US, CE, UNC]
+    ae: [US, CE, QPE]
+    qpeexact: [US, CE, QPE]
+    qpeinexact: [US, CE, QPE]
+    qft: [US]
+    qftentangled: [US, CE]
+    ghz: [US, CE]
+    graphstate: [US, CE]
+    wstate: [CE]
+    qaoa: [US, CE]
+    vqe_real_amp: [CE, AE]
+    vqe_su2: [CE, AE]
+    vqe_two_local: [CE, AE]
+  propias:                             # own assignments (secondary level)
+    bv: [US]
+    simon: [US, CE]
+    superdense_coding: [CE]
+    qnn: [US, CE, AE]
+
+desconocidos:                          # sec. 6
+  aceptacion: 0.95

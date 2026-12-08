@@ -297,6 +297,16 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
       copias-modelos-finales` descarga cada copia y compara su SHA-256 con el archivo local
       y con el de `modelo.json`. Falla si falta una copia o alguna no coincide, y nunca
       reemplaza una copia existente. Informe en `results/modelos_finales/copias_<equipo>.json`.
+- **Fase 16 (puesta a punto en val de `abierto`, `rtx3050`).** Configuración en
+  `configs/experimentos/puesta_a_punto.yaml` (todo fijado por el pre-registro); resultados en
+  `results/dev/` (la prueba, en `results/dev_prueba/`); MLflow, experimento `puesta_a_punto`.
+  Solo lee train y val de `abierto` y los 10 modelos finales de `abierto` (con su SHA-256).
+  - Prueba: `qcclass puesta-a-punto --prueba` (semilla 100, las 2 variantes más grandes de
+    cada clase; estimación en `prueba_tiempos.csv`).
+  - Completo, en tmux con el relanzador: `qcclass puesta-a-punto` (registro en
+    `logs/fase16.log`). Reanudable por semilla (`results/dev/semillas/s<semilla>/semilla.json`).
+  - Para con código 1 si más del 5 % de los circuitos falla el criterio de completitud
+    (pre-registro, 5.3): entonces se pregunta antes de seguir.
 - **GPU del `rtx3050` (una vez):** Panel de control de NVIDIA → *Administrar configuración
   3D* → *CUDA - Sysmem Fallback Policy* → **Prefer No Sysmem Fallback**. Sin esto, lo que no
   cabe en los 4 GB se desborda a la RAM sin error y va unas 50 veces más lento. Los comandos

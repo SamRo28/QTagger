@@ -378,6 +378,38 @@ prueba:
     lb = runner.invoke(app, ["modelos-finales-linea-base", *common, "--prueba"])
     assert lb.exit_code == 0, lb.output
     assert "aleatorio wl: 1 models" in lb.output and "aleatorio e7: 3 models" in lb.output
+    # phase 16 on the probe models of abierto (seed 100), with MLflow still down
+    tuning = tmp_path / "puesta_a_punto.yaml"
+    text = (repo_root / "configs/experimentos/puesta_a_punto.yaml").read_text()
+    text = text.replace(
+        "semillas: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]", "semillas: [100]"
+    )
+    tuning.write_text(text.replace("semillas: [100, 101, 102]", "semillas: [100]"))
+    dev_args = [
+        "puesta-a-punto",
+        *config_args,
+        "--splits",
+        str(splits_yaml),
+        "--experimento",
+        str(tuning),
+        "--dispositivo",
+        "cpu",
+        "--modelos",
+        str(root / "gnn" / "abierto"),
+    ]
+    probe = runner.invoke(app, [*dev_args, "--prueba"])
+    assert probe.exit_code == 0, probe.output
+    assert "Estimate:" in probe.output
+    dev = runner.invoke(app, dev_args)
+    assert dev.exit_code in (0, 1), dev.output  # 1 only for the stop of sec. 5.3
+    summary = json.loads((config.rutas.resultados / "dev" / "resumen.json").read_text())
+    assert summary["semillas"] == [100] and summary["variantes"] > 0
+    assert set(summary["desconocidos"]["umbrales"]) == {
+        "mahalanobis",
+        "probabilidad_maxima",
+        "energia",
+    }
+    assert (config.rutas.resultados / "dev" / "RESUMEN.md").is_file()
     assert not (config.rutas.resultados / "accesos_test.log").exists()
     pending = runner.invoke(app, ["enviar-pendientes", *config_args])
     assert pending.exit_code == 1 and "STILL QUEUED" in pending.output
