@@ -404,6 +404,11 @@ prueba:
     assert dev.exit_code in (0, 1), dev.output  # 1 only for the stop of sec. 5.3
     summary = json.loads((config.rutas.resultados / "dev" / "resumen.json").read_text())
     assert summary["semillas"] == [100] and summary["variantes"] > 0
+    assert set(summary["bloque_caracteristico"]["dispersion_entre_semillas"]) == {
+        "gradientes_integrados",
+        "gnnexplainer",
+        "oclusion",
+    }
     assert set(summary["desconocidos"]["umbrales"]) == {
         "mahalanobis",
         "probabilidad_maxima",

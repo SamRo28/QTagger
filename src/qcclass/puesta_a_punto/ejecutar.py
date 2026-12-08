@@ -469,21 +469,34 @@ def analyse(
     }
 
     # spread between seeds of every method (sec. 4: reported next to every figure)
+    # (GNNExplainer only has its own seeds; integrated gradients keep their exclusions)
     spread: dict[str, dict[str, Any]] = {}
-    for method, key in (("gradientes_integrados", "ig_valores"), ("oclusion", "oclusion")):
+    per_method = {
+        "gradientes_integrados": [
+            [v if ok else None for v, ok in zip(s["ig_valores"], accepted, strict=True)]
+            for s in seeds
+        ],
+        "gnnexplainer": explained,
+        "oclusion": [s["oclusion"] for s in seeds],
+    }
+    for method, runs in per_method.items():
         per_seed = []
-        for s in seeds:
-            values = [v if ok else None for v, ok in zip(s[key], accepted, strict=True)]
+        for values in runs:
             per = _metric_rows(variants, masks, {method: values})
             per_seed.append({c: _macro(per, f"{method}_{c}") for c in ("auroc", "precision")})
+        if not per_seed:
+            continue
         spread[method] = {
-            c: {
-                "media": float(np.mean([p[c] for p in per_seed])),
-                "desviacion": float(np.std([p[c] for p in per_seed], ddof=1))
-                if len(per_seed) > 1
-                else None,
-            }
-            for c in ("auroc", "precision")
+            "semillas": len(per_seed),
+            **{
+                c: {
+                    "media": float(np.mean([p[c] for p in per_seed])),
+                    "desviacion": float(np.std([p[c] for p in per_seed], ddof=1))
+                    if len(per_seed) > 1
+                    else None,
+                }
+                for c in ("auroc", "precision")
+            },
         }
 
     # motifs (on the mean integrated gradients)
@@ -786,7 +799,7 @@ def render_report(summary: dict[str, Any]) -> str:
     lines += ["", "Desviación entre semillas (macro, todos los circuitos):", ""]
     for method, values in block["dispersion_entre_semillas"].items():
         lines.append(
-            f"- {method}: AUROC {_pct(values['auroc']['media'])} ± "
+            f"- {method} ({values['semillas']} semillas): AUROC {_pct(values['auroc']['media'])} ± "
             f"{_pct(values['auroc']['desviacion'])}; "
             f"precisión {_pct(values['precision']['media'])} ± "
             f"{_pct(values['precision']['desviacion'])}"
