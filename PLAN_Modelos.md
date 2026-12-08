@@ -9,12 +9,13 @@
 
 ---
 
-## Estado actual (7 de diciembre de 2026)
+## Estado actual (8 de diciembre de 2026)
 
 **Comprueba este estado con `docs/FASES.yaml` y el historial de git antes de hacer nada.**
 
-- **Cerradas:** fases 9, 10, 11, 11b, 12, 13 y 14. La 13 se cerró el 7-12 (la red convolucional 1D no se hizo; **no** se regeneró `codigo.json`). La 14 se cerró el 7-12 con la etiqueta `preregistro-v1`: desde ella, `docs/PLAN_ANALISIS.md` solo cambia con «Enmiendas» fechadas.
-- **Fase 15, en curso:** comandos de modelos finales (`qcclass modelos-finales` para la GNN y `qcclass modelos-finales-linea-base`) y cambios de MLflow (punto 0) hechos y probados; falta repasar las comprobaciones con el responsable y lanzar (GNN en el rtx3050, línea base en el m3pro).
+- **Cerradas:** fases 9, 10, 11, 11b, 12, 13, 14 y 15. La 13 se cerró el 7-12 (la red convolucional 1D no se hizo; **no** se regeneró `codigo.json`). La 14 se cerró el 7-12 con la etiqueta `preregistro-v1`: desde ella, `docs/PLAN_ANALISIS.md` solo cambia con «Enmiendas» fechadas.
+- **Fase 15, cerrada el 8-12:** modelos finales entrenados con el commit 8be6407, sin evaluar nada en test. Los 50 de la GNN (5 protocolos × semillas 100–109) están en `results/modelos_finales/gnn/` del **rtx3050**; los 84 de la línea base, en `results/modelos_finales/linea_base/` del **m3pro**. No se versionan: la fase 16 (sobre `abierto`) se hace en el rtx3050. WL resultó determinista: un modelo por protocolo.
+- **Antes de la fase 16 (aprobado, en un commit aparte):** con MLflow caído, comprobarlo como mucho una vez por minuto, no en cada época; `faulthandler` activado y código de salida en el relanzador (corte sin traceback del 8-12); copia de los modelos de la línea base en MLflow y comprobación por SHA-256 de todas las copias (EQUIPOS.md).
 
 **Resultados hasta ahora** (todos en validación; el test sigue sin abrirse):
 - **Línea base:** WL con macro-F1 de 97,7 % en validación cruzada; E7, 57,3 %; F3, 84,8 %.

@@ -210,11 +210,12 @@ Condiciones del portátil Windows durante un trabajo largo:
   - sin eventos de energía ni de la GPU;
   - un único arranque de WSL, del 2-12 a las 09:03 al 3-12 a las 22:55.
 
-  A las 08:28 el proceso siguió solo. Causa probable, sin confirmar: el MLflow del `m1pro`
-  no respondía y el cliente se quedó esperándolo. Hasta revisarlo (tarea previa de la
-  fase 15), durante un trabajo largo conviene comprobar de vez en cuando que `tail -f
-  logs/<nombre>.log` avanza y que `qcclass ping` responde. Si el proceso muere,
-  relanzar el mismo comando en tmux sigue desde el último punto de guardado.
+  A las 08:28 el proceso siguió solo. Causa, confirmada en la fase 15: el arranque de cada
+  entrenamiento esperaba a MLflow, que no respondía, y el relanzador lo repetía en bucle.
+  Desde la fase 15 los entrenamientos no esperan al servidor (ver «Cortes de los
+  servidores»). Durante un trabajo largo sigue siendo útil comprobar de vez en cuando que
+  `tail -f logs/<nombre>.log` avanza. Si el proceso muere, relanzar el mismo comando en
+  tmux sigue desde el último punto de guardado.
 
 Los comandos concretos de cada fase se añaden aquí cuando existan.
 
@@ -268,10 +269,13 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
     100 en cada protocolo y estimación en `prueba_tiempos.csv`) y después, en tmux con el
     relanzador, `qcclass modelos-finales` (orden `abierto`, `aleatorio`, `por_tamano`,
     `por_nivel`, `oraculos_no_vistos`; 10 semillas de cada uno; registro en
-    `logs/fase15.log`).
+    `logs/fase15.log`). Relanzador usado (repite el comando si falla, hasta 20 veces):
+    `tmux new-session -d -s fase15 'cd ~/QTagger && source .venv/bin/activate && for i in
+    $(seq 1 20); do qcclass modelos-finales >> logs/fase15.log 2>&1 && break; sleep 300;
+    done'`. Hecho el 7/8-12: 16,5 h.
   - Línea base, solo en el `m3pro`: `caffeinate -i .venv/bin/qcclass
     modelos-finales-linea-base > logs/fase15_linea_base.log 2>&1` (~1 h; sin `caffeinate`
-    el Mac se duerme y el trabajo se para, como en la prueba del 7-12).
+    el Mac se duerme y el trabajo se para, como en la prueba del 7-12). Hecho el 7-12: 35 min.
   - Cierre: `qcclass enviar-pendientes` en los dos equipos, sin nada en cola.
 - **GPU del `rtx3050` (una vez):** Panel de control de NVIDIA → *Administrar configuración
   3D* → *CUDA - Sysmem Fallback Policy* → **Prefer No Sysmem Fallback**. Sin esto, lo que no

@@ -213,9 +213,14 @@ fases:
   - id: "15"
     grupo: verdict
     nombre: Modelos finales
-    estado: running
+    estado: closed
     inicio: "2026-12-07"
-    equipos: [m3pro]
+    cierre: "2026-12-08"
+    commit_cierre: 8be6407        # el de los comandos; los modelos se entrenaron con él
+    equipos: [m3pro, rtx3050]
+    experimentos_mlflow: [modelos_finales_prueba, modelos_finales]
+    # Sin métricas: solo hay F1 de comprobación (de entrenamiento salvo en abierto), que no
+    # están en ningún informe; los resultados se miden en las fases 16 y 17.
     metricas: []
 
   - id: "16"
