@@ -286,6 +286,17 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
     modelos-finales-linea-base > logs/fase15_linea_base.log 2>&1` (~1 h; sin `caffeinate`
     el Mac se duerme y el trabajo se para, como en la prueba del 7-12). Hecho el 7-12: 35 min.
   - Cierre: `qcclass enviar-pendientes` en los dos equipos, sin nada en cola.
+  - **Dónde están los modelos finales y sus copias** (no se versionan):
+    - GNN (50 modelos): originales en `results/modelos_finales/gnn/` del `rtx3050`.
+    - Línea base (12 carpetas, 84 archivos `.joblib`): originales en
+      `results/modelos_finales/linea_base/` del `m3pro`.
+    - Copia de cada modelo: artefactos de su ejecución de MLflow (experimento
+      `modelos_finales`, en el `m1pro`): los pesos y su `modelo.json`. La GNN los sube al
+      entrenar; la línea base, con `qcclass copias-modelos-finales --subir`.
+    - Comprobación, en cada equipo sobre sus propios modelos: `qcclass
+      copias-modelos-finales` descarga cada copia y compara su SHA-256 con el archivo local
+      y con el de `modelo.json`. Falla si falta una copia o alguna no coincide, y nunca
+      reemplaza una copia existente. Informe en `results/modelos_finales/copias_<equipo>.json`.
 - **GPU del `rtx3050` (una vez):** Panel de control de NVIDIA → *Administrar configuración
   3D* → *CUDA - Sysmem Fallback Policy* → **Prefer No Sysmem Fallback**. Sin esto, lo que no
   cabe en los 4 GB se desborda a la RAM sin error y va unas 50 veces más lento. Los comandos

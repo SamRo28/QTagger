@@ -1164,6 +1164,54 @@ def enviar_pendientes(
     typer.echo(f"Nothing queued under {root}")
 
 
+@app.command("copias-modelos-finales")
+def copias_modelos_finales(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    subir: Annotated[
+        bool,
+        typer.Option("--subir", help="Upload the files that have no copy in MLflow yet."),
+    ] = False,
+) -> None:
+    """Check the MLflow copy of every final model of this machine by SHA-256 (and upload
+    the missing ones with --subir); fails if any copy is missing or differs."""
+    import socket
+
+    from qcclass.entrenamiento.copias import (
+        MissingRunError,
+        check_backups,
+        final_models,
+        write_report,
+    )
+    from qcclass.entrenamiento.modelos_finales import output_root
+    from qcclass.seguimiento.entorno import ServerConnectionError, load_env, machine
+
+    dataset = _load_dataset_config(config)
+    load_env(dataset.rutas.raiz)
+    root = output_root(dataset, False)
+    try:
+        models = list(final_models(root))
+        rows = check_backups(models, root=root, upload=subir)
+    except (MissingRunError, ServerConnectionError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    report = write_report(rows, root, machine(socket.gethostname()))
+    uploaded = sum(row["subido"] for row in rows)
+    missing = [row for row in rows if row["sha256_copia"] is None]
+    wrong = [row for row in rows if row["sha256_copia"] is not None and not row["ok"]]
+    typer.echo(
+        f"{len(models)} models, {len(rows)} files: {len(rows) - len(missing) - len(wrong)} "
+        f"copies identical, {uploaded} uploaded now, {len(missing)} without copy, "
+        f"{len(wrong)} different; report in {report}"
+    )
+    for row in missing + wrong:
+        typer.echo(
+            f"  {row['modelo']}/{row['archivo']}: "
+            f"{'no copy' if row['sha256_copia'] is None else 'DIFFERENT'}"
+        )
+    if missing or wrong:
+        raise typer.Exit(code=1)
+
+
 def optuna_state(name: str):  # noqa: ANN201 - optuna.trial.TrialState
     """Optuna trial state by name (imported lazily)."""
     import optuna
