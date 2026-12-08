@@ -91,6 +91,21 @@ def _print_generation_report(report: "GenerationReport", levels: tuple[str, ...]
         typer.echo(pd.crosstab(report.errors["algoritmo"], report.errors["tipo"]).to_string())
 
 
+def _enable_faulthandler() -> None:
+    """Write the Python stack to stderr if the process dies of a fatal signal (segmentation
+    fault, abort, bus error): the cut of the 8-12 (phase 15) left no trace in the log.
+    A kill by the out-of-memory killer (SIGKILL) cannot be caught; the relauncher logs the
+    exit code for that (docs/EQUIPOS.md)."""
+    import faulthandler
+    import io
+    import sys
+
+    try:
+        faulthandler.enable(file=sys.stderr, all_threads=True)
+    except (ValueError, io.UnsupportedOperation, AttributeError):  # no real stderr (tests)
+        pass
+
+
 @app.callback()
 def main(
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable debug logging."),
@@ -105,6 +120,7 @@ def main(
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     logging.getLogger("qcclass").setLevel(logging.DEBUG if verbose else logging.INFO)
+    _enable_faulthandler()
     # torch_geometric triggers this at import time with torch 2.15; it is not actionable here.
     warnings.filterwarnings("ignore", message="`torch.jit.script` is deprecated")
 

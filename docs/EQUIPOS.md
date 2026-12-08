@@ -217,6 +217,17 @@ Condiciones del portátil Windows durante un trabajo largo:
   `tail -f logs/<nombre>.log` avanza. Si el proceso muere, relanzar el mismo comando en
   tmux sigue desde el último punto de guardado.
 
+- **Relanzador (desde la fase 15).** Repite el comando si falla, hasta 20 veces, con 5 min
+  de espera, y escribe en el registro el código de salida (137: lo mató el sistema, por
+  ejemplo por falta de memoria; 139: fallo de segmentación; 1: error de Python, con su
+  traceback encima). Desde la fase 16, `qcclass` escribe además la pila de Python en el
+  registro si muere por una señal fatal (`faulthandler`). Con `<sesion>`, `<comando>` y
+  `<registro>` de cada fase:
+
+  ```bash
+  tmux new-session -d -s <sesion> 'cd ~/QTagger && source .venv/bin/activate && for i in $(seq 1 20); do <comando> >> logs/<registro>.log 2>&1 && break; echo "== fallo $i (salida $?), relanzo en 5 min ($(date))" >> logs/<registro>.log; sleep 300; done'
+  ```
+
 Los comandos concretos de cada fase se añaden aquí cuando existan.
 
 ## Trabajos por fase
@@ -269,10 +280,8 @@ Los comandos concretos de cada fase se añaden aquí cuando existan.
     100 en cada protocolo y estimación en `prueba_tiempos.csv`) y después, en tmux con el
     relanzador, `qcclass modelos-finales` (orden `abierto`, `aleatorio`, `por_tamano`,
     `por_nivel`, `oraculos_no_vistos`; 10 semillas de cada uno; registro en
-    `logs/fase15.log`). Relanzador usado (repite el comando si falla, hasta 20 veces):
-    `tmux new-session -d -s fase15 'cd ~/QTagger && source .venv/bin/activate && for i in
-    $(seq 1 20); do qcclass modelos-finales >> logs/fase15.log 2>&1 && break; sleep 300;
-    done'`. Hecho el 7/8-12: 16,5 h.
+    `logs/fase15.log`). Hecho el 7/8-12: 16,5 h, con un corte sin traceback a las 00:27
+    del 8-12 que el relanzador recuperó (DECISIONES).
   - Línea base, solo en el `m3pro`: `caffeinate -i .venv/bin/qcclass
     modelos-finales-linea-base > logs/fase15_linea_base.log 2>&1` (~1 h; sin `caffeinate`
     el Mac se duerme y el trabajo se para, como en la prueba del 7-12). Hecho el 7-12: 35 min.

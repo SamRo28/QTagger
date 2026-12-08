@@ -6,7 +6,10 @@ a queue that is also written to ``<spool>/pendientes.json``, together with the r
 
 * ``flush(block=False)``: one quick attempt (a ``/health`` check, then each operation once);
   if the server does not answer, the operations stay queued and the caller goes on. Used
-  after every epoch, so a cut of the server never stops a training.
+  after every epoch, so a cut of the server never stops a training. While the server is
+  down, a new quick attempt is made at most once every :data:`QUICK_RETRY_INTERVAL`
+  seconds: each one may wait :data:`QUICK_CHECK_TIMEOUT` seconds, which added up to 2 s to
+  every epoch during the cuts of the phase 15.
 * ``flush(block=True)``: retries with exponential backoff (``seguimiento.reintentos``) and
   raises :class:`~qcclass.seguimiento.entorno.ServerConnectionError` if the server is still
   unreachable at the end. Used when a run (or an Optuna trial) finishes.
@@ -32,7 +35,7 @@ import json
 import logging
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -48,6 +51,7 @@ RUN_FILE = "run.json"
 EXPERIMENT_FILE = "experimento.json"  # experiment and run name of a spool (send_pending)
 ARTIFACTS_DIR = "artefactos"
 QUICK_CHECK_TIMEOUT = 2.0  # seconds, health check of a non-blocking flush
+QUICK_RETRY_INTERVAL = 60.0  # seconds between quick attempts while the server is down
 CLOSE_DEADLINE = 120.0  # seconds of wall-clock time to send the queue when a run ends
 
 
@@ -62,6 +66,7 @@ class ResilientRun:
         tags: dict[str, str],
         spool: Path | None = None,
         backoff: Backoff | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         from qcclass.seguimiento.mlflow_cliente import configure_client_environment, tracking_uri
 
@@ -82,6 +87,8 @@ class ResilientRun:
         self.run_id: str | None = stored.get("run_id")
         self._pending: list[dict[str, Any]] = self._read(PENDING_FILE, [])
         self._down_since: float | None = None
+        self._clock = clock
+        self._last_quick: float | None = None  # clock() of the last failed quick attempt
         #: nothing was logged yet with this spool (first launch, not a resumed one)
         self.fresh = self.run_id is None and not self._pending
         if self.fresh:
@@ -227,15 +234,22 @@ class ResilientRun:
         if not self._pending and self.run_id is not None:
             return True
         if not block:
+            if (
+                self._last_quick is not None
+                and self._clock() - self._last_quick < QUICK_RETRY_INTERVAL
+            ):
+                return False  # the server was down a moment ago: do not wait for it again
             try:
                 check_mlflow(self.uri, timeout=QUICK_CHECK_TIMEOUT)
                 self._send_all()
             except Exception as error:
                 if not is_transient(error):
                     raise
+                self._last_quick = self._clock()
                 self._unreachable()
                 return False
             self._down_since = None
+            self._last_quick = None
             return True
         backoff = self.backoff
         if deadline is not None:
@@ -255,6 +269,7 @@ class ResilientRun:
                 f"kept in {self.spool}"
             ) from error
         self._down_since = None
+        self._last_quick = None
         return True
 
     def finish(self, status: str = "FINISHED") -> None:

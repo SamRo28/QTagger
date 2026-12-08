@@ -263,3 +263,53 @@ def test_old_queues_without_experiment_are_reported(fake_mlflow, tmp_path: Path)
     (tmp_path / "viejo").mkdir()
     (tmp_path / "viejo" / PENDING_FILE).write_text('[{"op": "tags", "values": {}}]')
     assert send_pending(tmp_path, backoff=QUICK, deadline=0.05)[0][1] is False
+
+
+def test_quick_flush_waits_a_minute_between_attempts_while_down(
+    fake_mlflow, tmp_path: Path, monkeypatch
+) -> None:
+    """With the server down, the quick flush after every epoch asks it at most once a
+    minute (each attempt may wait QUICK_CHECK_TIMEOUT seconds); a blocking flush always
+    tries, and once the server answers every quick flush sends again."""
+    from qcclass.seguimiento import mlflow_cliente
+    from qcclass.seguimiento.registro import QUICK_RETRY_INTERVAL, ResilientRun
+
+    log, state = fake_mlflow
+    checks = []
+    original = mlflow_cliente.check_mlflow
+
+    def counted(uri, timeout=5):  # noqa: ANN001, ANN202
+        checks.append(timeout)
+        return original(uri, timeout)
+
+    monkeypatch.setattr(mlflow_cliente, "check_mlflow", counted)
+    now = [0.0]
+    run = ResilientRun(
+        experiment="e", run_name="r", tags={}, spool=tmp_path, backoff=QUICK, clock=lambda: now[0]
+    )
+    state["down"] = True
+    for epoch in range(1, 6):  # five epochs of 13 s
+        run.log_metrics({"perdida": 1.0}, step=epoch)
+        assert run.flush(block=False) is False
+        now[0] += 13
+    assert len(checks) == 1 and run.pending == 6
+    now[0] = QUICK_RETRY_INTERVAL + 0.1
+    assert run.flush(block=False) is False and len(checks) == 2
+    state["down"] = False
+    assert run.flush(block=False) is False and len(checks) == 2  # still within the minute
+    assert run.flush(block=True) is True and run.pending == 0  # a blocking flush tries
+    run.log_metrics({"perdida": 0.5}, step=6)
+    assert run.flush(block=False) is True and len(checks) == 3
+    assert log[-1] == ("batch", 1, 0, 0)
+
+
+def test_cli_enables_faulthandler(monkeypatch) -> None:
+    import faulthandler
+    import sys
+
+    from qcclass import cli
+
+    calls = []
+    monkeypatch.setattr(faulthandler, "enable", lambda **kw: calls.append(kw))
+    cli._enable_faulthandler()
+    assert calls == [{"file": sys.stderr, "all_threads": True}]
