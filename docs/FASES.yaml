@@ -226,9 +226,14 @@ fases:
   - id: "16"
     grupo: verdict
     nombre: Puesta a punto en validación
-    estado: running
+    estado: closed
     inicio: "2026-12-08"
-    equipos: [m3pro]
+    cierre: "2026-12-08"
+    commit_cierre: 8374656        # semillas con 7744180; análisis final e informe con este
+    equipos: [m3pro, rtx3050]
+    experimentos_mlflow: [puesta_a_punto]
+    # Sin métricas aquí: el informe (results/dev/RESUMEN.md) solo está en el rtx3050 y en el
+    # run 0a5d38b8 de MLflow, no versionado; las cifras están en DECISIONES.md (8-12).
     metricas: []
 
   - id: "17"
