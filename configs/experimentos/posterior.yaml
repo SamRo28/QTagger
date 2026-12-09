@@ -20,3 +20,7 @@ analisis:
     protocolo: por_nivel
     modelos: [gnn, wl, f3, e7]
     confusiones: 10                 # most frequent confusions shown per level and model
+  A:
+    titulo: detección de desconocidos con Mahalanobis sobre las características WL
+    protocolo_wl: aleatorio         # the WL finalist whose h, columns and predictions are used
+    pca_dimensiones: 128            # secondary: the size of the GNN summary vector

@@ -1253,11 +1253,11 @@ def posterior(
     its reads of test are logged as posterior=<name>. Never replaces a figure of
     results/final/."""
     from qcclass.entrenamiento.modelos_finales import DirtyWorkingTreeError
-    from qcclass.posterior import clases_c1, comun, por_nivel
+    from qcclass.posterior import clases_c1, comun, deteccion_wl, por_nivel
     from qcclass.seguimiento.entorno import load_env
     from qcclass.versionado import LockedTestSetError, VersionError
 
-    runners = {"B": por_nivel.run, "C": clases_c1.run}
+    runners = {"A": deteccion_wl.run, "B": por_nivel.run, "C": clases_c1.run}
     if analisis not in runners:
         typer.echo(
             f"Error: unknown analysis {analisis!r}; choose one of {sorted(runners)}", err=True

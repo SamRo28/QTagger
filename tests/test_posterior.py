@@ -132,3 +132,44 @@ def test_outputs_are_marked_as_post_hoc(tmp_path: Path, monkeypatch: pytest.Monk
 def test_a_deterministic_model_shows_no_deviation() -> None:
     assert comun.pct_spread({"media": 0.5, "desviacion": None}) == "50.0 ± —"
     assert comun.pct_spread({"media": 0.5, "desviacion": float("nan")}) == "50.0 ± —"
+
+
+def test_the_weighted_auroc_matches_sklearn_with_ties_and_weights() -> None:
+    from sklearn.metrics import roc_auc_score
+
+    from qcclass.posterior.deteccion_wl import weighted_auroc
+
+    rng = np.random.default_rng(3)
+    scores = rng.integers(0, 6, size=80).astype(float)  # many ties
+    positive = rng.random(80) < 0.3
+    weights = rng.integers(0, 3, size=(4, 80)).astype(float)
+    got = weighted_auroc(scores, positive, weights)
+    for row, value in zip(weights, got, strict=True):
+        assert value == pytest.approx(roc_auc_score(positive, scores, sample_weight=row))
+
+
+def test_the_auroc_difference_is_centred_on_its_point() -> None:
+    from qcclass.posterior.deteccion_wl import auroc_difference
+
+    rng = np.random.default_rng(5)
+    positive = rng.random(300) < 0.2
+    groups = rng.integers(0, 90, size=300)
+    wl = positive + rng.normal(0, 0.8, 300)
+    gnn = positive + rng.normal(0, 0.5, (4, 300))
+    out = auroc_difference(groups, positive, gnn, wl, resamples=300, seed=1, level=0.95)
+    assert out["intervalo"][0] <= out["diferencia"] <= out["intervalo"][1]
+    assert out["diferencia"] > 0
+
+
+def test_the_wl_columns_follow_the_finalist_rule() -> None:
+    import scipy.sparse as sp
+
+    from qcclass.posterior.deteccion_wl import select_columns
+
+    dense = np.zeros((10, 6))
+    dense[:9, 0] = 1  # in 9 circuits
+    dense[:7, 2] = 1  # 7
+    dense[:7, 4] = 1  # 7, tie with column 2
+    dense[:2, 5] = 1  # 2: below the minimum
+    assert select_columns(sp.csr_matrix(dense), 5, 2).tolist() == [0, 2]
+    assert select_columns(sp.csr_matrix(dense), 5, 10).tolist() == [0, 2, 4]
