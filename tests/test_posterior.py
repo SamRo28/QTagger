@@ -127,3 +127,8 @@ def test_outputs_are_marked_as_post_hoc(tmp_path: Path, monkeypatch: pytest.Monk
     assert report.startswith("# Análisis posterior Z: prueba")
     assert "no sustituye ninguna cifra de `results/final/`" in report
     assert root == tmp_path / "posterior" / "Z"
+
+
+def test_a_deterministic_model_shows_no_deviation() -> None:
+    assert comun.pct_spread({"media": 0.5, "desviacion": None}) == "50.0 ± —"
+    assert comun.pct_spread({"media": 0.5, "desviacion": float("nan")}) == "50.0 ± —"

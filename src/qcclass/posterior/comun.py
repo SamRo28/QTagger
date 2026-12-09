@@ -167,7 +167,8 @@ def spread(values: np.ndarray) -> dict[str, float | None]:
 
 
 def pct(value: float | None, digits: int = 1) -> str:
-    return "—" if value is None else f"{100 * value:.{digits}f}"
+    missing = value is None or not np.isfinite(value)  # NaN: a pandas cell that held None
+    return "—" if missing else f"{100 * value:.{digits}f}"
 
 
 def pct_spread(entry: dict[str, float | None]) -> str:
