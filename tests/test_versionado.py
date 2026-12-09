@@ -233,3 +233,33 @@ def test_access_lines_carry_the_run_and_its_continuation(
     split_ids(versioned, "aleatorio", ["test"], experiment="exp-1", permit=resumed)
     line = access_log_path(versioned).read_text(encoding="utf-8").splitlines()[-1]
     assert line.endswith("\tejecucion=20261209-abc (continuación)")
+
+
+def test_posterior_permit_only_after_the_final_report(versioned: DatasetConfig) -> None:
+    from qcclass.versionado import FINAL_REPORT, posterior_permit
+
+    with pytest.raises(LockedTestSetError, match="post-hoc analyses come after"):
+        posterior_permit(versioned, "A")
+    report = versioned.rutas.resultados / FINAL_REPORT
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("# Fase 17\n", encoding="utf-8")
+    for bad in ("", "a b", "../x", None):
+        with pytest.raises(ValueError, match="plain name"):
+            posterior_permit(versioned, bad)  # type: ignore[arg-type]
+    permit = posterior_permit(versioned, "C")
+    assert (permit.command, permit.analysis, permit.execution) == ("posterior", "C", "")
+
+
+def test_posterior_access_lines_name_the_analysis(versioned: DatasetConfig) -> None:
+    from qcclass.versionado import FINAL_REPORT, posterior_permit
+
+    report = versioned.rutas.resultados / FINAL_REPORT
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("# Fase 17\n", encoding="utf-8")
+    permit = posterior_permit(versioned, "B")
+    split_ids(versioned, "aleatorio", ["test"], experiment="posterior.B", permit=permit)
+    line = access_log_path(versioned).read_text(encoding="utf-8").splitlines()[-1]
+    fields = line.split("\t")
+    assert fields[1] == "posterior.B"
+    assert fields[-1] == "posterior=B"
+    assert not any(f.startswith("ejecucion=") for f in fields)

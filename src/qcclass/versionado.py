@@ -15,6 +15,11 @@ the ``evaluar-final`` command and once the pre-registration tag exists. Without 
 :class:`LockedTestSetError` is raised; every allowed access appends a line (date, experiment,
 dataset version, fingerprint, protocol, sets and the run of ``evaluar-final``, marked
 as a continuation when a relaunch resumes it) to ``<resultados>/accesos_test.log``.
+
+Post-hoc analyses. Once the final evaluation has written its report
+(``<resultados>/final/RESUMEN.md``), :func:`posterior_permit` gives the ``posterior``
+command a permit for one named analysis; its access lines carry ``posterior=<name>``, so
+they never pass for the final evaluation (pre-registration, sec. 7).
 """
 
 import hashlib
@@ -22,6 +27,7 @@ import importlib.metadata
 import json
 import logging
 import platform
+import re
 import subprocess
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
@@ -39,6 +45,8 @@ LABEL_VOCABULARY_FILE = "etiquetas.json"  # written by the formats step in <grap
 TEST_ACCESS_LOG = "accesos_test.log"
 PROTECTED_SETS = ("test", "desconocido")
 FINAL_COMMAND = "evaluar-final"
+POSTERIOR_COMMAND = "posterior"
+FINAL_REPORT = Path("final") / "RESUMEN.md"  # under <resultados>: the final evaluation ran
 PREREGISTRATION_TAG = "preregistro-v1.1"  # amendments 1 and 2 (docs/PLAN_ANALISIS.md)
 PREREGISTRATION_FILE = "docs/PLAN_ANALISIS.md"
 _CHUNK = 1 << 20
@@ -76,6 +84,8 @@ class FinalEvaluationPermit:
     #: the run that reads with it, written in every access line: ``<id>`` for the first
     #: launch, ``<id> (continuación)`` for a relaunch that resumes the same run
     execution: str = ""
+    #: the post-hoc analysis that reads with it (only :func:`posterior_permit` sets it)
+    analysis: str = ""
 
 
 @dataclass(frozen=True)
@@ -319,15 +329,36 @@ def final_evaluation_permit(config: DatasetConfig, command: str) -> FinalEvaluat
     return FinalEvaluationPermit(command, PREREGISTRATION_TAG, _PERMIT_TOKEN)
 
 
+def posterior_permit(config: DatasetConfig, analysis: str) -> FinalEvaluationPermit:
+    """Permit for the post-hoc analysis ``analysis`` (module docstring).
+
+    Raises:
+        LockedTestSetError: before the final evaluation has written its report.
+        ValueError: if ``analysis`` is not a plain name (letters, digits, ``_`` or ``-``).
+    """
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", analysis or ""):
+        raise ValueError(f"a post-hoc analysis needs a plain name, got {analysis!r}")
+    if not (config.rutas.resultados / FINAL_REPORT).is_file():
+        raise LockedTestSetError(
+            f"no {FINAL_REPORT} under {config.rutas.resultados}: post-hoc analyses come after "
+            f"`qcclass {FINAL_COMMAND} --evaluar-test`"
+        )
+    return FinalEvaluationPermit(
+        POSTERIOR_COMMAND, PREREGISTRATION_TAG, _PERMIT_TOKEN, analysis=analysis
+    )
+
+
 def log_test_access(
     config: DatasetConfig,
     experiment: str,
     protocol: str,
     sets: Sequence[str],
     execution: str = "",
+    analysis: str = "",
 ) -> str:
     """Append one access line (date, experiment, dataset version, fingerprint, protocol,
-    protected sets and, if given, the run it belongs to) and return it."""
+    protected sets and, if given, the run it belongs to or the post-hoc analysis) and
+    return it."""
     stamp = version_stamp(config)
     line = "\t".join(
         [
@@ -338,6 +369,7 @@ def log_test_access(
             protocol,
             ",".join(sets),
             *([f"ejecucion={execution}"] if execution else []),
+            *([f"{POSTERIOR_COMMAND}={analysis}"] if analysis else []),
         ]
     )
     path = access_log_path(config)
@@ -369,9 +401,10 @@ def split_ids(
         if permit is None or permit._token is not _PERMIT_TOKEN:
             raise LockedTestSetError(
                 f"'{experiment}' asked for {protected} of '{protocol}': only "
-                f"`qcclass {FINAL_COMMAND} --evaluar-test` may read them"
+                f"`qcclass {FINAL_COMMAND} --evaluar-test` (and, after it, `qcclass "
+                f"{POSTERIOR_COMMAND}`) may read them"
             )
-        log_test_access(config, experiment, protocol, protected, permit.execution)
+        log_test_access(config, experiment, protocol, protected, permit.execution, permit.analysis)
     path = config.rutas.splits / f"{protocol}.csv"
     table = pd.read_csv(path, dtype=str, keep_default_na=False)
     table = table.assign(solo_evaluacion=table["solo_evaluacion"] == "True")
