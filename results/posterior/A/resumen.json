@@ -1,0 +1,353 @@
+{
+  "analisis_posterior": true,
+  "nombre": "A",
+  "titulo": "detección de desconocidos con Mahalanobis sobre las características WL",
+  "git_commit": "f8eda685134a1469abbd5721d6cba7b66676f4b8",
+  "version_dataset": "dataset-v1.1",
+  "huella_dataset": "0f5f28fcf1208cda2d99a7f56ab456e28415f9281f1bafcaa1407ff4caf1977b",
+  "protocolo": "abierto",
+  "finalista_wl": "linea_base_v1.wl.hist_gradient_boosting.algoritmo.r2",
+  "h": 3,
+  "columnas": 2048,
+  "min_circuitos": 5,
+  "pca_dimensiones": 128,
+  "pca_varianza_explicada": 0.9962635949773258,
+  "circuitos_entrenamiento": 5881,
+  "circuitos_val_conocidos": 2190,
+  "aceptacion": 0.95,
+  "wl": {
+    "principal": {
+      "auroc": 0.9177277684855106,
+      "falsos_aceptados": 0.5414012738853503,
+      "aceptados_conocidos": 0.9434129089301503,
+      "f1_desconocido": 0.5300613496932516,
+      "rechazo_solo_familia": 0.7452830188679245,
+      "deteccion_por_algoritmo": {
+        "hhl": 0.22340425531914898,
+        "hrs_cumulative_multiplier": 0.9583333333333334,
+        "qwalk": 0.390625,
+        "randomcircuit": 0.6461538461538461
+      },
+      "secundaria_con_variantes": {
+        "desconocidos": 552,
+        "falsos_aceptados": 0.5416666666666666,
+        "deteccion_por_algoritmo": {
+          "hhl": 0.23008849557522126,
+          "hrs_cumulative_multiplier": 0.9655172413793104,
+          "qwalk": 0.3972602739726028,
+          "randomcircuit": 0.6428571428571428
+        }
+      },
+      "circuitos": {
+        "conocidos": 2262,
+        "desconocidos": 471,
+        "solo_familia": 106
+      },
+      "umbral": 51.07485312034051
+    },
+    "pca": {
+      "auroc": 0.734143543939283,
+      "falsos_aceptados": 0.8407643312101911,
+      "aceptados_conocidos": 0.9358974358974359,
+      "f1_desconocido": 0.2170767004341534,
+      "rechazo_solo_familia": 0.30188679245283023,
+      "deteccion_por_algoritmo": {
+        "hhl": 0.037234042553191515,
+        "hrs_cumulative_multiplier": 0.0,
+        "qwalk": 0.125,
+        "randomcircuit": 0.3076923076923077
+      },
+      "secundaria_con_variantes": {
+        "desconocidos": 552,
+        "falsos_aceptados": 0.8442028985507246,
+        "deteccion_por_algoritmo": {
+          "hhl": 0.03539823008849563,
+          "hrs_cumulative_multiplier": 0.0,
+          "qwalk": 0.12328767123287676,
+          "randomcircuit": 0.3080357142857143
+        }
+      },
+      "circuitos": {
+        "conocidos": 2262,
+        "desconocidos": 471,
+        "solo_familia": 106
+      },
+      "umbral": 17.19898643318729
+    }
+  },
+  "gnn": {
+    "auroc": {
+      "por_semilla": [
+        0.9877924013658694,
+        0.9920114660944882,
+        0.9913506826531207,
+        0.9842772962693894,
+        0.9855631958640964,
+        0.988219470209367,
+        0.9881941276626101,
+        0.9858203757830377,
+        0.9897278210478299,
+        0.9839919579651625
+      ],
+      "media": 0.9876948794914971,
+      "desviacion": 0.0027911360660594466
+    },
+    "falsos_aceptados": {
+      "por_semilla": [
+        0.0021231422505307855,
+        0.0021231422505307855,
+        0.0,
+        0.0,
+        0.008492569002123142,
+        0.0,
+        0.0021231422505307855,
+        0.0,
+        0.0,
+        0.006369426751592357
+      ],
+      "media": 0.002123142250530786,
+      "desviacion": 0.003002576565547973
+    },
+    "aceptados_conocidos": {
+      "por_semilla": [
+        0.9345711759504863,
+        0.9363395225464191,
+        0.9389920424403183,
+        0.9372236958443855,
+        0.9283819628647215,
+        0.9279398762157383,
+        0.9319186560565871,
+        0.9354553492484527,
+        0.9363395225464191,
+        0.9425287356321839
+      ],
+      "media": 0.9349690539345712,
+      "desviacion": 0.004529800435414936
+    },
+    "f1_desconocido": {
+      "por_semilla": [
+        0.8631772268135904,
+        0.8663594470046083,
+        0.8722222222222222,
+        0.8690036900369004,
+        0.8490909090909091,
+        0.8524886877828054,
+        0.8584474885844748,
+        0.8658088235294118,
+        0.8674033149171271,
+        0.8755846585594013
+      ],
+      "media": 0.8639586468541453,
+      "desviacion": 0.008390133689535449
+    },
+    "rechazo_solo_familia": {
+      "por_semilla": [
+        0.9622641509433962,
+        0.9150943396226415,
+        1.0,
+        0.8773584905660378,
+        0.9622641509433962,
+        0.9622641509433962,
+        0.9528301886792453,
+        0.9150943396226415,
+        0.9150943396226415,
+        0.9339622641509434
+      ],
+      "media": 0.939622641509434,
+      "desviacion": 0.03507382010968222
+    },
+    "deteccion_por_algoritmo": {
+      "hhl": {
+        "por_semilla": [
+          0.9946808510638298,
+          0.9946808510638298,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9946808510638298,
+          1.0,
+          1.0,
+          0.9840425531914894
+        ],
+        "media": 0.9968085106382979,
+        "desviacion": 0.005138786080209024,
+        "circuitos": 188,
+        "intervalo": [
+          0.98994708994709,
+          1.0
+        ]
+      },
+      "hrs_cumulative_multiplier": {
+        "por_semilla": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "media": 1.0,
+        "desviacion": 0.0,
+        "circuitos": 24,
+        "intervalo": [
+          1.0,
+          1.0
+        ]
+      },
+      "qwalk": {
+        "por_semilla": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9375,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "media": 0.99375,
+        "desviacion": 0.01976423537605237,
+        "circuitos": 64,
+        "intervalo": [
+          0.9735294117647058,
+          1.0
+        ]
+      },
+      "randomcircuit": {
+        "por_semilla": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "media": 1.0,
+        "desviacion": 0.0,
+        "circuitos": 195,
+        "intervalo": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "secundaria_con_variantes": {
+      "desconocidos": 552,
+      "falsos_aceptados": {
+        "por_semilla": [
+          0.0018115942028985507,
+          0.0018115942028985507,
+          0.0,
+          0.0,
+          0.009057971014492754,
+          0.0,
+          0.0018115942028985507,
+          0.0,
+          0.0,
+          0.005434782608695652
+        ],
+        "media": 0.0019927536231884057,
+        "desviacion": 0.0030132789733996737
+      },
+      "deteccion_por_algoritmo": {
+        "hhl": {
+          "por_semilla": [
+            0.995575221238938,
+            0.995575221238938,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.995575221238938,
+            1.0,
+            1.0,
+            0.9867256637168141
+          ],
+          "media": 0.9973451327433629,
+          "desviacion": 0.0042747424030057405
+        },
+        "hrs_cumulative_multiplier": {
+          "por_semilla": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "media": 1.0,
+          "desviacion": 0.0
+        },
+        "qwalk": {
+          "por_semilla": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.9315068493150684,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "media": 0.9931506849315068,
+          "desviacion": 0.021659436028550562
+        },
+        "randomcircuit": {
+          "por_semilla": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "media": 1.0,
+          "desviacion": 0.0
+        }
+      }
+    }
+  },
+  "diferencia_auroc_gnn_menos_wl": {
+    "principal": {
+      "diferencia": 0.06996711100598652,
+      "intervalo": [
+        0.05232852221937538,
+        0.0891136961878988
+      ],
+      "remuestreos_validos": 10000
+    },
+    "pca": {
+      "diferencia": 0.2535513355522141,
+      "intervalo": [
+        0.21079428507819647,
+        0.2967911750491544
+      ],
+      "remuestreos_validos": 10000
+    }
+  },
+  "regla_de_lectura": {
+    "auroc_wl_menos_gnn": -0.06996711100598652,
+    "lectura": "la representación de la GNN aporta"
+  }
+}
