@@ -1,0 +1,4018 @@
+{
+  "versiones": {
+    "torch": "2.15.0",
+    "torch_geometric": "2.8.1",
+    "networkx": "3.7",
+    "scikit-learn": "1.9.1"
+  },
+  "semillas": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "variantes": 533,
+  "variantes_por_clase": {
+    "ae": 5,
+    "bmw_quark_cardinality": 6,
+    "bv": 115,
+    "cdkm_ripple_carry_adder": 6,
+    "dj": 119,
+    "ghz": 9,
+    "graphstate": 6,
+    "grover": 26,
+    "qaoa": 29,
+    "qft": 6,
+    "qftentangled": 6,
+    "qnn": 29,
+    "qpeexact": 6,
+    "qpeinexact": 6,
+    "simon": 60,
+    "superdense_coding": 6,
+    "vqe_real_amp": 29,
+    "vqe_su2": 29,
+    "vqe_two_local": 29,
+    "wstate": 6
+  },
+  "bien_clasificados": 529,
+  "bien_clasificados_por_clase": {
+    "ae": 5,
+    "bmw_quark_cardinality": 6,
+    "bv": 115,
+    "cdkm_ripple_carry_adder": 6,
+    "dj": 116,
+    "ghz": 9,
+    "graphstate": 6,
+    "grover": 26,
+    "qaoa": 29,
+    "qft": 6,
+    "qftentangled": 6,
+    "qnn": 29,
+    "qpeexact": 5,
+    "qpeinexact": 6,
+    "simon": 60,
+    "superdense_coding": 6,
+    "vqe_real_amp": 29,
+    "vqe_su2": 29,
+    "vqe_two_local": 29,
+    "wstate": 6
+  },
+  "gradientes_integrados": {
+    "repetidos_con_mas_pasos": 2,
+    "excluidos": 0,
+    "excluidos_por_clase": {},
+    "fraccion_excluida": 0.0
+  },
+  "bloque_caracteristico": {
+    "variantes_con_bloque": 318,
+    "sin_la_etiqueta_por_clase": {
+      "bv": 3,
+      "cdkm_ripple_carry_adder": 2,
+      "dj": 11,
+      "grover": 1,
+      "simon": 2
+    },
+    "metricas": {
+      "todos": {
+        "gradientes_integrados_auroc": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.49332664036706897,
+            "bv": 0.4887501678734079,
+            "cdkm_ripple_carry_adder": 0.12187500000000001,
+            "dj": 0.686600140515684,
+            "grover": 0.5722502240825803,
+            "qftentangled": 0.8482907363988352,
+            "simon": 0.9200220338158417
+          },
+          "macro": 0.5901592775790598,
+          "intervalo": [
+            0.5710906804315709,
+            0.6174193901535392
+          ]
+        },
+        "gradientes_integrados_precision": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.4673906194784254,
+            "bv": 0.16541795239136,
+            "cdkm_ripple_carry_adder": 0.994593253968254,
+            "dj": 0.5538076103527638,
+            "grover": 0.4051193412575164,
+            "qftentangled": 0.527705443553971,
+            "simon": 0.7586307820289707
+          },
+          "macro": 0.5532378575758945,
+          "intervalo": [
+            0.5373087486013631,
+            0.5669632718506907
+          ]
+        },
+        "gnnexplainer_auroc": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.6701271282552145,
+            "bv": 0.8343279300922781,
+            "cdkm_ripple_carry_adder": 0.5186507936507936,
+            "dj": 0.7238025214877241,
+            "grover": 0.5757127096152854,
+            "qftentangled": 0.6488839771577483,
+            "simon": 0.6146619122268904
+          },
+          "macro": 0.6551667103551334,
+          "intervalo": [
+            0.6325684363286148,
+            0.6785391722448062
+          ]
+        },
+        "gnnexplainer_precision": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.4349569380745093,
+            "bv": 0.317874606212869,
+            "cdkm_ripple_carry_adder": 0.994593253968254,
+            "dj": 0.559619764347328,
+            "grover": 0.37664483514004554,
+            "qftentangled": 0.018518518518518517,
+            "simon": 0.39890558301503337
+          },
+          "macro": 0.44301621418236536,
+          "intervalo": [
+            0.42308545777713513,
+            0.4597627740558024
+          ]
+        },
+        "oclusion_auroc": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 1.0,
+            "bv": 0.8862454523492879,
+            "cdkm_ripple_carry_adder": 1.0,
+            "dj": 0.40703749500934194,
+            "grover": 0.6438977878933906,
+            "qftentangled": 0.0,
+            "simon": 0.9655172413793104
+          },
+          "macro": 0.7003854252330471,
+          "intervalo": [
+            0.6624876103620692,
+            0.7312480762731441
+          ]
+        },
+        "oclusion_precision": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 1.0,
+            "bv": 0.8035714285714286,
+            "cdkm_ripple_carry_adder": 1.0,
+            "dj": 0.31634571823145874,
+            "grover": 0.639762114537445,
+            "qftentangled": 0.0,
+            "simon": 0.9310344827586207
+          },
+          "macro": 0.6701019634427077,
+          "intervalo": [
+            0.6289670691878236,
+            0.7030464782135694
+          ]
+        },
+        "aleatoria_auroc": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.5,
+            "bv": 0.5,
+            "cdkm_ripple_carry_adder": 0.5,
+            "dj": 0.5,
+            "grover": 0.5,
+            "qftentangled": 0.5,
+            "simon": 0.5
+          },
+          "macro": 0.5,
+          "intervalo": [
+            0.5,
+            0.5
+          ]
+        },
+        "aleatoria_precision": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.3144833612162543,
+            "bv": 0.0756474723539269,
+            "cdkm_ripple_carry_adder": 0.9946371001386273,
+            "dj": 0.254099500239746,
+            "grover": 0.3174395427393105,
+            "qftentangled": 0.023666147710588035,
+            "simon": 0.24921312916543473
+          },
+          "macro": 0.3184551790805554,
+          "intervalo": [
+            0.30299853947843525,
+            0.33272974259987126
+          ]
+        },
+        "todas_cnot_auroc": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.33769862324755107,
+            "bv": 1.0,
+            "cdkm_ripple_carry_adder": 0.19047619047619047,
+            "dj": 0.6933237175046825,
+            "grover": 0.46925413617044875,
+            "qftentangled": 0.7314686125939107,
+            "simon": 0.8766359675041455
+          },
+          "macro": 0.6141224639281327,
+          "intervalo": [
+            0.6077035469434799,
+            0.6205253430343075
+          ]
+        },
+        "todas_cnot_precision": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.11474575174646343,
+            "bv": 1.0,
+            "cdkm_ripple_carry_adder": 0.994593253968254,
+            "dj": 0.5059412270887904,
+            "grover": 0.29205212200398367,
+            "qftentangled": 0.046728139725749664,
+            "simon": 0.774245860634344
+          },
+          "macro": 0.5326151935953692,
+          "intervalo": [
+            0.5151964533531004,
+            0.5508798613761317
+          ]
+        },
+        "instrucciones_multicubit_auroc": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.5242485803306501,
+            "bv": 0.5,
+            "cdkm_ripple_carry_adder": 0.5,
+            "dj": 0.5,
+            "grover": 0.5,
+            "qftentangled": 0.42759199017964805,
+            "simon": 0.5
+          },
+          "macro": 0.4931200815014712,
+          "intervalo": [
+            0.4865095765334986,
+            0.497139283231169
+          ]
+        },
+        "instrucciones_multicubit_precision": {
+          "n": 318,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 108,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.32539624161438807,
+            "bv": 0.0756474723539269,
+            "cdkm_ripple_carry_adder": 0.9946371001386273,
+            "dj": 0.254099500239746,
+            "grover": 0.3174395427393105,
+            "qftentangled": 0.018878444504418123,
+            "simon": 0.24921312916543473
+          },
+          "macro": 0.3193302043936931,
+          "intervalo": [
+            0.3034784886672021,
+            0.33377667606166955
+          ]
+        }
+      },
+      "bien_clasificados": {
+        "gradientes_integrados_auroc": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.49332664036706897,
+            "bv": 0.4887501678734079,
+            "cdkm_ripple_carry_adder": 0.12187500000000001,
+            "dj": 0.6956927877326263,
+            "grover": 0.5722502240825803,
+            "qftentangled": 0.8482907363988352,
+            "simon": 0.9200220338158417
+          },
+          "macro": 0.5914582271814801,
+          "intervalo": [
+            0.5723811240664919,
+            0.6183230315367974
+          ]
+        },
+        "gradientes_integrados_precision": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.4673906194784254,
+            "bv": 0.16541795239136,
+            "cdkm_ripple_carry_adder": 0.994593253968254,
+            "dj": 0.5648687801723665,
+            "grover": 0.4051193412575164,
+            "qftentangled": 0.527705443553971,
+            "simon": 0.7586307820289707
+          },
+          "macro": 0.5548180246929806,
+          "intervalo": [
+            0.5393255357983098,
+            0.5682431548297538
+          ]
+        },
+        "gnnexplainer_auroc": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.6701271282552145,
+            "bv": 0.8343279300922781,
+            "cdkm_ripple_carry_adder": 0.5186507936507936,
+            "dj": 0.72961458110787,
+            "grover": 0.5757127096152854,
+            "qftentangled": 0.6488839771577483,
+            "simon": 0.6146619122268904
+          },
+          "macro": 0.6559970045865828,
+          "intervalo": [
+            0.6323177557464145,
+            0.6790614584408149
+          ]
+        },
+        "gnnexplainer_precision": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.4349569380745093,
+            "bv": 0.317874606212869,
+            "cdkm_ripple_carry_adder": 0.994593253968254,
+            "dj": 0.5692596941223309,
+            "grover": 0.37664483514004554,
+            "qftentangled": 0.018518518518518517,
+            "simon": 0.39890558301503337
+          },
+          "macro": 0.44439334700736577,
+          "intervalo": [
+            0.42453444140834995,
+            0.46074562419959814
+          ]
+        },
+        "oclusion_auroc": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 1.0,
+            "bv": 0.8862454523492879,
+            "cdkm_ripple_carry_adder": 1.0,
+            "dj": 0.4186671377238946,
+            "grover": 0.6438977878933906,
+            "qftentangled": 0.0,
+            "simon": 0.9655172413793104
+          },
+          "macro": 0.7020468027636976,
+          "intervalo": [
+            0.662335839005282,
+            0.7325475427360852
+          ]
+        },
+        "oclusion_precision": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 1.0,
+            "bv": 0.8035714285714286,
+            "cdkm_ripple_carry_adder": 1.0,
+            "dj": 0.3253841673237861,
+            "grover": 0.639762114537445,
+            "qftentangled": 0.0,
+            "simon": 0.9310344827586207
+          },
+          "macro": 0.6713931704558973,
+          "intervalo": [
+            0.6289867341538266,
+            0.7042276753462943
+          ]
+        },
+        "aleatoria_auroc": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.5,
+            "bv": 0.5,
+            "cdkm_ripple_carry_adder": 0.5,
+            "dj": 0.5,
+            "grover": 0.5,
+            "qftentangled": 0.5,
+            "simon": 0.5
+          },
+          "macro": 0.5,
+          "intervalo": [
+            0.5,
+            0.5
+          ]
+        },
+        "aleatoria_precision": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.3144833612162543,
+            "bv": 0.0756474723539269,
+            "cdkm_ripple_carry_adder": 0.9946371001386273,
+            "dj": 0.256496419203078,
+            "grover": 0.3174395427393105,
+            "qftentangled": 0.023666147710588035,
+            "simon": 0.24921312916543473
+          },
+          "macro": 0.3187975960753171,
+          "intervalo": [
+            0.3026232132486663,
+            0.3328779031678017
+          ]
+        },
+        "todas_cnot_auroc": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.33769862324755107,
+            "bv": 1.0,
+            "cdkm_ripple_carry_adder": 0.19047619047619047,
+            "dj": 0.6909107443540224,
+            "grover": 0.46925413617044875,
+            "qftentangled": 0.7314686125939107,
+            "simon": 0.8766359675041455
+          },
+          "macro": 0.6137777534780385,
+          "intervalo": [
+            0.6073877599913866,
+            0.6198743673870537
+          ]
+        },
+        "todas_cnot_precision": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.11474575174646343,
+            "bv": 1.0,
+            "cdkm_ripple_carry_adder": 0.994593253968254,
+            "dj": 0.5025483662049075,
+            "grover": 0.29205212200398367,
+            "qftentangled": 0.046728139725749664,
+            "simon": 0.774245860634344
+          },
+          "macro": 0.5321304991833861,
+          "intervalo": [
+            0.5144770668428746,
+            0.5503345180279882
+          ]
+        },
+        "instrucciones_multicubit_auroc": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.5242485803306501,
+            "bv": 0.5,
+            "cdkm_ripple_carry_adder": 0.5,
+            "dj": 0.5,
+            "grover": 0.5,
+            "qftentangled": 0.42759199017964805,
+            "simon": 0.5
+          },
+          "macro": 0.4931200815014712,
+          "intervalo": [
+            0.4864280895630631,
+            0.49725203959256176
+          ]
+        },
+        "instrucciones_multicubit_precision": {
+          "n": 315,
+          "circuitos_por_clase": {
+            "ae": 5,
+            "bv": 112,
+            "cdkm_ripple_carry_adder": 4,
+            "dj": 105,
+            "grover": 25,
+            "qftentangled": 6,
+            "simon": 58
+          },
+          "por_clase": {
+            "ae": 0.32539624161438807,
+            "bv": 0.0756474723539269,
+            "cdkm_ripple_carry_adder": 0.9946371001386273,
+            "dj": 0.2564964192030779,
+            "grover": 0.3174395427393105,
+            "qftentangled": 0.018878444504418123,
+            "simon": 0.24921312916543473
+          },
+          "macro": 0.3196726213884548,
+          "intervalo": [
+            0.30347073066081565,
+            0.3340312319693327
+          ]
+        }
+      }
+    },
+    "dispersion_entre_semillas": {
+      "gradientes_integrados": {
+        "semillas": 10,
+        "auroc": {
+          "media": 0.5554427225018517,
+          "desviacion": 0.0802886514215067
+        },
+        "precision": {
+          "media": 0.48576353250496507,
+          "desviacion": 0.05038192198885215
+        }
+      },
+      "gnnexplainer": {
+        "semillas": 3,
+        "auroc": {
+          "media": 0.5652176261793962,
+          "desviacion": 0.08207190075604286
+        },
+        "precision": {
+          "media": 0.39292579544297407,
+          "desviacion": 0.06421504063966778
+        }
+      },
+      "oclusion": {
+        "semillas": 10,
+        "auroc": {
+          "media": 0.5987120896431151,
+          "desviacion": 0.07148036213634007
+        },
+        "precision": {
+          "media": 0.5170057503971138,
+          "desviacion": 0.11708917966105176
+        }
+      }
+    }
+  },
+  "detectores": [
+    {
+      "clase": "ae",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 5,
+      "con_patron": 5,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "ae",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 5,
+      "con_patron": 5,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "ae",
+      "nivel": "principal",
+      "patron": "QPE",
+      "variantes": 5,
+      "con_patron": 5,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "dj",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 119,
+      "con_patron": 99,
+      "fraccion": 0.8319327731092437,
+      "estado": "detector no válido para esta clase"
+    },
+    {
+      "clase": "dj",
+      "nivel": "principal",
+      "patron": "UNC",
+      "variantes": 119,
+      "con_patron": 0,
+      "fraccion": 0.0,
+      "estado": "detector no válido para esta clase"
+    },
+    {
+      "clase": "ghz",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 9,
+      "con_patron": 0,
+      "fraccion": 0.0,
+      "estado": "contradicción en la fuente"
+    },
+    {
+      "clase": "ghz",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 9,
+      "con_patron": 9,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "graphstate",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "graphstate",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "grover",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 26,
+      "con_patron": 6,
+      "fraccion": 0.23076923076923078,
+      "estado": "detector no válido para esta clase"
+    },
+    {
+      "clase": "grover",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 26,
+      "con_patron": 26,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "grover",
+      "nivel": "principal",
+      "patron": "UNC",
+      "variantes": 26,
+      "con_patron": 25,
+      "fraccion": 0.9615384615384616,
+      "estado": "válido"
+    },
+    {
+      "clase": "qaoa",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qaoa",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qft",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qftentangled",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qftentangled",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qpeexact",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qpeexact",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qpeexact",
+      "nivel": "principal",
+      "patron": "QPE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qpeinexact",
+      "nivel": "principal",
+      "patron": "US",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qpeinexact",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qpeinexact",
+      "nivel": "principal",
+      "patron": "QPE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "vqe_real_amp",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "vqe_real_amp",
+      "nivel": "principal",
+      "patron": "AE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "vqe_su2",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 29,
+      "con_patron": 0,
+      "fraccion": 0.0,
+      "estado": "detector no válido para esta clase"
+    },
+    {
+      "clase": "vqe_su2",
+      "nivel": "principal",
+      "patron": "AE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "vqe_two_local",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "vqe_two_local",
+      "nivel": "principal",
+      "patron": "AE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "wstate",
+      "nivel": "principal",
+      "patron": "CE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "bv",
+      "nivel": "propia",
+      "patron": "US",
+      "variantes": 115,
+      "con_patron": 112,
+      "fraccion": 0.9739130434782609,
+      "estado": "válido"
+    },
+    {
+      "clase": "qnn",
+      "nivel": "propia",
+      "patron": "US",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qnn",
+      "nivel": "propia",
+      "patron": "CE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "qnn",
+      "nivel": "propia",
+      "patron": "AE",
+      "variantes": 29,
+      "con_patron": 29,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "simon",
+      "nivel": "propia",
+      "patron": "US",
+      "variantes": 60,
+      "con_patron": 2,
+      "fraccion": 0.03333333333333333,
+      "estado": "detector no válido para esta clase"
+    },
+    {
+      "clase": "simon",
+      "nivel": "propia",
+      "patron": "CE",
+      "variantes": 60,
+      "con_patron": 60,
+      "fraccion": 1.0,
+      "estado": "válido"
+    },
+    {
+      "clase": "superdense_coding",
+      "nivel": "propia",
+      "patron": "CE",
+      "variantes": 6,
+      "con_patron": 6,
+      "fraccion": 1.0,
+      "estado": "válido"
+    }
+  ],
+  "firmas_por_clase": [
+    {
+      "clase": "ae",
+      "variantes": 5,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 1.0,
+      "QPE": 1.0,
+      "UNC": 1.0
+    },
+    {
+      "clase": "bmw_quark_cardinality",
+      "variantes": 6,
+      "US": 0.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "bv",
+      "variantes": 115,
+      "US": 0.9739130434782609,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "cdkm_ripple_carry_adder",
+      "variantes": 6,
+      "US": 0.0,
+      "CE": 0.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 1.0
+    },
+    {
+      "clase": "dj",
+      "variantes": 119,
+      "US": 0.8319327731092437,
+      "CE": 0.9159663865546218,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "ghz",
+      "variantes": 9,
+      "US": 0.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "graphstate",
+      "variantes": 6,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "grover",
+      "variantes": 26,
+      "US": 0.23076923076923078,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.9615384615384616
+    },
+    {
+      "clase": "qaoa",
+      "variantes": 29,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "qft",
+      "variantes": 6,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "qftentangled",
+      "variantes": 6,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "qnn",
+      "variantes": 29,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 1.0,
+      "QPE": 0.0,
+      "UNC": 1.0
+    },
+    {
+      "clase": "qpeexact",
+      "variantes": 6,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 1.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "qpeinexact",
+      "variantes": 6,
+      "US": 1.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 1.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "simon",
+      "variantes": 60,
+      "US": 0.03333333333333333,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "superdense_coding",
+      "variantes": 6,
+      "US": 0.0,
+      "CE": 1.0,
+      "AE": 0.0,
+      "QPE": 0.0,
+      "UNC": 1.0
+    },
+    {
+      "clase": "vqe_real_amp",
+      "variantes": 29,
+      "US": 0.0,
+      "CE": 1.0,
+      "AE": 1.0,
+      "QPE": 0.0,
+      "UNC": 0.06896551724137931
+    },
+    {
+      "clase": "vqe_su2",
+      "variantes": 29,
+      "US": 0.0,
+      "CE": 0.0,
+      "AE": 1.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    },
+    {
+      "clase": "vqe_two_local",
+      "variantes": 29,
+      "US": 0.0,
+      "CE": 1.0,
+      "AE": 1.0,
+      "QPE": 0.0,
+      "UNC": 1.0
+    },
+    {
+      "clase": "wstate",
+      "variantes": 6,
+      "US": 0.0,
+      "CE": 1.0,
+      "AE": 1.0,
+      "QPE": 0.0,
+      "UNC": 0.0
+    }
+  ],
+  "motivos": {
+    "todos": {
+      "motivos": {
+        "ae": [
+          {
+            "hash": "2ff2640be8bf0b436e06d743a04bc007",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_ae_1.svg",
+            "ejemplo": "alg_ae_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "a0d71cbdf0589dfe871f1ab2cf057c43",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.375,
+              "AE": 0.625,
+              "QPE": 0.375,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_ae_2.svg",
+            "ejemplo": "alg_ae_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.6,
+              "AE": 0.0,
+              "QPE": 0.4,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_ae_3.svg",
+            "ejemplo": "alg_ae_n17_p0_cetiquetada"
+          }
+        ],
+        "bmw_quark_cardinality": [
+          {
+            "hash": "e6e4311de62cf7c1e52395620d61126f",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_bmw_quark_cardinality_1.svg",
+            "ejemplo": "alg_bmw_quark_cardinality_n13_p0_cetiquetada"
+          },
+          {
+            "hash": "0de947a5e7b73295f2b5073f06076782",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_bmw_quark_cardinality_2.svg",
+            "ejemplo": "alg_bmw_quark_cardinality_n13_p0_cetiquetada"
+          },
+          {
+            "hash": "1cc75f0216f2237853eae3f6d90fc953",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_bmw_quark_cardinality_3.svg",
+            "ejemplo": "alg_bmw_quark_cardinality_n13_p0_cetiquetada"
+          }
+        ],
+        "bv": [
+          {
+            "hash": "9e700f940edf2ff180c73e114f7cf517",
+            "circuitos": 51,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 0.6666666666666666,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_bv_1.svg",
+            "ejemplo": "alg_bv_n14_o606258948_cetiquetada"
+          },
+          {
+            "hash": "7385efac079952c3c0c7401324afa167",
+            "circuitos": 27,
+            "fraccion_firma": {
+              "US": 0.48148148148148145,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_bv_2.svg",
+            "ejemplo": "alg_bv_n27_o1169951421_cetiquetada"
+          },
+          {
+            "hash": "2fa0418778d2df10c51430f15899a2ba",
+            "circuitos": 22,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 0.6666666666666666,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_bv_3.svg",
+            "ejemplo": "alg_bv_n29_o1609392173_cetiquetada"
+          }
+        ],
+        "cdkm_ripple_carry_adder": [
+          {
+            "hash": "2b1e35ae03aa53066643809172f9a643",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.8888888888888888
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_cdkm_ripple_carry_adder_1.svg",
+            "ejemplo": "alg_cdkm_ripple_carry_adder_n18_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.5
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_cdkm_ripple_carry_adder_2.svg",
+            "ejemplo": "alg_cdkm_ripple_carry_adder_n26_p0_cetiquetada"
+          },
+          {
+            "hash": "1dfd3b8a5463b2da290585b21fd33417",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.6666666666666666
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_cdkm_ripple_carry_adder_3.svg",
+            "ejemplo": "alg_cdkm_ripple_carry_adder_n12_p0_cetiquetada"
+          }
+        ],
+        "dj": [
+          {
+            "hash": "550fb33b168322a704501ce04af2db0e",
+            "circuitos": 49,
+            "fraccion_firma": {
+              "US": 0.25,
+              "CE": 0.33620689655172414,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_dj_1.svg",
+            "ejemplo": "alg_dj_n14_o1498909138_cetiquetada"
+          },
+          {
+            "hash": "5880e130c5b116226b1a54a0d2985407",
+            "circuitos": 14,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.9285714285714286,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_dj_2.svg",
+            "ejemplo": "alg_dj_n10_o850443334_cetiquetada"
+          },
+          {
+            "hash": "8bcf887ca9312679af3f34125ec08f1a",
+            "circuitos": 13,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_dj_3.svg",
+            "ejemplo": "alg_dj_n15_o1416076941_cetiquetada"
+          }
+        ],
+        "ghz": [
+          {
+            "hash": "2ff2640be8bf0b436e06d743a04bc007",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_ghz_1.svg",
+            "ejemplo": "alg_ghz_n20_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_ghz_2.svg",
+            "ejemplo": "alg_ghz_n15_p0_cetiquetada"
+          }
+        ],
+        "graphstate": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.8125,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_graphstate_1.svg",
+            "ejemplo": "alg_graphstate_n20_p0_cetiquetada"
+          },
+          {
+            "hash": "423aebab12ef9dd2fc5a0239d4d3769f",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_graphstate_2.svg",
+            "ejemplo": "alg_graphstate_n23_p0_cetiquetada"
+          },
+          {
+            "hash": "ebb4d5196d894ce49fa6d83ddbb6c16e",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.42857142857142855,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_graphstate_3.svg",
+            "ejemplo": "alg_graphstate_n23_p0_cetiquetada"
+          }
+        ],
+        "grover": [
+          {
+            "hash": "7c7d8947fdc6807193d55ae434d3f3d2",
+            "circuitos": 17,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_grover_1.svg",
+            "ejemplo": "alg_grover_n10_o1081572576_cetiquetada"
+          },
+          {
+            "hash": "ac5ec3025f9971057b202cd533aef822",
+            "circuitos": 17,
+            "fraccion_firma": {
+              "US": 0.014285714285714285,
+              "CE": 0.6857142857142857,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.6428571428571429
+            },
+            "patrones": [
+              "CE",
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_grover_2.svg",
+            "ejemplo": "alg_grover_n10_o1081572576_cetiquetada"
+          },
+          {
+            "hash": "af3f06effda72fdc982aad539fc42a9f",
+            "circuitos": 17,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.803921568627451,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.8725490196078431
+            },
+            "patrones": [
+              "CE",
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_grover_3.svg",
+            "ejemplo": "alg_grover_n10_o1081572576_cetiquetada"
+          }
+        ],
+        "qaoa": [
+          {
+            "hash": "ac5ec3025f9971057b202cd533aef822",
+            "circuitos": 16,
+            "fraccion_firma": {
+              "US": 0.8421052631578947,
+              "CE": 0.8421052631578947,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "US"
+            ],
+            "dibujo": "motivos/todos_qaoa_1.svg",
+            "ejemplo": "alg_qaoa_n14_p0_cetiquetada"
+          },
+          {
+            "hash": "dcf2caaf8ab6756d69352ee86e327af6",
+            "circuitos": 14,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.18421052631578946,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qaoa_2.svg",
+            "ejemplo": "alg_qaoa_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 13,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.42105263157894735,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qaoa_3.svg",
+            "ejemplo": "alg_qaoa_n14_p0_cetiquetada"
+          }
+        ],
+        "qft": [
+          {
+            "hash": "15cb67ae1f283101045c3528fedb30d3",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.5,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "US"
+            ],
+            "dibujo": "motivos/todos_qft_1.svg",
+            "ejemplo": "alg_qft_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.08,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qft_2.svg",
+            "ejemplo": "alg_qft_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "0286effcb2ccf22b0c5f8b30611b4b3f",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.5,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "US"
+            ],
+            "dibujo": "motivos/todos_qft_3.svg",
+            "ejemplo": "alg_qft_n21_p0_cetiquetada"
+          }
+        ],
+        "qftentangled": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.08,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qftentangled_1.svg",
+            "ejemplo": "alg_qftentangled_n20_p0_cetiquetada"
+          },
+          {
+            "hash": "8d67116c12ca0c5917ab48f0e0d88ce0",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qftentangled_2.svg",
+            "ejemplo": "alg_qftentangled_n29_p0_cetiquetada"
+          },
+          {
+            "hash": "d2bf950027bc8c75015ebc97e681b2b1",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qftentangled_3.svg",
+            "ejemplo": "alg_qftentangled_n29_p0_cetiquetada"
+          }
+        ],
+        "qnn": [
+          {
+            "hash": "2f874e914c3effd897524968aeb4e596",
+            "circuitos": 12,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.5,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_qnn_1.svg",
+            "ejemplo": "alg_qnn_n15_p0_cetiquetada"
+          },
+          {
+            "hash": "6f19ad9ac1dc1d6dc7026e0f3def397c",
+            "circuitos": 9,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.5,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_qnn_2.svg",
+            "ejemplo": "alg_qnn_n21_p4_cetiquetada"
+          },
+          {
+            "hash": "75b84decc2b00e9055212e4538bf3216",
+            "circuitos": 9,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_qnn_3.svg",
+            "ejemplo": "alg_qnn_n21_p4_cetiquetada"
+          }
+        ],
+        "qpeexact": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3333333333333333,
+              "AE": 0.0,
+              "QPE": 0.3333333333333333,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_qpeexact_1.svg",
+            "ejemplo": "alg_qpeexact_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "417e5ac0c9f94af9d1c1f6d7161894ed",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 1.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "QPE"
+            ],
+            "dibujo": "motivos/todos_qpeexact_2.svg",
+            "ejemplo": "alg_qpeexact_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "7f3015fec0f24269ad9957d0d586d51d",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.6666666666666666,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "QPE"
+            ],
+            "dibujo": "motivos/todos_qpeexact_3.svg",
+            "ejemplo": "alg_qpeexact_n16_p0_cetiquetada"
+          }
+        ],
+        "qpeinexact": [
+          {
+            "hash": "2e55e0fb1f01a69ccee0a2f27762e1b3",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 1.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "QPE"
+            ],
+            "dibujo": "motivos/todos_qpeinexact_1.svg",
+            "ejemplo": "alg_qpeinexact_n18_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.16666666666666666,
+              "AE": 0.0,
+              "QPE": 0.5,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "QPE"
+            ],
+            "dibujo": "motivos/todos_qpeinexact_2.svg",
+            "ejemplo": "alg_qpeinexact_n18_p0_cetiquetada"
+          },
+          {
+            "hash": "7f3015fec0f24269ad9957d0d586d51d",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.6666666666666666,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "QPE"
+            ],
+            "dibujo": "motivos/todos_qpeinexact_3.svg",
+            "ejemplo": "alg_qpeinexact_n18_p0_cetiquetada"
+          }
+        ],
+        "simon": [
+          {
+            "hash": "1b02cf755e6cb6c4a544dcf08e388548",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3333333333333333,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_simon_1.svg",
+            "ejemplo": "alg_simon_n12_o1221484214_cetiquetada"
+          },
+          {
+            "hash": "1bb263f6d1a380d17241dcadea7e83e1",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3333333333333333,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_simon_2.svg",
+            "ejemplo": "alg_simon_n10_o421900429_cetiquetada"
+          },
+          {
+            "hash": "809bed5e4fbdec67ed4e587d81fd5949",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.125,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/todos_simon_3.svg",
+            "ejemplo": "alg_simon_n28_o399565882_cetiquetada"
+          }
+        ],
+        "superdense_coding": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.25,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_superdense_coding_1.svg",
+            "ejemplo": "alg_superdense_coding_n23_p0_cetiquetada"
+          },
+          {
+            "hash": "3db1bb52c2cce23fee8cf5d28116d647",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.2,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_superdense_coding_2.svg",
+            "ejemplo": "alg_superdense_coding_n31_p0_cetiquetada"
+          },
+          {
+            "hash": "2ff2640be8bf0b436e06d743a04bc007",
+            "circuitos": 1,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/todos_superdense_coding_3.svg",
+            "ejemplo": "alg_superdense_coding_n33_p0_cetiquetada"
+          }
+        ],
+        "vqe_real_amp": [
+          {
+            "hash": "f92c26f58ec1909609431e505a7da278",
+            "circuitos": 23,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.2702702702702703,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_vqe_real_amp_1.svg",
+            "ejemplo": "alg_vqe_real_amp_n11_p1_cetiquetada"
+          },
+          {
+            "hash": "75b84decc2b00e9055212e4538bf3216",
+            "circuitos": 15,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.7777777777777778,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_vqe_real_amp_2.svg",
+            "ejemplo": "alg_vqe_real_amp_n25_p0_cetiquetada"
+          },
+          {
+            "hash": "1cc75f0216f2237853eae3f6d90fc953",
+            "circuitos": 12,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_vqe_real_amp_3.svg",
+            "ejemplo": "alg_vqe_real_amp_n15_p0_cetiquetada"
+          }
+        ],
+        "vqe_su2": [
+          {
+            "hash": "46ea504eaf2721f4b497899d120551c6",
+            "circuitos": 10,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_vqe_su2_1.svg",
+            "ejemplo": "alg_vqe_su2_n10_p2_cetiquetada"
+          },
+          {
+            "hash": "81150eb61c42d628e13f87f012a71b54",
+            "circuitos": 10,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_vqe_su2_2.svg",
+            "ejemplo": "alg_vqe_su2_n13_p3_cetiquetada"
+          },
+          {
+            "hash": "754625deb2abc3ae2c65d4c181e3b072",
+            "circuitos": 9,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_vqe_su2_3.svg",
+            "ejemplo": "alg_vqe_su2_n17_p2_cetiquetada"
+          }
+        ],
+        "vqe_two_local": [
+          {
+            "hash": "f92c26f58ec1909609431e505a7da278",
+            "circuitos": 28,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.25874125874125875,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/todos_vqe_two_local_1.svg",
+            "ejemplo": "alg_vqe_two_local_n10_p2_cetiquetada"
+          },
+          {
+            "hash": "75b84decc2b00e9055212e4538bf3216",
+            "circuitos": 21,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.5170068027210885,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_vqe_two_local_2.svg",
+            "ejemplo": "alg_vqe_two_local_n10_p4_cetiquetada"
+          },
+          {
+            "hash": "2a429f94d0d2316c8ee0e0331e62fb35",
+            "circuitos": 18,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_vqe_two_local_3.svg",
+            "ejemplo": "alg_vqe_two_local_n19_p3_cetiquetada"
+          }
+        ],
+        "wstate": [
+          {
+            "hash": "f92c26f58ec1909609431e505a7da278",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_wstate_1.svg",
+            "ejemplo": "alg_wstate_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "f230e4ab1cae1b81294e1f2612b6d9d3",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/todos_wstate_2.svg",
+            "ejemplo": "alg_wstate_n25_p0_cetiquetada"
+          },
+          {
+            "hash": "0d2629788d47dd32ead919f8521dc288",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.6,
+              "AE": 0.2,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/todos_wstate_3.svg",
+            "ejemplo": "alg_wstate_n18_p0_cetiquetada"
+          }
+        ]
+      },
+      "patrones": {
+        "principal": {
+          "ae": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          },
+          "dj": {
+            "esperados": [],
+            "excluidos": {
+              "US": "detector no válido para esta clase",
+              "UNC": "detector no válido para esta clase"
+            },
+            "en_motivos": [],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "ghz": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {
+              "US": "contradicción en la fuente"
+            },
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "graphstate": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "grover": {
+            "esperados": [
+              "CE",
+              "UNC"
+            ],
+            "excluidos": {
+              "US": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "CE",
+              "UNC"
+            ],
+            "no_esperados": []
+          },
+          "qaoa": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "US"
+            ],
+            "no_esperados": []
+          },
+          "qft": {
+            "esperados": [
+              "US"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "US"
+            ],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "qftentangled": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "qpeexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "qpeinexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_real_amp": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_su2": {
+            "esperados": [
+              "AE"
+            ],
+            "excluidos": {
+              "CE": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "AE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_two_local": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "wstate": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          }
+        },
+        "secundario": {
+          "ae": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          },
+          "bv": {
+            "esperados": [
+              "US"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "dj": {
+            "esperados": [],
+            "excluidos": {
+              "US": "detector no válido para esta clase",
+              "UNC": "detector no válido para esta clase"
+            },
+            "en_motivos": [],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "ghz": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {
+              "US": "contradicción en la fuente"
+            },
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "graphstate": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "grover": {
+            "esperados": [
+              "CE",
+              "UNC"
+            ],
+            "excluidos": {
+              "US": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "CE",
+              "UNC"
+            ],
+            "no_esperados": []
+          },
+          "qaoa": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "US"
+            ],
+            "no_esperados": []
+          },
+          "qft": {
+            "esperados": [
+              "US"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "US"
+            ],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "qftentangled": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "qnn": {
+            "esperados": [
+              "US",
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "qpeexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "qpeinexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "simon": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {
+              "US": "detector no válido para esta clase"
+            },
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "superdense_coding": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": [
+              "UNC"
+            ]
+          },
+          "vqe_real_amp": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_su2": {
+            "esperados": [
+              "AE"
+            ],
+            "excluidos": {
+              "CE": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "AE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_two_local": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "wstate": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          }
+        }
+      }
+    },
+    "bien_clasificados": {
+      "motivos": {
+        "ae": [
+          {
+            "hash": "2ff2640be8bf0b436e06d743a04bc007",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_ae_1.svg",
+            "ejemplo": "alg_ae_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "a0d71cbdf0589dfe871f1ab2cf057c43",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.375,
+              "AE": 0.625,
+              "QPE": 0.375,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_ae_2.svg",
+            "ejemplo": "alg_ae_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.6,
+              "AE": 0.0,
+              "QPE": 0.4,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_ae_3.svg",
+            "ejemplo": "alg_ae_n17_p0_cetiquetada"
+          }
+        ],
+        "bmw_quark_cardinality": [
+          {
+            "hash": "e6e4311de62cf7c1e52395620d61126f",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_bmw_quark_cardinality_1.svg",
+            "ejemplo": "alg_bmw_quark_cardinality_n13_p0_cetiquetada"
+          },
+          {
+            "hash": "0de947a5e7b73295f2b5073f06076782",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_bmw_quark_cardinality_2.svg",
+            "ejemplo": "alg_bmw_quark_cardinality_n13_p0_cetiquetada"
+          },
+          {
+            "hash": "1cc75f0216f2237853eae3f6d90fc953",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_bmw_quark_cardinality_3.svg",
+            "ejemplo": "alg_bmw_quark_cardinality_n13_p0_cetiquetada"
+          }
+        ],
+        "bv": [
+          {
+            "hash": "9e700f940edf2ff180c73e114f7cf517",
+            "circuitos": 51,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 0.6666666666666666,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_bv_1.svg",
+            "ejemplo": "alg_bv_n14_o606258948_cetiquetada"
+          },
+          {
+            "hash": "7385efac079952c3c0c7401324afa167",
+            "circuitos": 27,
+            "fraccion_firma": {
+              "US": 0.48148148148148145,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_bv_2.svg",
+            "ejemplo": "alg_bv_n27_o1169951421_cetiquetada"
+          },
+          {
+            "hash": "2fa0418778d2df10c51430f15899a2ba",
+            "circuitos": 22,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 0.6666666666666666,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_bv_3.svg",
+            "ejemplo": "alg_bv_n29_o1609392173_cetiquetada"
+          }
+        ],
+        "cdkm_ripple_carry_adder": [
+          {
+            "hash": "2b1e35ae03aa53066643809172f9a643",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.8888888888888888
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_cdkm_ripple_carry_adder_1.svg",
+            "ejemplo": "alg_cdkm_ripple_carry_adder_n18_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.5
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_cdkm_ripple_carry_adder_2.svg",
+            "ejemplo": "alg_cdkm_ripple_carry_adder_n26_p0_cetiquetada"
+          },
+          {
+            "hash": "1dfd3b8a5463b2da290585b21fd33417",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.6666666666666666
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_cdkm_ripple_carry_adder_3.svg",
+            "ejemplo": "alg_cdkm_ripple_carry_adder_n12_p0_cetiquetada"
+          }
+        ],
+        "dj": [
+          {
+            "hash": "550fb33b168322a704501ce04af2db0e",
+            "circuitos": 49,
+            "fraccion_firma": {
+              "US": 0.25,
+              "CE": 0.33620689655172414,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_dj_1.svg",
+            "ejemplo": "alg_dj_n14_o1498909138_cetiquetada"
+          },
+          {
+            "hash": "5880e130c5b116226b1a54a0d2985407",
+            "circuitos": 14,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.9285714285714286,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_dj_2.svg",
+            "ejemplo": "alg_dj_n10_o850443334_cetiquetada"
+          },
+          {
+            "hash": "8bcf887ca9312679af3f34125ec08f1a",
+            "circuitos": 13,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_dj_3.svg",
+            "ejemplo": "alg_dj_n15_o1416076941_cetiquetada"
+          }
+        ],
+        "ghz": [
+          {
+            "hash": "2ff2640be8bf0b436e06d743a04bc007",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_ghz_1.svg",
+            "ejemplo": "alg_ghz_n20_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_ghz_2.svg",
+            "ejemplo": "alg_ghz_n15_p0_cetiquetada"
+          }
+        ],
+        "graphstate": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.8125,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_graphstate_1.svg",
+            "ejemplo": "alg_graphstate_n20_p0_cetiquetada"
+          },
+          {
+            "hash": "423aebab12ef9dd2fc5a0239d4d3769f",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_graphstate_2.svg",
+            "ejemplo": "alg_graphstate_n23_p0_cetiquetada"
+          },
+          {
+            "hash": "ebb4d5196d894ce49fa6d83ddbb6c16e",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.42857142857142855,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_graphstate_3.svg",
+            "ejemplo": "alg_graphstate_n23_p0_cetiquetada"
+          }
+        ],
+        "grover": [
+          {
+            "hash": "7c7d8947fdc6807193d55ae434d3f3d2",
+            "circuitos": 17,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_grover_1.svg",
+            "ejemplo": "alg_grover_n10_o1081572576_cetiquetada"
+          },
+          {
+            "hash": "ac5ec3025f9971057b202cd533aef822",
+            "circuitos": 17,
+            "fraccion_firma": {
+              "US": 0.014285714285714285,
+              "CE": 0.6857142857142857,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.6428571428571429
+            },
+            "patrones": [
+              "CE",
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_grover_2.svg",
+            "ejemplo": "alg_grover_n10_o1081572576_cetiquetada"
+          },
+          {
+            "hash": "af3f06effda72fdc982aad539fc42a9f",
+            "circuitos": 17,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.803921568627451,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.8725490196078431
+            },
+            "patrones": [
+              "CE",
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_grover_3.svg",
+            "ejemplo": "alg_grover_n10_o1081572576_cetiquetada"
+          }
+        ],
+        "qaoa": [
+          {
+            "hash": "ac5ec3025f9971057b202cd533aef822",
+            "circuitos": 16,
+            "fraccion_firma": {
+              "US": 0.8421052631578947,
+              "CE": 0.8421052631578947,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "US"
+            ],
+            "dibujo": "motivos/bien_clasificados_qaoa_1.svg",
+            "ejemplo": "alg_qaoa_n14_p0_cetiquetada"
+          },
+          {
+            "hash": "dcf2caaf8ab6756d69352ee86e327af6",
+            "circuitos": 14,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.18421052631578946,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qaoa_2.svg",
+            "ejemplo": "alg_qaoa_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 13,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.42105263157894735,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qaoa_3.svg",
+            "ejemplo": "alg_qaoa_n14_p0_cetiquetada"
+          }
+        ],
+        "qft": [
+          {
+            "hash": "15cb67ae1f283101045c3528fedb30d3",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.5,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "US"
+            ],
+            "dibujo": "motivos/bien_clasificados_qft_1.svg",
+            "ejemplo": "alg_qft_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.08,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qft_2.svg",
+            "ejemplo": "alg_qft_n17_p0_cetiquetada"
+          },
+          {
+            "hash": "0286effcb2ccf22b0c5f8b30611b4b3f",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.5,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "US"
+            ],
+            "dibujo": "motivos/bien_clasificados_qft_3.svg",
+            "ejemplo": "alg_qft_n21_p0_cetiquetada"
+          }
+        ],
+        "qftentangled": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 6,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.08,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qftentangled_1.svg",
+            "ejemplo": "alg_qftentangled_n20_p0_cetiquetada"
+          },
+          {
+            "hash": "8d67116c12ca0c5917ab48f0e0d88ce0",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qftentangled_2.svg",
+            "ejemplo": "alg_qftentangled_n29_p0_cetiquetada"
+          },
+          {
+            "hash": "d2bf950027bc8c75015ebc97e681b2b1",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qftentangled_3.svg",
+            "ejemplo": "alg_qftentangled_n29_p0_cetiquetada"
+          }
+        ],
+        "qnn": [
+          {
+            "hash": "2f874e914c3effd897524968aeb4e596",
+            "circuitos": 12,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.5,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qnn_1.svg",
+            "ejemplo": "alg_qnn_n15_p0_cetiquetada"
+          },
+          {
+            "hash": "6f19ad9ac1dc1d6dc7026e0f3def397c",
+            "circuitos": 9,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.5,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qnn_2.svg",
+            "ejemplo": "alg_qnn_n21_p4_cetiquetada"
+          },
+          {
+            "hash": "75b84decc2b00e9055212e4538bf3216",
+            "circuitos": 9,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qnn_3.svg",
+            "ejemplo": "alg_qnn_n21_p4_cetiquetada"
+          }
+        ],
+        "qpeexact": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.2,
+              "AE": 0.0,
+              "QPE": 0.2,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_qpeexact_1.svg",
+            "ejemplo": "alg_qpeexact_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "417e5ac0c9f94af9d1c1f6d7161894ed",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 1.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "QPE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qpeexact_2.svg",
+            "ejemplo": "alg_qpeexact_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "7f3015fec0f24269ad9957d0d586d51d",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.6666666666666666,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "QPE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qpeexact_3.svg",
+            "ejemplo": "alg_qpeexact_n16_p0_cetiquetada"
+          }
+        ],
+        "qpeinexact": [
+          {
+            "hash": "2e55e0fb1f01a69ccee0a2f27762e1b3",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 1.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "QPE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qpeinexact_1.svg",
+            "ejemplo": "alg_qpeinexact_n18_p0_cetiquetada"
+          },
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.16666666666666666,
+              "AE": 0.0,
+              "QPE": 0.5,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "QPE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qpeinexact_2.svg",
+            "ejemplo": "alg_qpeinexact_n18_p0_cetiquetada"
+          },
+          {
+            "hash": "7f3015fec0f24269ad9957d0d586d51d",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.3333333333333333,
+              "CE": 1.0,
+              "AE": 0.0,
+              "QPE": 0.6666666666666666,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE",
+              "QPE"
+            ],
+            "dibujo": "motivos/bien_clasificados_qpeinexact_3.svg",
+            "ejemplo": "alg_qpeinexact_n18_p0_cetiquetada"
+          }
+        ],
+        "simon": [
+          {
+            "hash": "1b02cf755e6cb6c4a544dcf08e388548",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3333333333333333,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_simon_1.svg",
+            "ejemplo": "alg_simon_n12_o1221484214_cetiquetada"
+          },
+          {
+            "hash": "1bb263f6d1a380d17241dcadea7e83e1",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.3333333333333333,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_simon_2.svg",
+            "ejemplo": "alg_simon_n10_o421900429_cetiquetada"
+          },
+          {
+            "hash": "809bed5e4fbdec67ed4e587d81fd5949",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.125,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [],
+            "dibujo": "motivos/bien_clasificados_simon_3.svg",
+            "ejemplo": "alg_simon_n28_o399565882_cetiquetada"
+          }
+        ],
+        "superdense_coding": [
+          {
+            "hash": "ed2024bd12d9853f06d59d2737accf39",
+            "circuitos": 4,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.25,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_superdense_coding_1.svg",
+            "ejemplo": "alg_superdense_coding_n23_p0_cetiquetada"
+          },
+          {
+            "hash": "3db1bb52c2cce23fee8cf5d28116d647",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.2,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_superdense_coding_2.svg",
+            "ejemplo": "alg_superdense_coding_n31_p0_cetiquetada"
+          },
+          {
+            "hash": "2ff2640be8bf0b436e06d743a04bc007",
+            "circuitos": 1,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.0,
+              "QPE": 0.0,
+              "UNC": 1.0
+            },
+            "patrones": [
+              "UNC"
+            ],
+            "dibujo": "motivos/bien_clasificados_superdense_coding_3.svg",
+            "ejemplo": "alg_superdense_coding_n33_p0_cetiquetada"
+          }
+        ],
+        "vqe_real_amp": [
+          {
+            "hash": "f92c26f58ec1909609431e505a7da278",
+            "circuitos": 23,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.2702702702702703,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_real_amp_1.svg",
+            "ejemplo": "alg_vqe_real_amp_n11_p1_cetiquetada"
+          },
+          {
+            "hash": "75b84decc2b00e9055212e4538bf3216",
+            "circuitos": 15,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.7777777777777778,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_real_amp_2.svg",
+            "ejemplo": "alg_vqe_real_amp_n25_p0_cetiquetada"
+          },
+          {
+            "hash": "1cc75f0216f2237853eae3f6d90fc953",
+            "circuitos": 12,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_real_amp_3.svg",
+            "ejemplo": "alg_vqe_real_amp_n15_p0_cetiquetada"
+          }
+        ],
+        "vqe_su2": [
+          {
+            "hash": "46ea504eaf2721f4b497899d120551c6",
+            "circuitos": 10,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_su2_1.svg",
+            "ejemplo": "alg_vqe_su2_n10_p2_cetiquetada"
+          },
+          {
+            "hash": "81150eb61c42d628e13f87f012a71b54",
+            "circuitos": 10,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 0.5,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_su2_2.svg",
+            "ejemplo": "alg_vqe_su2_n13_p3_cetiquetada"
+          },
+          {
+            "hash": "754625deb2abc3ae2c65d4c181e3b072",
+            "circuitos": 9,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_su2_3.svg",
+            "ejemplo": "alg_vqe_su2_n17_p2_cetiquetada"
+          }
+        ],
+        "vqe_two_local": [
+          {
+            "hash": "f92c26f58ec1909609431e505a7da278",
+            "circuitos": 28,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.25874125874125875,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_two_local_1.svg",
+            "ejemplo": "alg_vqe_two_local_n10_p2_cetiquetada"
+          },
+          {
+            "hash": "75b84decc2b00e9055212e4538bf3216",
+            "circuitos": 21,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.5170068027210885,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_two_local_2.svg",
+            "ejemplo": "alg_vqe_two_local_n10_p4_cetiquetada"
+          },
+          {
+            "hash": "2a429f94d0d2316c8ee0e0331e62fb35",
+            "circuitos": 18,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_vqe_two_local_3.svg",
+            "ejemplo": "alg_vqe_two_local_n19_p3_cetiquetada"
+          }
+        ],
+        "wstate": [
+          {
+            "hash": "f92c26f58ec1909609431e505a7da278",
+            "circuitos": 5,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_wstate_1.svg",
+            "ejemplo": "alg_wstate_n16_p0_cetiquetada"
+          },
+          {
+            "hash": "f230e4ab1cae1b81294e1f2612b6d9d3",
+            "circuitos": 3,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 1.0,
+              "AE": 1.0,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "AE",
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_wstate_2.svg",
+            "ejemplo": "alg_wstate_n25_p0_cetiquetada"
+          },
+          {
+            "hash": "0d2629788d47dd32ead919f8521dc288",
+            "circuitos": 2,
+            "fraccion_firma": {
+              "US": 0.0,
+              "CE": 0.6,
+              "AE": 0.2,
+              "QPE": 0.0,
+              "UNC": 0.0
+            },
+            "patrones": [
+              "CE"
+            ],
+            "dibujo": "motivos/bien_clasificados_wstate_3.svg",
+            "ejemplo": "alg_wstate_n18_p0_cetiquetada"
+          }
+        ]
+      },
+      "patrones": {
+        "principal": {
+          "ae": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          },
+          "dj": {
+            "esperados": [],
+            "excluidos": {
+              "US": "detector no válido para esta clase",
+              "UNC": "detector no válido para esta clase"
+            },
+            "en_motivos": [],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "ghz": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {
+              "US": "contradicción en la fuente"
+            },
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "graphstate": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "grover": {
+            "esperados": [
+              "CE",
+              "UNC"
+            ],
+            "excluidos": {
+              "US": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "CE",
+              "UNC"
+            ],
+            "no_esperados": []
+          },
+          "qaoa": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "US"
+            ],
+            "no_esperados": []
+          },
+          "qft": {
+            "esperados": [
+              "US"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "US"
+            ],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "qftentangled": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "qpeexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "qpeinexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_real_amp": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_su2": {
+            "esperados": [
+              "AE"
+            ],
+            "excluidos": {
+              "CE": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "AE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_two_local": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "wstate": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          }
+        },
+        "secundario": {
+          "ae": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          },
+          "bv": {
+            "esperados": [
+              "US"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "dj": {
+            "esperados": [],
+            "excluidos": {
+              "US": "detector no válido para esta clase",
+              "UNC": "detector no válido para esta clase"
+            },
+            "en_motivos": [],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "ghz": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {
+              "US": "contradicción en la fuente"
+            },
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "graphstate": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "grover": {
+            "esperados": [
+              "CE",
+              "UNC"
+            ],
+            "excluidos": {
+              "US": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "CE",
+              "UNC"
+            ],
+            "no_esperados": []
+          },
+          "qaoa": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "US"
+            ],
+            "no_esperados": []
+          },
+          "qft": {
+            "esperados": [
+              "US"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "US"
+            ],
+            "no_esperados": [
+              "CE"
+            ]
+          },
+          "qftentangled": {
+            "esperados": [
+              "US",
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "qnn": {
+            "esperados": [
+              "US",
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "qpeexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "qpeinexact": {
+            "esperados": [
+              "US",
+              "CE",
+              "QPE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE",
+              "QPE"
+            ],
+            "no_esperados": []
+          },
+          "simon": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {
+              "US": "detector no válido para esta clase"
+            },
+            "en_motivos": [],
+            "no_esperados": []
+          },
+          "superdense_coding": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [],
+            "no_esperados": [
+              "UNC"
+            ]
+          },
+          "vqe_real_amp": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_su2": {
+            "esperados": [
+              "AE"
+            ],
+            "excluidos": {
+              "CE": "detector no válido para esta clase"
+            },
+            "en_motivos": [
+              "AE"
+            ],
+            "no_esperados": []
+          },
+          "vqe_two_local": {
+            "esperados": [
+              "CE",
+              "AE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "AE",
+              "CE"
+            ],
+            "no_esperados": []
+          },
+          "wstate": {
+            "esperados": [
+              "CE"
+            ],
+            "excluidos": {},
+            "en_motivos": [
+              "CE"
+            ],
+            "no_esperados": [
+              "AE"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "desconocidos": {
+    "aceptacion": 0.95,
+    "conocidos_val": 2190,
+    "umbrales": {
+      "mahalanobis": {
+        "por_semilla": [
+          18.007820531961016,
+          17.64168411234274,
+          17.579419805595165,
+          18.055366489064603,
+          17.895597366724445,
+          17.97239490968739,
+          18.024916481116325,
+          17.853130660780323,
+          18.62166729912829,
+          17.59520520880137
+        ],
+        "media": 17.924720286520166,
+        "desviacion": 0.30476159534147745
+      },
+      "probabilidad_maxima": {
+        "por_semilla": [
+          0.9997350062947447,
+          0.9996836320328666,
+          0.9981441220652285,
+          0.9995173024907135,
+          0.9998661268680435,
+          0.9997866047268757,
+          0.999772042564057,
+          0.9980841411074917,
+          0.9997830345684845,
+          0.9995539801914679
+        ],
+        "media": 0.9993925992909973,
+        "desviacion": 0.000682331057678945
+      },
+      "energia": {
+        "por_semilla": [
+          -14.52823285518128,
+          -14.784334320254299,
+          -12.304589993139354,
+          -14.996217638235471,
+          -15.15617887306547,
+          -16.42307088903821,
+          -17.569195507519474,
+          -14.698336482265127,
+          -15.79741345625636,
+          -14.422150682496346
+        ],
+        "media": -15.067972069745139,
+        "desviacion": 1.3823968877122972
+      }
+    }
+  }
+}

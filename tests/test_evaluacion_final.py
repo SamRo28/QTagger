@@ -238,6 +238,12 @@ def test_unknown_metrics_of_one_seed() -> None:
     assert result["acierto_familia"] == {"hhl": 0.5}  # family head, detected or not
     assert result["agrupacion"]["grupos"] == 0  # fewer points than min_cluster_size
     assert list(table["aceptado_mahalanobis"]) == [True] * 4 + [False, False, True, False]
+    # rejected: the two hhl (true unknowns) and the -1 circuit; no known one by mistake
+    assert result["rechazados_mahalanobis"] == {
+        "desconocidos": 2,
+        "conocidos": 0,
+        "solo_familia": 1,
+    }
 
 
 def test_model_metrics_report_mean_and_deviation_over_seeds() -> None:
@@ -272,3 +278,28 @@ def test_model_metrics_report_mean_and_deviation_over_seeds() -> None:
     assert single["metricas"]["f1_macro"]["desviacion"] is None  # «—» (D4)
     expected = np.mean([y[i] in np.argsort(-probabilities[0][i])[:2] for i in range(len(y))])
     assert single["metricas"]["exactitud_top2"]["media"] == pytest.approx(expected)
+
+
+def test_a_relaunch_continues_the_unfinished_run(tmp_path: Path) -> None:
+    from qcclass.final.ejecutar import REPORT_FILE, execution_label, start_execution
+
+    first = start_execution(tmp_path)
+    assert not first["continuacion"] and execution_label(first) == first["id"]
+    again = start_execution(tmp_path)  # no report yet: the same run, resumed
+    assert again["id"] == first["id"] and len(again["lanzamientos"]) == 2
+    assert execution_label(again) == f"{first['id']} (continuación)"
+    (tmp_path / REPORT_FILE).write_text("done")
+    assert start_execution(tmp_path)["id"] != first["id"]  # finished: a new run
+
+
+def test_the_phase_16_report_is_rendered_from_its_versioned_summary(repo_root: Path) -> None:
+    import json
+
+    from qcclass.puesta_a_punto.ejecutar import render_report
+
+    root = repo_root / "results/dev"
+    summary = json.loads((root / "resumen.json").read_text(encoding="utf-8"))
+    report = render_report(summary)
+    assert report == (root / "RESUMEN.md").read_text(encoding="utf-8")
+    assert "gradientes_integrados: no localiza el bloque" in report
+    assert "## Motivos (bien clasificados)" in report

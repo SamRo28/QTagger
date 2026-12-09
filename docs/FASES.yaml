@@ -232,9 +232,19 @@ fases:
     commit_cierre: 8374656        # semillas con 7744180; análisis final e informe con este
     equipos: [m3pro, rtx3050]
     experimentos_mlflow: [puesta_a_punto]
-    # Sin métricas aquí: el informe (results/dev/RESUMEN.md) solo está en el rtx3050 y en el
-    # run 0a5d38b8 de MLflow, no versionado; las cifras están en DECISIONES.md (8-12).
-    metricas: []
+    # Cifras de results/dev/RESUMEN.md (versionado desde el run 0a5d38b8 de MLflow): AUROC
+    # macro frente al bloque característico, todos los circuitos; desviación entre semillas.
+    metricas:
+      - {nombre: Variantes etiquetadas con clase (val de abierto), valor: 533, unidad: variantes, archivo: results/dev/RESUMEN.md}
+      - {nombre: Bien clasificadas por las 10 semillas, valor: 529, unidad: variantes, archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC macro del bloque, oclusión, valor: 70.0, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC macro del bloque, GNNExplainer, valor: 65.5, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC macro del bloque, gradientes integrados, valor: 59.0, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC macro del bloque, referencia todas las CNOT, valor: 61.4, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC entre semillas, gradientes integrados, valor: 55.5, desviacion: 8.0, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC entre semillas, GNNExplainer (3 semillas), valor: 56.5, desviacion: 8.2, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: AUROC entre semillas, oclusión, valor: 59.9, desviacion: 7.1, unidad: "%", archivo: results/dev/RESUMEN.md}
+      - {nombre: Umbral de Mahalanobis, valor: 17.9247, desviacion: 0.3048, unidad: distancia, archivo: results/dev/RESUMEN.md}
 
   - id: "17"
     grupo: verdict

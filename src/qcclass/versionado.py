@@ -13,7 +13,8 @@ The protected sets (``test`` and the ``desconocido`` circuits of ``abierto``) ca
 with a :class:`FinalEvaluationPermit`, which only :func:`final_evaluation_permit` creates, for
 the ``evaluar-final`` command and once the pre-registration tag exists. Without it,
 :class:`LockedTestSetError` is raised; every allowed access appends a line (date, experiment,
-dataset version, fingerprint, protocol, sets) to ``<resultados>/accesos_test.log``.
+dataset version, fingerprint, protocol, sets and the run of ``evaluar-final``, marked
+as a continuation when a relaunch resumes it) to ``<resultados>/accesos_test.log``.
 """
 
 import hashlib
@@ -72,6 +73,9 @@ class FinalEvaluationPermit:
     command: str
     tag: str
     _token: object = field(repr=False, compare=False)
+    #: the run that reads with it, written in every access line: ``<id>`` for the first
+    #: launch, ``<id> (continuación)`` for a relaunch that resumes the same run
+    execution: str = ""
 
 
 @dataclass(frozen=True)
@@ -316,10 +320,14 @@ def final_evaluation_permit(config: DatasetConfig, command: str) -> FinalEvaluat
 
 
 def log_test_access(
-    config: DatasetConfig, experiment: str, protocol: str, sets: Sequence[str]
+    config: DatasetConfig,
+    experiment: str,
+    protocol: str,
+    sets: Sequence[str],
+    execution: str = "",
 ) -> str:
     """Append one access line (date, experiment, dataset version, fingerprint, protocol,
-    protected sets) and return it."""
+    protected sets and, if given, the run it belongs to) and return it."""
     stamp = version_stamp(config)
     line = "\t".join(
         [
@@ -329,6 +337,7 @@ def log_test_access(
             stamp["huella_dataset"][:12],
             protocol,
             ",".join(sets),
+            *([f"ejecucion={execution}"] if execution else []),
         ]
     )
     path = access_log_path(config)
@@ -362,7 +371,7 @@ def split_ids(
                 f"'{experiment}' asked for {protected} of '{protocol}': only "
                 f"`qcclass {FINAL_COMMAND} --evaluar-test` may read them"
             )
-        log_test_access(config, experiment, protocol, protected)
+        log_test_access(config, experiment, protocol, protected, permit.execution)
     path = config.rutas.splits / f"{protocol}.csv"
     table = pd.read_csv(path, dtype=str, keep_default_na=False)
     table = table.assign(solo_evaluacion=table["solo_evaluacion"] == "True")

@@ -222,6 +222,17 @@ def _unknown_lines(unknowns: dict[str, Any]) -> list[str]:
         "|---|---|---|---|",
         f"| {_plain(clustering['puntos'])} | {_plain(clustering['grupos'])} | "
         f"{_mean_sd(clustering['ruido'])} | {_mean_sd(clustering['pureza'])} |",
+        "",
+        "Quiénes son los rechazados por Mahalanobis (circuitos, media ± desviación):",
+        "",
+        "| Desconocidos de verdad | Conocidos rechazados por error | Circuitos −1 |",
+        "|---|---|---|",
+        "| "
+        + " | ".join(
+            _plain(unknowns["rechazados_mahalanobis"][k])
+            for k in ("desconocidos", "conocidos", "solo_familia")
+        )
+        + " |",
     ]
     return lines
 
@@ -231,6 +242,22 @@ def _plain(entry: dict[str, Any]) -> str:
         return "—"
     spread = "—" if entry["desviacion"] is None else f"{entry['desviacion']:.1f}"
     return f"{entry['media']:.1f} ± {spread}"
+
+
+def _execution_lines(execution: dict[str, Any]) -> list[str]:
+    launches = execution["lanzamientos"]
+    if not execution["continuacion"]:
+        return [
+            f"- Ejecución `{execution['id']}`: un solo lanzamiento ({launches[0]}), sin reanudar."
+        ]
+    reused = execution["semillas_explicabilidad_reutilizadas"]
+    return [
+        f"- **Ejecución `{execution['id']}` reanudada:** {len(launches)} lanzamientos "
+        f"({', '.join(launches)}). Los relanzamientos son continuación de la misma ejecución, y "
+        "así constan en `results/accesos_test.log` («(continuación)»); las predicciones se "
+        "recalculan en cada lanzamiento. Semillas de explicabilidad hechas en un lanzamiento "
+        f"anterior y reutilizadas: {', '.join(map(str, reused)) or 'ninguna'}.",
+    ]
 
 
 def render_report(summary: dict[str, Any]) -> str:
@@ -261,7 +288,8 @@ def render_report(summary: dict[str, Any]) -> str:
         f"equipo `{summary['equipo']}`, dispositivo `{summary['dispositivo']}`.",
         f"- Conjunto evaluado: **{summary['conjunto_evaluado']}**; accesos registrados en "
         f"`results/accesos_test.log`: {logged}.",
-        f"- Duración: {summary['segundos_total'] / 3600:.2f} h.",
+        f"- Duración de este lanzamiento: {summary['segundos_total'] / 3600:.2f} h.",
+        *_execution_lines(summary["ejecucion"]),
         "",
         "Filas evaluadas por protocolo (papel):",
         "",
@@ -360,6 +388,6 @@ def render_report(summary: dict[str, Any]) -> str:
             "La tabla de la fase 16 (sin modelo, en val de `abierto`), aplicada igual en la fase "
             "17 (enmienda 1): solo los pares válidos entran en la comparación de patrones."
         ),
-        level="###",
+        heading="###",
     )
     return "\n".join(lines) + "\n"

@@ -1,0 +1,38 @@
+clase,nivel,patron,variantes,con_patron,fraccion,estado
+ae,principal,US,5,5,1.0,válido
+ae,principal,CE,5,5,1.0,válido
+ae,principal,QPE,5,5,1.0,válido
+dj,principal,US,119,99,0.8319327731092437,detector no válido para esta clase
+dj,principal,UNC,119,0,0.0,detector no válido para esta clase
+ghz,principal,US,9,0,0.0,contradicción en la fuente
+ghz,principal,CE,9,9,1.0,válido
+graphstate,principal,US,6,6,1.0,válido
+graphstate,principal,CE,6,6,1.0,válido
+grover,principal,US,26,6,0.23076923076923078,detector no válido para esta clase
+grover,principal,CE,26,26,1.0,válido
+grover,principal,UNC,26,25,0.9615384615384616,válido
+qaoa,principal,US,29,29,1.0,válido
+qaoa,principal,CE,29,29,1.0,válido
+qft,principal,US,6,6,1.0,válido
+qftentangled,principal,US,6,6,1.0,válido
+qftentangled,principal,CE,6,6,1.0,válido
+qpeexact,principal,US,6,6,1.0,válido
+qpeexact,principal,CE,6,6,1.0,válido
+qpeexact,principal,QPE,6,6,1.0,válido
+qpeinexact,principal,US,6,6,1.0,válido
+qpeinexact,principal,CE,6,6,1.0,válido
+qpeinexact,principal,QPE,6,6,1.0,válido
+vqe_real_amp,principal,CE,29,29,1.0,válido
+vqe_real_amp,principal,AE,29,29,1.0,válido
+vqe_su2,principal,CE,29,0,0.0,detector no válido para esta clase
+vqe_su2,principal,AE,29,29,1.0,válido
+vqe_two_local,principal,CE,29,29,1.0,válido
+vqe_two_local,principal,AE,29,29,1.0,válido
+wstate,principal,CE,6,6,1.0,válido
+bv,propia,US,115,112,0.9739130434782609,válido
+qnn,propia,US,29,29,1.0,válido
+qnn,propia,CE,29,29,1.0,válido
+qnn,propia,AE,29,29,1.0,válido
+simon,propia,US,60,2,0.03333333333333333,detector no válido para esta clase
+simon,propia,CE,60,60,1.0,válido
+superdense_coding,propia,CE,6,6,1.0,válido

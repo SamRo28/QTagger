@@ -499,6 +499,15 @@ prueba:
     assert set(report["metricas"]["por_protocolo"]["aleatorio"]) == {"gnn", "e7", "wl"}
     assert report["desconocidos"]["semillas"] == 1
     assert report["explicabilidad"]["variantes"] > 0
+    assert report["ejecucion"]["continuacion"] is False
+    # a relaunch over an unfinished run continues it and reuses its explainability seeds
+    (config.rutas.resultados / "ensayo" / "RESUMEN.md").unlink()
+    resumed = runner.invoke(app, [*final_args, "--ensayo"])
+    assert resumed.exit_code in (0, 1), resumed.output
+    again = json.loads((config.rutas.resultados / "ensayo" / "resumen.json").read_text())
+    assert again["ejecucion"]["id"] == report["ejecucion"]["id"]
+    assert again["ejecucion"]["semillas_explicabilidad_reutilizadas"] == [100]
+    assert "reanudada" in resumed.output
     assert not (config.rutas.resultados / "accesos_test.log").exists()
     assert not (config.rutas.resultados / "final").exists()
     pending = runner.invoke(app, ["enviar-pendientes", *config_args])

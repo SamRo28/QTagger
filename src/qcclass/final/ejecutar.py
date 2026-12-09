@@ -26,6 +26,9 @@ Steps:
 import json
 import logging
 import time
+import uuid
+from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +51,8 @@ EXPLAIN_DIR = "explicabilidad"
 UNKNOWN_DIR = "desconocidos"
 PREDICTIONS_DIR = "predicciones"
 HEADS = ("algoritmo", "familia")
+EXECUTION_FILE = "ejecucion.json"
+CONTINUATION = "continuación"
 
 
 class AlreadyEvaluatedError(RuntimeError):
@@ -61,6 +66,33 @@ class ProtectedAccessError(RuntimeError):
 def output_root(config: DatasetConfig, mode: Mode) -> Path:
     """``results/final`` (``results/ensayo`` for the rehearsal)."""
     return config.rutas.resultados / mode.name
+
+
+def start_execution(root: Path) -> dict[str, Any]:
+    """The run this launch belongs to (``ejecucion.json``): a launch over an unfinished run
+    (no ``RESUMEN.md``) continues it; otherwise a new run starts. Every launch is recorded."""
+    path = root / EXECUTION_FILE
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    if path.is_file() and not (root / REPORT_FILE).exists():
+        execution = json.loads(path.read_text(encoding="utf-8"))
+        execution["lanzamientos"].append(now)
+        execution["continuacion"] = True
+    else:
+        stamp = now.replace(":", "").replace("-", "")
+        execution = {
+            "id": f"{stamp}-{uuid.uuid4().hex[:8]}",
+            "lanzamientos": [now],
+            "continuacion": False,
+        }
+    root.mkdir(parents=True, exist_ok=True)
+    write_text_durable(json.dumps(execution, indent=2) + "\n", path)
+    return execution
+
+
+def execution_label(execution: dict[str, Any]) -> str:
+    """``<id>``, or ``<id> (continuación)`` for a relaunch of the same run."""
+    suffix = f" ({CONTINUATION})" if execution["continuacion"] else ""
+    return execution["id"] + suffix
 
 
 def _graphs(config: DatasetConfig, ids: list[str], cache: dict[str, Any]) -> list:
@@ -466,8 +498,11 @@ def explain(
     models_root: Path,
     device: str,
     root: Path,
-) -> dict[str, Any]:
-    """Sec. 5 (amendment 2) with the phase 16 code: the labelled variants with a class."""
+    execution: str,
+) -> tuple[dict[str, Any], list[int]]:
+    """Sec. 5 (amendment 2) with the phase 16 code: the labelled variants with a class.
+    A seed already done by this same run (``execution``) is reused (a resumed run) and
+    listed; one from another run is redone. Returns the analysis and the reused seeds."""
     from qcclass.entrenamiento.modelos_finales import gnn_directory
     from qcclass.puesta_a_punto.ejecutar import (
         SEED_FILE,
@@ -485,11 +520,16 @@ def explain(
     directory = root / EXPLAIN_DIR
     cache: dict[str, Any] = {}
     raw = None
+    reused = []
     for seed in seeds:
         seed_dir = directory / SEEDS_DIR / f"s{seed}"
         if (seed_dir / SEED_FILE).is_file():
-            logger.info("explainability, seed %d: already done (%s)", seed, seed_dir)
-            continue
+            done = json.loads((seed_dir / SEED_FILE).read_text(encoding="utf-8"))
+            if done.get("ejecucion") == execution:
+                logger.info("explainability, seed %d: done earlier in this run", seed)
+                reused.append(seed)
+                continue
+            logger.info("explainability, seed %d: from another run, redone", seed)
         seed_dir.mkdir(parents=True, exist_ok=True)
         raw = raw or _graphs(config, [v.id for v in variants], cache)
         gnn = predicciones.load_gnn(
@@ -508,12 +548,13 @@ def explain(
             "segundos": times,
             "dispositivo": device,
             "modelo_sha256": gnn.info["pesos"]["sha256"],
+            "ejecucion": execution,
         }
         write_text_durable(json.dumps(info, indent=2) + "\n", seed_dir / SEED_FILE)
         logger.info("explainability, seed %d: done in %.0f s", seed, sum(times.values()))
     loaded = [_load_seed(directory / SEEDS_DIR / f"s{seed}") for seed in seeds]
     detectors = pd.DataFrame(phase16["detectores"])
-    return analyse(tuning, evaluation, variants, loaded, directory, detectors)
+    return analyse(tuning, evaluation, variants, loaded, directory, detectors), reused
 
 
 # ---- whole run -------------------------------------------------------------------------
@@ -573,6 +614,9 @@ def run_final_evaluation(
     if settings.bootstrap.resamples != evaluation.bootstrap.remuestreos:
         raise ValueError("the resamples differ from configs/evaluacion.yaml")
     access_before = _access_log_size(config)
+    execution = start_execution(root)
+    if mode.permit is not None:
+        mode = replace(mode, permit=replace(mode.permit, execution=execution_label(execution)))
     started = time.monotonic()
     provenance = start_provenance(config, settings.name, device=device)
     final = load_final_config(settings.final_models, config.rutas.raiz)
@@ -604,7 +648,7 @@ def run_final_evaluation(
     comparisons = all_comparisons(rows_by_protocol, models, settings, evaluation, labels)
     times["metricas_y_comparaciones"] = time.monotonic() - step
     step = time.monotonic()
-    explainability = explain(
+    explainability, reused = explain(
         config,
         settings,
         evaluation,
@@ -615,6 +659,7 @@ def run_final_evaluation(
         models_root=models_root,
         device=device,
         root=root,
+        execution=execution["id"],
     )
     times["explicabilidad"] = time.monotonic() - step
     access_after = _access_log_size(config)
@@ -631,6 +676,7 @@ def run_final_evaluation(
         "equipo": provenance.machine,
         "dispositivo": device,
         "accesos_test_registrados": not mode.rehearsal,
+        "ejecucion": {**execution, "semillas_explicabilidad_reutilizadas": reused},
         "filas_por_protocolo": {
             p: {k: int(v) for k, v in rows["papel"].value_counts().sort_index().items()}
             for p, rows in rows_by_protocol.items()

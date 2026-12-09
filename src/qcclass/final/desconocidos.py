@@ -18,7 +18,8 @@
   shared covariance (``x L`` with ``L L^T`` = precision, so euclidean distances are
   Mahalanobis ones), of the evaluated test circuits rejected by the main score: number of
   clusters, noise fraction and purity (sum of the largest algorithm count of every cluster
-  over the clustered points).
+  over the clustered points), and who the rejected circuits are (true unknowns, known
+  circuits rejected by mistake, -1 circuits).
 
 Everything is per seed and reported as «media ± desviación»; the family accuracy and the
 detection rates also carry the 95 % interval of the D3 resampling (groups, then seeds).
@@ -164,6 +165,11 @@ def seed_results(
         for a in sorted(set(algorithms[with_family]))
     }
     rejected = (known | unknown | minus_one) & ~accepted[MAIN_SCORE]
+    result["rechazados_mahalanobis"] = {  # who the clustered circuits really are
+        "desconocidos": int((rejected & unknown).sum()),
+        "conocidos": int((rejected & known).sum()),
+        "solo_familia": int((rejected & minus_one).sum()),
+    }
     result["agrupacion"] = clusters(
         whiten(vectors[rejected], detector.precision), algorithms[rejected], hdbscan
     )
@@ -289,6 +295,10 @@ def aggregate(
             ),
         }
     summary["acierto_familia"] = family
+    summary["rechazados_mahalanobis"] = {
+        key: spread([s["rechazados_mahalanobis"][key] for s in per_seed])
+        for key in ("desconocidos", "conocidos", "solo_familia")
+    }
     clustering = [s["agrupacion"] for s in per_seed]
     summary["agrupacion"] = {
         key: spread([c[key] for c in clustering])

@@ -838,18 +838,18 @@ DETECTOR_TEXT = (
 
 
 def explainability_lines(
-    summary: dict[str, Any], detector_text: str = DETECTOR_TEXT, level: str = "##"
+    summary: dict[str, Any], detector_text: str = DETECTOR_TEXT, heading: str = "##"
 ) -> list[str]:
     """Sections shared by the reports of the phases 16 and 17: detector check, signatures,
     block metrics with their reading, spread between seeds, motifs and patterns (headings
-    at ``level``)."""
+    at ``heading``)."""
     block = summary["bloque_caracteristico"]
     lines: list[str] = []
     if "parada" in summary:
         lines += ["", f"**PARADA:** {summary['parada']}"]
     lines += [
         "",
-        f"{level} Comprobación de los detectores (enmienda 1)",
+        f"{heading} Comprobación de los detectores (enmienda 1)",
         "",
         detector_text,
         "",
@@ -881,7 +881,7 @@ def explainability_lines(
         metrics = block["metricas"][subset]
         lines += [
             "",
-            f"{level} Bloque característico: {title.lower()}",
+            f"{heading} Bloque característico: {title.lower()}",
             "",
             "| Importancia | AUROC macro (%) | IC 95 % | Precisión k macro (%) | IC 95 % |",
             "|---|---|---|---|---|",
@@ -906,7 +906,7 @@ def explainability_lines(
         )
     lines += reading_lines(block["metricas"]["todos"])
     for subset in ("todos", "bien_clasificados"):
-        lines += ["", f"{level} Motivos ({subset.replace('_', ' ')})", ""]
+        lines += ["", f"{heading} Motivos ({subset.replace('_', ' ')})", ""]
         for name, rows in summary["motivos"][subset]["motivos"].items():
             shown = "; ".join(
                 f"[#{i}]({row['dibujo']}) {row['circuitos']} circ. "

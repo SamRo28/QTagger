@@ -222,3 +222,14 @@ def test_the_plan_must_be_byte_identical_to_the_tagged_one(tmp_path: Path) -> No
     plan.write_bytes(b"plan \n")  # one byte more, not committed
     with pytest.raises(LockedTestSetError, match="differs"):
         check_preregistration(tmp_path, "v-test")
+
+
+def test_access_lines_carry_the_run_and_its_continuation(
+    versioned: DatasetConfig, permit: FinalEvaluationPermit
+) -> None:
+    from dataclasses import replace
+
+    resumed = replace(permit, execution="20261209-abc (continuación)")
+    split_ids(versioned, "aleatorio", ["test"], experiment="exp-1", permit=resumed)
+    line = access_log_path(versioned).read_text(encoding="utf-8").splitlines()[-1]
+    assert line.endswith("\tejecucion=20261209-abc (continuación)")
