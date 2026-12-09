@@ -35,8 +35,9 @@ SUMMARY_FILE = "resumen.json"
 NOTICE = (
     "> **Análisis posterior** (sec. 7 del pre-registro): no estaba en el plan, no tiene "
     "veredictos ni corrección de Holm y no sustituye ninguna cifra de `results/final/`. "
-    "Los intervalos del 95 % (bootstrap de grupos y semillas, D3) son descriptivos."
 )
+WITH_INTERVALS = "Los intervalos del 95 % (bootstrap de grupos y semillas, D3) son descriptivos."
+DESCRIPTIVE = "Es descriptivo: sin intervalos, con pocas filas por celda."
 
 
 class PredictionMismatchError(ValueError):
@@ -190,6 +191,8 @@ def write_outputs(
     report: list[str],
     tables: dict[str, pd.DataFrame],
     git_commit: str,
+    *,
+    intervals: bool = True,
 ) -> Path:
     """``RESUMEN.md``, ``resumen.json`` and the CSV tables of one analysis (``git_commit``:
     the clean commit it ran from, see :func:`clean_commit`)."""
@@ -210,7 +213,8 @@ def write_outputs(
     )
     for file, table in tables.items():
         table.to_csv(root / file, index=False)
-    text = [f"# Análisis posterior {name}: {title}", "", NOTICE, "", *report]
+    notice = NOTICE + (WITH_INTERVALS if intervals else DESCRIPTIVE)
+    text = [f"# Análisis posterior {name}: {title}", "", notice, "", *report]
     write_text_durable("\n".join(text).rstrip() + "\n", root / REPORT_FILE)
     return root
 

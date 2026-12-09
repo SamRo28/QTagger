@@ -238,7 +238,7 @@ def render(summary: dict[str, Any], per_class: pd.DataFrame, rows: pd.DataFrame)
                     per_class["aportacion_ic_bajo"], per_class["aportacion_ic_alto"], strict=True
                 )
             ],
-            "Desviación entre semillas": [
+            "Desv. de la aportación entre semillas (puntos)": [
                 f"{points * v:.2f}" for v in per_class["aportacion_desviacion_entre_semillas"]
             ],
         }
@@ -255,8 +255,10 @@ def render(summary: dict[str, Any], per_class: pd.DataFrame, rows: pd.DataFrame)
         f"Suma de las aportaciones: **{points * summary['diferencia']:+.2f} puntos** "
         f"(d̂ de C1 en `results/final/`: {points * summary['diferencia_final']:+.2f}).",
         "",
-        "Clases ordenadas de la que más resta a la que más suma (F1 de la GNN: media ± "
-        "desviación entre semillas; «desviación entre semillas»: la de su aportación).",
+        "Clases ordenadas de la que más resta a la que más suma. F1 de la GNN: media ± "
+        "desviación entre semillas. Última columna: desviación entre las 10 semillas de la "
+        "aportación de la clase, en puntos de F1 macro (la de cada semilla, en "
+        "`aportacion_por_semilla.csv`).",
         "",
         *comun.markdown_table(table),
         "",

@@ -49,6 +49,7 @@ PHASE_ORDER = (
     "15",
     "16",
     "17",
+    "17b",
     "18",
 )
 GROUPS = {
@@ -56,7 +57,7 @@ GROUPS = {
     **dict.fromkeys(("9", "10"), "foundations"),
     **dict.fromkeys(("11", "11b", "12"), "network"),
     **dict.fromkeys(("13", "14"), "understanding"),
-    **dict.fromkeys(("15", "16", "17"), "verdict"),
+    **dict.fromkeys(("15", "16", "17", "17b"), "verdict"),
     "18": "sharing",
 }
 TIME_METRIC = "segundos_totales"

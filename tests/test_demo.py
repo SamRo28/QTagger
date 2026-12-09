@@ -357,6 +357,7 @@ def test_phases_file_of_the_repository(repo_root: Path) -> None:
         and status["14"] == "closed"
         and status["15"] == "closed"
         and status["16"] == "closed"
+        and status["17b"] == "closed"
         and status["18"] == "pending"
     )
 

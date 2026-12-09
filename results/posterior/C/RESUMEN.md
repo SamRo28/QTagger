@@ -6,9 +6,9 @@ Comparación C1 (`aleatorio`, GNN − WL): 2262 filas, 537 grupos, 20 clases.
 
 La F1 macro es la media sobre las clases presentes, así que d̂ se reparte exactamente en una aportación por clase, (F1 GNN − F1 WL) / K. Suma de las aportaciones: **-0.63 puntos** (d̂ de C1 en `results/final/`: -0.63).
 
-Clases ordenadas de la que más resta a la que más suma (F1 de la GNN: media ± desviación entre semillas; «desviación entre semillas»: la de su aportación).
+Clases ordenadas de la que más resta a la que más suma. F1 de la GNN: media ± desviación entre semillas. Última columna: desviación entre las 10 semillas de la aportación de la clase, en puntos de F1 macro (la de cada semilla, en `aportacion_por_semilla.csv`).
 
-| Clase | Filas | F1 GNN | F1 WL | Aportación a d̂ (puntos) | IC 95 % | Desviación entre semillas |
+| Clase | Filas | F1 GNN | F1 WL | Aportación a d̂ (puntos) | IC 95 % | Desv. de la aportación entre semillas (puntos) |
 |---|---|---|---|---|---|---|
 | ae | 31 | 84.1 ± 1.8 | 93.1 | -0.45 | -1.44 a -0.00 | 0.09 |
 | grover | 82 | 98.0 ± 0.8 | 100.0 | -0.10 | -0.27 a -0.00 | 0.04 |

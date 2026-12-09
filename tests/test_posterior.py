@@ -173,3 +173,17 @@ def test_the_wl_columns_follow_the_finalist_rule() -> None:
     dense[:2, 5] = 1  # 2: below the minimum
     assert select_columns(sp.csr_matrix(dense), 5, 2).tolist() == [0, 2]
     assert select_columns(sp.csr_matrix(dense), 5, 10).tolist() == [0, 2, 4]
+
+
+@pytest.mark.parametrize("intervals", [True, False])
+def test_only_analyses_with_intervals_announce_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, intervals: bool
+) -> None:
+    import qcclass.versionado as versionado
+
+    monkeypatch.setattr(versionado, "version_stamp", lambda config: {})
+    config = SimpleNamespace(rutas=SimpleNamespace(resultados=tmp_path))
+    root = comun.write_outputs(config, "Z", "t", {}, [], {}, "abc", intervals=intervals)
+    report = (root / comun.REPORT_FILE).read_text(encoding="utf-8")
+    assert ("intervalos del 95 %" in report) is intervals
+    assert ("sin intervalos" in report) is not intervals

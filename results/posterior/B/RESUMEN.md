@@ -1,6 +1,6 @@
 # Análisis posterior B: por_nivel por nivel de destino y por clase
 
-> **Análisis posterior** (sec. 7 del pre-registro): no estaba en el plan, no tiene veredictos ni corrección de Holm y no sustituye ninguna cifra de `results/final/`. Los intervalos del 95 % (bootstrap de grupos y semillas, D3) son descriptivos.
+> **Análisis posterior** (sec. 7 del pre-registro): no estaba en el plan, no tiene veredictos ni corrección de Holm y no sustituye ninguna cifra de `results/final/`. Es descriptivo: sin intervalos, con pocas filas por celda.
 
 Protocolo `por_nivel`: 457 filas de test (sin variantes `solo_evaluacion`), las mismas de `results/final/`. Cifras en %; la GNN, media ± desviación de sus 10 semillas.
 

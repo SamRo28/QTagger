@@ -154,6 +154,7 @@ def run(config: Any, splits: Any, settings: comun.PosteriorConfig) -> dict[str, 
             "niveles_por_conjunto.csv": context,
         },
         commit,
+        intervals=False,
     )
     comun.log_run(config, settings, ANALYSIS)
     return {"raiz": str(root), **summary}
