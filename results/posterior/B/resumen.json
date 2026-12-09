@@ -1,0 +1,106 @@
+{
+  "analisis_posterior": true,
+  "nombre": "B",
+  "titulo": "por_nivel por nivel de destino y por clase",
+  "git_commit": "41a2b215498e1c8ea54f24995260bd1271222d05",
+  "version_dataset": "dataset-v1.1",
+  "huella_dataset": "0f5f28fcf1208cda2d99a7f56ab456e28415f9281f1bafcaa1407ff4caf1977b",
+  "protocolo": "por_nivel",
+  "filas": 457,
+  "modelos": [
+    "gnn",
+    "wl",
+    "f3",
+    "e7"
+  ],
+  "contexto_niveles": [
+    {
+      "conjunto": "train",
+      "nivel": "alg",
+      "filas": 3653
+    },
+    {
+      "conjunto": "train",
+      "nivel": "indep",
+      "filas": 985
+    },
+    {
+      "conjunto": "val",
+      "nivel": "alg",
+      "filas": 1559
+    },
+    {
+      "conjunto": "val",
+      "nivel": "indep",
+      "filas": 270
+    },
+    {
+      "conjunto": "test",
+      "nivel": "mapped",
+      "filas": 225
+    },
+    {
+      "conjunto": "test",
+      "nivel": "nativegates",
+      "filas": 232
+    }
+  ],
+  "f1_macro_por_nivel": [
+    {
+      "nivel": "mapped",
+      "modelo": "gnn",
+      "filas": 225,
+      "f1_macro_media": 0.1637284487267241,
+      "f1_macro_desviacion": 0.020985489576270777
+    },
+    {
+      "nivel": "mapped",
+      "modelo": "wl",
+      "filas": 225,
+      "f1_macro_media": 0.2747918992007628,
+      "f1_macro_desviacion": NaN
+    },
+    {
+      "nivel": "mapped",
+      "modelo": "f3",
+      "filas": 225,
+      "f1_macro_media": 0.12382165712186448,
+      "f1_macro_desviacion": 0.0065149152031155014
+    },
+    {
+      "nivel": "mapped",
+      "modelo": "e7",
+      "filas": 225,
+      "f1_macro_media": 0.04468208686758582,
+      "f1_macro_desviacion": 0.011335154911314859
+    },
+    {
+      "nivel": "nativegates",
+      "modelo": "gnn",
+      "filas": 232,
+      "f1_macro_media": 0.2903809359832074,
+      "f1_macro_desviacion": 0.05276961551438739
+    },
+    {
+      "nivel": "nativegates",
+      "modelo": "wl",
+      "filas": 232,
+      "f1_macro_media": 0.40560969690773435,
+      "f1_macro_desviacion": NaN
+    },
+    {
+      "nivel": "nativegates",
+      "modelo": "f3",
+      "filas": 232,
+      "f1_macro_media": 0.26824161343057557,
+      "f1_macro_desviacion": 0.018483682988505636
+    },
+    {
+      "nivel": "nativegates",
+      "modelo": "e7",
+      "filas": 232,
+      "f1_macro_media": 0.14657136719311903,
+      "f1_macro_desviacion": 0.008248422100841138
+    }
+  ]
+}

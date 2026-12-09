@@ -1,0 +1,7 @@
+conjunto,nivel,filas
+train,alg,3653
+train,indep,985
+val,alg,1559
+val,indep,270
+test,mapped,225
+test,nativegates,232
