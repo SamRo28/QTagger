@@ -328,6 +328,19 @@ def test_decision_rows_keep_escaped_pipes(tmp_path: Path) -> None:
     )
 
 
+def test_every_dated_row_of_the_decision_log_has_five_cells(repo_root: Path) -> None:
+    """A row with fewer cells is dropped by the parser without a word."""
+    from qcclass.demo.decisiones import DECISION_ROW, PIPE
+
+    text = (repo_root / "docs" / "DECISIONES.md").read_text(encoding="utf-8")
+    short = [
+        number
+        for number, line in enumerate(text.splitlines(), 1)
+        if (match := DECISION_ROW.match(line)) and len(PIPE.split(match.group(2))) != 4
+    ]
+    assert short == []
+
+
 # --------------------------------------------------------------------------------------------
 # Phases (schema 0.1.1)
 # --------------------------------------------------------------------------------------------

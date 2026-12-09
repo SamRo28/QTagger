@@ -249,9 +249,32 @@ fases:
   - id: "17"
     grupo: verdict
     nombre: Evaluación final única
-    estado: pending
-    equipos: []
-    metricas: []
+    estado: closed
+    inicio: "2026-12-09"
+    cierre: "2026-12-09"
+    commit_cierre: 81bb19e        # el código evaluado, en los tres lanzamientos; etiqueta evaluacion-final-v1
+    equipos: [m3pro, rtx3050]
+    horas_perdidas: 1.3           # dos fallos de segmentación (DECISIONES.md, 9-12)
+    # Sin experimentos de MLflow: sus runs solo cubren la subida final (horas en DECISIONES.md).
+    # Cifras de results/final/RESUMEN.md (test; diferencias d̂ en puntos de F1 macro).
+    metricas:
+      - {nombre: "C1 aleatorio, GNN − WL (no concluyente)", valor: -0.63, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
+      - {nombre: "C2 por_tamano, GNN − WL (no concluyente)", valor: 0.3, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
+      - {nombre: "C3 aleatorio, GNN − E7 (superior)", valor: 41.81, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
+      - {nombre: "S-a por_nivel, GNN − WL (inferior)", valor: -12.93, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
+      - {nombre: "F1 macro de algoritmo de la GNN, aleatorio", valor: 97.5, desviacion: 0.5, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "F1 macro de algoritmo de WL, aleatorio", valor: 98.2, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "F1 macro de algoritmo de la GNN, por_tamano", valor: 99.2, desviacion: 0.2, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "F1 macro de algoritmo de la GNN, por_nivel", valor: 25.2, desviacion: 3.4, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "σ combinada de la F1 de la GNN", valor: 1.53, unidad: "puntos", archivo: results/final/RESUMEN.md}
+      - {nombre: "AUROC de desconocidos, Mahalanobis", valor: 98.8, desviacion: 0.3, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "F1 «desconocido», Mahalanobis", valor: 86.4, desviacion: 0.8, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "Variantes etiquetadas con clase (test de aleatorio)", valor: 540, unidad: "variantes", archivo: results/final/RESUMEN.md}
+      - {nombre: "Variantes con bloque característico", valor: 306, unidad: "variantes", archivo: results/final/RESUMEN.md}
+      - {nombre: "AUROC macro del bloque, oclusión", valor: 70.6, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "AUROC macro del bloque, GNNExplainer", valor: 62.4, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "AUROC macro del bloque, gradientes integrados", valor: 57.7, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {nombre: "AUROC macro del bloque, referencia todas las CNOT", valor: 61.7, unidad: "%", archivo: results/final/RESUMEN.md}
 
   - id: "18"
     grupo: sharing

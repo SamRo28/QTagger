@@ -18,6 +18,17 @@
 !/results/dev/
 /results/dev/semillas/
 /results/dev/mlflow/
+# phase 17: the final evaluation (report, summary, tables, model hashes) and the test access
+# log; the predictions, unknown scores, attributions and MLflow queue stay in the backup
+# (~/respaldo/fase17_20261209_1825.tar.gz in the m3pro and the rtx3050)
+!/results/accesos_test.log
+!/results/final/
+/results/final/*
+!/results/final/RESUMEN.md
+!/results/final/resumen.json
+!/results/final/comparaciones.csv
+!/results/final/metricas.csv
+!/results/final/modelos.json
 
 # QTaggerDemo exports (qcclass exportar-demo; regenerated from results/)
 /exports/
