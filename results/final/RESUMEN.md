@@ -684,26 +684,26 @@ Observaciones para leer la tabla (no cambian el método):
 
 ### Motivos (todos)
 
-- **ae**: [#1](motivos/todos_ae_1.svg) 5 circ. CE; [#2](motivos/todos_ae_2.svg) 4 circ. AE; [#3](motivos/todos_ae_3.svg) 4 circ. QPE
-- **bmw_quark_cardinality**: [#1](motivos/todos_bmw_quark_cardinality_1.svg) 6 circ. CE; [#2](motivos/todos_bmw_quark_cardinality_2.svg) 4 circ. —; [#3](motivos/todos_bmw_quark_cardinality_3.svg) 4 circ. CE
-- **bv**: [#1](motivos/todos_bv_1.svg) 50 circ. CE; [#2](motivos/todos_bv_2.svg) 41 circ. CE,US; [#3](motivos/todos_bv_3.svg) 14 circ. CE
-- **cdkm_ripple_carry_adder**: [#1](motivos/todos_cdkm_ripple_carry_adder_1.svg) 4 circ. UNC; [#2](motivos/todos_cdkm_ripple_carry_adder_2.svg) 4 circ. UNC; [#3](motivos/todos_cdkm_ripple_carry_adder_3.svg) 4 circ. UNC
-- **dj**: [#1](motivos/todos_dj_1.svg) 77 circ. —; [#2](motivos/todos_dj_2.svg) 12 circ. CE; [#3](motivos/todos_dj_3.svg) 12 circ. CE
-- **ghz**: [#1](motivos/todos_ghz_1.svg) 3 circ. —; [#2](motivos/todos_ghz_2.svg) 2 circ. —; [#3](motivos/todos_ghz_3.svg) 1 circ. —
-- **graphstate**: [#1](motivos/todos_graphstate_1.svg) 6 circ. CE; [#2](motivos/todos_graphstate_2.svg) 4 circ. CE; [#3](motivos/todos_graphstate_3.svg) 3 circ. —
-- **grover**: [#1](motivos/todos_grover_1.svg) 20 circ. —; [#2](motivos/todos_grover_2.svg) 17 circ. UNC; [#3](motivos/todos_grover_3.svg) 17 circ. CE,UNC
-- **qaoa**: [#1](motivos/todos_qaoa_1.svg) 20 circ. CE,US; [#2](motivos/todos_qaoa_2.svg) 19 circ. CE,US; [#3](motivos/todos_qaoa_3.svg) 12 circ. —
-- **qft**: [#1](motivos/todos_qft_1.svg) 5 circ. —; [#2](motivos/todos_qft_2.svg) 4 circ. CE,US; [#3](motivos/todos_qft_3.svg) 4 circ. —
-- **qftentangled**: [#1](motivos/todos_qftentangled_1.svg) 4 circ. —; [#2](motivos/todos_qftentangled_2.svg) 4 circ. —; [#3](motivos/todos_qftentangled_3.svg) 2 circ. CE,US
-- **qnn**: [#1](motivos/todos_qnn_1.svg) 13 circ. AE; [#2](motivos/todos_qnn_2.svg) 9 circ. AE,CE; [#3](motivos/todos_qnn_3.svg) 9 circ. AE,CE
-- **qpeexact**: [#1](motivos/todos_qpeexact_1.svg) 6 circ. QPE; [#2](motivos/todos_qpeexact_2.svg) 4 circ. —; [#3](motivos/todos_qpeexact_3.svg) 3 circ. CE,QPE
-- **qpeinexact**: [#1](motivos/todos_qpeinexact_1.svg) 5 circ. QPE; [#2](motivos/todos_qpeinexact_2.svg) 3 circ. CE,QPE; [#3](motivos/todos_qpeinexact_3.svg) 3 circ. CE,US
-- **simon**: [#1](motivos/todos_simon_1.svg) 10 circ. —; [#2](motivos/todos_simon_2.svg) 6 circ. CE; [#3](motivos/todos_simon_3.svg) 6 circ. CE
-- **superdense_coding**: [#1](motivos/todos_superdense_coding_1.svg) 3 circ. UNC; [#2](motivos/todos_superdense_coding_2.svg) 3 circ. UNC; [#3](motivos/todos_superdense_coding_3.svg) 1 circ. UNC
-- **vqe_real_amp**: [#1](motivos/todos_vqe_real_amp_1.svg) 18 circ. AE,CE; [#2](motivos/todos_vqe_real_amp_2.svg) 11 circ. CE; [#3](motivos/todos_vqe_real_amp_3.svg) 7 circ. AE,CE
-- **vqe_su2**: [#1](motivos/todos_vqe_su2_1.svg) 14 circ. AE; [#2](motivos/todos_vqe_su2_2.svg) 14 circ. AE; [#3](motivos/todos_vqe_su2_3.svg) 14 circ. AE
-- **vqe_two_local**: [#1](motivos/todos_vqe_two_local_1.svg) 25 circ. AE; [#2](motivos/todos_vqe_two_local_2.svg) 21 circ. AE,CE; [#3](motivos/todos_vqe_two_local_3.svg) 14 circ. AE,CE
-- **wstate**: [#1](motivos/todos_wstate_1.svg) 6 circ. AE,CE; [#2](motivos/todos_wstate_2.svg) 5 circ. AE,CE; [#3](motivos/todos_wstate_3.svg) 4 circ. —
+- **ae**: [#1](explicabilidad/motivos/todos_ae_1.svg) 5 circ. CE; [#2](explicabilidad/motivos/todos_ae_2.svg) 4 circ. AE; [#3](explicabilidad/motivos/todos_ae_3.svg) 4 circ. QPE
+- **bmw_quark_cardinality**: [#1](explicabilidad/motivos/todos_bmw_quark_cardinality_1.svg) 6 circ. CE; [#2](explicabilidad/motivos/todos_bmw_quark_cardinality_2.svg) 4 circ. —; [#3](explicabilidad/motivos/todos_bmw_quark_cardinality_3.svg) 4 circ. CE
+- **bv**: [#1](explicabilidad/motivos/todos_bv_1.svg) 50 circ. CE; [#2](explicabilidad/motivos/todos_bv_2.svg) 41 circ. CE,US; [#3](explicabilidad/motivos/todos_bv_3.svg) 14 circ. CE
+- **cdkm_ripple_carry_adder**: [#1](explicabilidad/motivos/todos_cdkm_ripple_carry_adder_1.svg) 4 circ. UNC; [#2](explicabilidad/motivos/todos_cdkm_ripple_carry_adder_2.svg) 4 circ. UNC; [#3](explicabilidad/motivos/todos_cdkm_ripple_carry_adder_3.svg) 4 circ. UNC
+- **dj**: [#1](explicabilidad/motivos/todos_dj_1.svg) 77 circ. —; [#2](explicabilidad/motivos/todos_dj_2.svg) 12 circ. CE; [#3](explicabilidad/motivos/todos_dj_3.svg) 12 circ. CE
+- **ghz**: [#1](explicabilidad/motivos/todos_ghz_1.svg) 3 circ. —; [#2](explicabilidad/motivos/todos_ghz_2.svg) 2 circ. —; [#3](explicabilidad/motivos/todos_ghz_3.svg) 1 circ. —
+- **graphstate**: [#1](explicabilidad/motivos/todos_graphstate_1.svg) 6 circ. CE; [#2](explicabilidad/motivos/todos_graphstate_2.svg) 4 circ. CE; [#3](explicabilidad/motivos/todos_graphstate_3.svg) 3 circ. —
+- **grover**: [#1](explicabilidad/motivos/todos_grover_1.svg) 20 circ. —; [#2](explicabilidad/motivos/todos_grover_2.svg) 17 circ. UNC; [#3](explicabilidad/motivos/todos_grover_3.svg) 17 circ. CE,UNC
+- **qaoa**: [#1](explicabilidad/motivos/todos_qaoa_1.svg) 20 circ. CE,US; [#2](explicabilidad/motivos/todos_qaoa_2.svg) 19 circ. CE,US; [#3](explicabilidad/motivos/todos_qaoa_3.svg) 12 circ. —
+- **qft**: [#1](explicabilidad/motivos/todos_qft_1.svg) 5 circ. —; [#2](explicabilidad/motivos/todos_qft_2.svg) 4 circ. CE,US; [#3](explicabilidad/motivos/todos_qft_3.svg) 4 circ. —
+- **qftentangled**: [#1](explicabilidad/motivos/todos_qftentangled_1.svg) 4 circ. —; [#2](explicabilidad/motivos/todos_qftentangled_2.svg) 4 circ. —; [#3](explicabilidad/motivos/todos_qftentangled_3.svg) 2 circ. CE,US
+- **qnn**: [#1](explicabilidad/motivos/todos_qnn_1.svg) 13 circ. AE; [#2](explicabilidad/motivos/todos_qnn_2.svg) 9 circ. AE,CE; [#3](explicabilidad/motivos/todos_qnn_3.svg) 9 circ. AE,CE
+- **qpeexact**: [#1](explicabilidad/motivos/todos_qpeexact_1.svg) 6 circ. QPE; [#2](explicabilidad/motivos/todos_qpeexact_2.svg) 4 circ. —; [#3](explicabilidad/motivos/todos_qpeexact_3.svg) 3 circ. CE,QPE
+- **qpeinexact**: [#1](explicabilidad/motivos/todos_qpeinexact_1.svg) 5 circ. QPE; [#2](explicabilidad/motivos/todos_qpeinexact_2.svg) 3 circ. CE,QPE; [#3](explicabilidad/motivos/todos_qpeinexact_3.svg) 3 circ. CE,US
+- **simon**: [#1](explicabilidad/motivos/todos_simon_1.svg) 10 circ. —; [#2](explicabilidad/motivos/todos_simon_2.svg) 6 circ. CE; [#3](explicabilidad/motivos/todos_simon_3.svg) 6 circ. CE
+- **superdense_coding**: [#1](explicabilidad/motivos/todos_superdense_coding_1.svg) 3 circ. UNC; [#2](explicabilidad/motivos/todos_superdense_coding_2.svg) 3 circ. UNC; [#3](explicabilidad/motivos/todos_superdense_coding_3.svg) 1 circ. UNC
+- **vqe_real_amp**: [#1](explicabilidad/motivos/todos_vqe_real_amp_1.svg) 18 circ. AE,CE; [#2](explicabilidad/motivos/todos_vqe_real_amp_2.svg) 11 circ. CE; [#3](explicabilidad/motivos/todos_vqe_real_amp_3.svg) 7 circ. AE,CE
+- **vqe_su2**: [#1](explicabilidad/motivos/todos_vqe_su2_1.svg) 14 circ. AE; [#2](explicabilidad/motivos/todos_vqe_su2_2.svg) 14 circ. AE; [#3](explicabilidad/motivos/todos_vqe_su2_3.svg) 14 circ. AE
+- **vqe_two_local**: [#1](explicabilidad/motivos/todos_vqe_two_local_1.svg) 25 circ. AE; [#2](explicabilidad/motivos/todos_vqe_two_local_2.svg) 21 circ. AE,CE; [#3](explicabilidad/motivos/todos_vqe_two_local_3.svg) 14 circ. AE,CE
+- **wstate**: [#1](explicabilidad/motivos/todos_wstate_1.svg) 6 circ. AE,CE; [#2](explicabilidad/motivos/todos_wstate_2.svg) 5 circ. AE,CE; [#3](explicabilidad/motivos/todos_wstate_3.svg) 4 circ. —
 
 Patrones esperados en los 3 motivos más frecuentes, nivel principal:
 
@@ -745,26 +745,26 @@ Patrones esperados en los 3 motivos más frecuentes, nivel secundario (incluye a
 
 ### Motivos (bien clasificados)
 
-- **ae**: [#1](motivos/bien_clasificados_ae_1.svg) 5 circ. CE; [#2](motivos/bien_clasificados_ae_2.svg) 4 circ. AE; [#3](motivos/bien_clasificados_ae_3.svg) 4 circ. QPE
-- **bmw_quark_cardinality**: [#1](motivos/bien_clasificados_bmw_quark_cardinality_1.svg) 6 circ. CE; [#2](motivos/bien_clasificados_bmw_quark_cardinality_2.svg) 4 circ. —; [#3](motivos/bien_clasificados_bmw_quark_cardinality_3.svg) 4 circ. CE
-- **bv**: [#1](motivos/bien_clasificados_bv_1.svg) 50 circ. CE; [#2](motivos/bien_clasificados_bv_2.svg) 41 circ. CE,US; [#3](motivos/bien_clasificados_bv_3.svg) 14 circ. CE
-- **cdkm_ripple_carry_adder**: [#1](motivos/bien_clasificados_cdkm_ripple_carry_adder_1.svg) 4 circ. UNC; [#2](motivos/bien_clasificados_cdkm_ripple_carry_adder_2.svg) 4 circ. UNC; [#3](motivos/bien_clasificados_cdkm_ripple_carry_adder_3.svg) 4 circ. UNC
-- **dj**: [#1](motivos/bien_clasificados_dj_1.svg) 77 circ. —; [#2](motivos/bien_clasificados_dj_2.svg) 12 circ. CE; [#3](motivos/bien_clasificados_dj_3.svg) 12 circ. CE
-- **ghz**: [#1](motivos/bien_clasificados_ghz_1.svg) 3 circ. —; [#2](motivos/bien_clasificados_ghz_2.svg) 2 circ. —; [#3](motivos/bien_clasificados_ghz_3.svg) 1 circ. —
-- **graphstate**: [#1](motivos/bien_clasificados_graphstate_1.svg) 6 circ. CE; [#2](motivos/bien_clasificados_graphstate_2.svg) 4 circ. CE; [#3](motivos/bien_clasificados_graphstate_3.svg) 3 circ. —
-- **grover**: [#1](motivos/bien_clasificados_grover_1.svg) 20 circ. —; [#2](motivos/bien_clasificados_grover_2.svg) 17 circ. UNC; [#3](motivos/bien_clasificados_grover_3.svg) 17 circ. CE,UNC
-- **qaoa**: [#1](motivos/bien_clasificados_qaoa_1.svg) 20 circ. CE,US; [#2](motivos/bien_clasificados_qaoa_2.svg) 19 circ. CE,US; [#3](motivos/bien_clasificados_qaoa_3.svg) 12 circ. —
-- **qft**: [#1](motivos/bien_clasificados_qft_1.svg) 5 circ. —; [#2](motivos/bien_clasificados_qft_2.svg) 4 circ. CE,US; [#3](motivos/bien_clasificados_qft_3.svg) 4 circ. —
-- **qftentangled**: [#1](motivos/bien_clasificados_qftentangled_1.svg) 4 circ. —; [#2](motivos/bien_clasificados_qftentangled_2.svg) 4 circ. —; [#3](motivos/bien_clasificados_qftentangled_3.svg) 2 circ. CE,US
-- **qnn**: [#1](motivos/bien_clasificados_qnn_1.svg) 13 circ. AE; [#2](motivos/bien_clasificados_qnn_2.svg) 9 circ. AE,CE; [#3](motivos/bien_clasificados_qnn_3.svg) 9 circ. AE,CE
-- **qpeexact**: [#1](motivos/bien_clasificados_qpeexact_1.svg) 5 circ. QPE; [#2](motivos/bien_clasificados_qpeexact_2.svg) 4 circ. —; [#3](motivos/bien_clasificados_qpeexact_3.svg) 3 circ. CE,QPE
-- **qpeinexact**: [#1](motivos/bien_clasificados_qpeinexact_1.svg) 5 circ. QPE; [#2](motivos/bien_clasificados_qpeinexact_2.svg) 3 circ. CE,QPE; [#3](motivos/bien_clasificados_qpeinexact_3.svg) 3 circ. CE,US
-- **simon**: [#1](motivos/bien_clasificados_simon_1.svg) 10 circ. —; [#2](motivos/bien_clasificados_simon_2.svg) 6 circ. CE; [#3](motivos/bien_clasificados_simon_3.svg) 6 circ. CE
-- **superdense_coding**: [#1](motivos/bien_clasificados_superdense_coding_1.svg) 3 circ. UNC; [#2](motivos/bien_clasificados_superdense_coding_2.svg) 3 circ. UNC; [#3](motivos/bien_clasificados_superdense_coding_3.svg) 1 circ. UNC
-- **vqe_real_amp**: [#1](motivos/bien_clasificados_vqe_real_amp_1.svg) 18 circ. AE,CE; [#2](motivos/bien_clasificados_vqe_real_amp_2.svg) 11 circ. CE; [#3](motivos/bien_clasificados_vqe_real_amp_3.svg) 7 circ. AE,CE
-- **vqe_su2**: [#1](motivos/bien_clasificados_vqe_su2_1.svg) 14 circ. AE; [#2](motivos/bien_clasificados_vqe_su2_2.svg) 14 circ. AE; [#3](motivos/bien_clasificados_vqe_su2_3.svg) 14 circ. AE
-- **vqe_two_local**: [#1](motivos/bien_clasificados_vqe_two_local_1.svg) 25 circ. AE; [#2](motivos/bien_clasificados_vqe_two_local_2.svg) 21 circ. AE,CE; [#3](motivos/bien_clasificados_vqe_two_local_3.svg) 14 circ. AE,CE
-- **wstate**: [#1](motivos/bien_clasificados_wstate_1.svg) 6 circ. AE,CE; [#2](motivos/bien_clasificados_wstate_2.svg) 5 circ. AE,CE; [#3](motivos/bien_clasificados_wstate_3.svg) 4 circ. —
+- **ae**: [#1](explicabilidad/motivos/bien_clasificados_ae_1.svg) 5 circ. CE; [#2](explicabilidad/motivos/bien_clasificados_ae_2.svg) 4 circ. AE; [#3](explicabilidad/motivos/bien_clasificados_ae_3.svg) 4 circ. QPE
+- **bmw_quark_cardinality**: [#1](explicabilidad/motivos/bien_clasificados_bmw_quark_cardinality_1.svg) 6 circ. CE; [#2](explicabilidad/motivos/bien_clasificados_bmw_quark_cardinality_2.svg) 4 circ. —; [#3](explicabilidad/motivos/bien_clasificados_bmw_quark_cardinality_3.svg) 4 circ. CE
+- **bv**: [#1](explicabilidad/motivos/bien_clasificados_bv_1.svg) 50 circ. CE; [#2](explicabilidad/motivos/bien_clasificados_bv_2.svg) 41 circ. CE,US; [#3](explicabilidad/motivos/bien_clasificados_bv_3.svg) 14 circ. CE
+- **cdkm_ripple_carry_adder**: [#1](explicabilidad/motivos/bien_clasificados_cdkm_ripple_carry_adder_1.svg) 4 circ. UNC; [#2](explicabilidad/motivos/bien_clasificados_cdkm_ripple_carry_adder_2.svg) 4 circ. UNC; [#3](explicabilidad/motivos/bien_clasificados_cdkm_ripple_carry_adder_3.svg) 4 circ. UNC
+- **dj**: [#1](explicabilidad/motivos/bien_clasificados_dj_1.svg) 77 circ. —; [#2](explicabilidad/motivos/bien_clasificados_dj_2.svg) 12 circ. CE; [#3](explicabilidad/motivos/bien_clasificados_dj_3.svg) 12 circ. CE
+- **ghz**: [#1](explicabilidad/motivos/bien_clasificados_ghz_1.svg) 3 circ. —; [#2](explicabilidad/motivos/bien_clasificados_ghz_2.svg) 2 circ. —; [#3](explicabilidad/motivos/bien_clasificados_ghz_3.svg) 1 circ. —
+- **graphstate**: [#1](explicabilidad/motivos/bien_clasificados_graphstate_1.svg) 6 circ. CE; [#2](explicabilidad/motivos/bien_clasificados_graphstate_2.svg) 4 circ. CE; [#3](explicabilidad/motivos/bien_clasificados_graphstate_3.svg) 3 circ. —
+- **grover**: [#1](explicabilidad/motivos/bien_clasificados_grover_1.svg) 20 circ. —; [#2](explicabilidad/motivos/bien_clasificados_grover_2.svg) 17 circ. UNC; [#3](explicabilidad/motivos/bien_clasificados_grover_3.svg) 17 circ. CE,UNC
+- **qaoa**: [#1](explicabilidad/motivos/bien_clasificados_qaoa_1.svg) 20 circ. CE,US; [#2](explicabilidad/motivos/bien_clasificados_qaoa_2.svg) 19 circ. CE,US; [#3](explicabilidad/motivos/bien_clasificados_qaoa_3.svg) 12 circ. —
+- **qft**: [#1](explicabilidad/motivos/bien_clasificados_qft_1.svg) 5 circ. —; [#2](explicabilidad/motivos/bien_clasificados_qft_2.svg) 4 circ. CE,US; [#3](explicabilidad/motivos/bien_clasificados_qft_3.svg) 4 circ. —
+- **qftentangled**: [#1](explicabilidad/motivos/bien_clasificados_qftentangled_1.svg) 4 circ. —; [#2](explicabilidad/motivos/bien_clasificados_qftentangled_2.svg) 4 circ. —; [#3](explicabilidad/motivos/bien_clasificados_qftentangled_3.svg) 2 circ. CE,US
+- **qnn**: [#1](explicabilidad/motivos/bien_clasificados_qnn_1.svg) 13 circ. AE; [#2](explicabilidad/motivos/bien_clasificados_qnn_2.svg) 9 circ. AE,CE; [#3](explicabilidad/motivos/bien_clasificados_qnn_3.svg) 9 circ. AE,CE
+- **qpeexact**: [#1](explicabilidad/motivos/bien_clasificados_qpeexact_1.svg) 5 circ. QPE; [#2](explicabilidad/motivos/bien_clasificados_qpeexact_2.svg) 4 circ. —; [#3](explicabilidad/motivos/bien_clasificados_qpeexact_3.svg) 3 circ. CE,QPE
+- **qpeinexact**: [#1](explicabilidad/motivos/bien_clasificados_qpeinexact_1.svg) 5 circ. QPE; [#2](explicabilidad/motivos/bien_clasificados_qpeinexact_2.svg) 3 circ. CE,QPE; [#3](explicabilidad/motivos/bien_clasificados_qpeinexact_3.svg) 3 circ. CE,US
+- **simon**: [#1](explicabilidad/motivos/bien_clasificados_simon_1.svg) 10 circ. —; [#2](explicabilidad/motivos/bien_clasificados_simon_2.svg) 6 circ. CE; [#3](explicabilidad/motivos/bien_clasificados_simon_3.svg) 6 circ. CE
+- **superdense_coding**: [#1](explicabilidad/motivos/bien_clasificados_superdense_coding_1.svg) 3 circ. UNC; [#2](explicabilidad/motivos/bien_clasificados_superdense_coding_2.svg) 3 circ. UNC; [#3](explicabilidad/motivos/bien_clasificados_superdense_coding_3.svg) 1 circ. UNC
+- **vqe_real_amp**: [#1](explicabilidad/motivos/bien_clasificados_vqe_real_amp_1.svg) 18 circ. AE,CE; [#2](explicabilidad/motivos/bien_clasificados_vqe_real_amp_2.svg) 11 circ. CE; [#3](explicabilidad/motivos/bien_clasificados_vqe_real_amp_3.svg) 7 circ. AE,CE
+- **vqe_su2**: [#1](explicabilidad/motivos/bien_clasificados_vqe_su2_1.svg) 14 circ. AE; [#2](explicabilidad/motivos/bien_clasificados_vqe_su2_2.svg) 14 circ. AE; [#3](explicabilidad/motivos/bien_clasificados_vqe_su2_3.svg) 14 circ. AE
+- **vqe_two_local**: [#1](explicabilidad/motivos/bien_clasificados_vqe_two_local_1.svg) 25 circ. AE; [#2](explicabilidad/motivos/bien_clasificados_vqe_two_local_2.svg) 21 circ. AE,CE; [#3](explicabilidad/motivos/bien_clasificados_vqe_two_local_3.svg) 14 circ. AE,CE
+- **wstate**: [#1](explicabilidad/motivos/bien_clasificados_wstate_1.svg) 6 circ. AE,CE; [#2](explicabilidad/motivos/bien_clasificados_wstate_2.svg) 5 circ. AE,CE; [#3](explicabilidad/motivos/bien_clasificados_wstate_3.svg) 4 circ. —
 
 Patrones esperados en los 3 motivos más frecuentes, nivel principal:
 

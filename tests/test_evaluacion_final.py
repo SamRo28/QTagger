@@ -303,3 +303,22 @@ def test_the_phase_16_report_is_rendered_from_its_versioned_summary(repo_root: P
     assert report == (root / "RESUMEN.md").read_text(encoding="utf-8")
     assert "gradientes_integrados: no localiza el bloque" in report
     assert "## Motivos (bien clasificados)" in report
+
+
+def test_the_final_report_is_rendered_from_its_versioned_summary(repo_root: Path) -> None:
+    """``results/final/RESUMEN.md`` comes from ``resumen.json`` and every motif link opens a
+    versioned drawing."""
+    import json
+    import re
+
+    from qcclass.final.ejecutar import EXPLAIN_DIR
+    from qcclass.final.informe import EXPLAIN_LINKS, render_report
+
+    assert EXPLAIN_LINKS == EXPLAIN_DIR
+    root = repo_root / "results/final"
+    summary = json.loads((root / "resumen.json").read_text(encoding="utf-8"))
+    report = render_report(summary)
+    assert report == (root / "RESUMEN.md").read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^)]+\.svg)\)", report)
+    assert len(links) == 120
+    assert all((root / link).is_file() for link in links)

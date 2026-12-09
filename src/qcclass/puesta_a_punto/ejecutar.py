@@ -838,11 +838,15 @@ DETECTOR_TEXT = (
 
 
 def explainability_lines(
-    summary: dict[str, Any], detector_text: str = DETECTOR_TEXT, heading: str = "##"
+    summary: dict[str, Any],
+    detector_text: str = DETECTOR_TEXT,
+    heading: str = "##",
+    links: str = "",
 ) -> list[str]:
     """Sections shared by the reports of the phases 16 and 17: detector check, signatures,
     block metrics with their reading, spread between seeds, motifs and patterns (headings
-    at ``heading``)."""
+    at ``heading``; ``links`` is the folder of the analysis seen from the report, so that
+    the motif drawings open)."""
     block = summary["bloque_caracteristico"]
     lines: list[str] = []
     if "parada" in summary:
@@ -909,7 +913,7 @@ def explainability_lines(
         lines += ["", f"{heading} Motivos ({subset.replace('_', ' ')})", ""]
         for name, rows in summary["motivos"][subset]["motivos"].items():
             shown = "; ".join(
-                f"[#{i}]({row['dibujo']}) {row['circuitos']} circ. "
+                f"[#{i}]({links}{row['dibujo']}) {row['circuitos']} circ. "
                 f"{','.join(row['patrones']) or '—'}"
                 for i, row in enumerate(rows, start=1)
             )

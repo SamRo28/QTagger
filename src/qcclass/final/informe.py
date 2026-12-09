@@ -5,6 +5,7 @@ from typing import Any
 
 from qcclass.evaluacion.metricas import METRICS
 
+EXPLAIN_LINKS = "explicabilidad"  # = ejecutar.EXPLAIN_DIR: where the motif drawings are
 MODEL_ORDER = ("gnn", "wl", "f3", "e7")
 MODEL_NAMES = {"gnn": "GNN", "wl": "WL", "f3": "F3", "e7": "E7"}
 METRIC_NAMES = {
@@ -389,5 +390,6 @@ def render_report(summary: dict[str, Any]) -> str:
             "17 (enmienda 1): solo los pares válidos entran en la comparación de patrones."
         ),
         heading="###",
+        links=f"{EXPLAIN_LINKS}/",
     )
     return "\n".join(lines) + "\n"

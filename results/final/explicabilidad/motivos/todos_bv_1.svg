@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="264" font-family="sans-serif" font-size="11">
+<text x="8" y="18" font-size="12">bv #1: 50 circuitos</text>
+<line x1="50" y1="68.0" x2="350" y2="68.0" stroke="#888"/>
+<text x="8" y="72.0">q18</text>
+<line x1="50" y1="124.0" x2="350" y2="124.0" stroke="#888"/>
+<text x="8" y="128.0">q20</text>
+<line x1="50" y1="180.0" x2="350" y2="180.0" stroke="#888"/>
+<text x="8" y="184.0">q21</text>
+<line x1="50" y1="236.0" x2="350" y2="236.0" stroke="#888"/>
+<text x="8" y="240.0">q23</text>
+<rect x="66.0" y="56.0" width="44" height="24" fill="white" stroke="#222"/>
+<text x="88.0" y="72.0" text-anchor="middle">rz 4</text>
+<rect x="66.0" y="112.0" width="44" height="24" fill="white" stroke="#222"/>
+<text x="88.0" y="128.0" text-anchor="middle">rz 4</text>
+<rect x="66.0" y="168.0" width="44" height="24" fill="white" stroke="#222"/>
+<text x="88.0" y="184.0" text-anchor="middle">rz 4</text>
+<line x1="144.0" y1="68.0" x2="144.0" y2="236.0" stroke="#222"/>
+<circle cx="144.0" cy="68.0" r="4" fill="#222"/>
+<circle cx="144.0" cy="236.0" r="9" fill="white" stroke="#222"/><line x1="135.0" y1="236.0" x2="153.0" y2="236.0" stroke="#222"/><line x1="144.0" y1="227.0" x2="144.0" y2="245.0" stroke="#222"/>
+<line x1="200.0" y1="124.0" x2="200.0" y2="236.0" stroke="#222"/>
+<circle cx="200.0" cy="124.0" r="4" fill="#222"/>
+<circle cx="200.0" cy="236.0" r="9" fill="white" stroke="#222"/><line x1="191.0" y1="236.0" x2="209.0" y2="236.0" stroke="#222"/><line x1="200.0" y1="227.0" x2="200.0" y2="245.0" stroke="#222"/>
+<line x1="256.0" y1="180.0" x2="256.0" y2="236.0" stroke="#222"/>
+<circle cx="256.0" cy="180.0" r="4" fill="#222"/>
+<circle cx="256.0" cy="236.0" r="9" fill="white" stroke="#222"/><line x1="247.0" y1="236.0" x2="265.0" y2="236.0" stroke="#222"/><line x1="256.0" y1="227.0" x2="256.0" y2="245.0" stroke="#222"/>
+<rect x="178.0" y="56.0" width="44" height="24" fill="white" stroke="#222"/>
+<text x="200.0" y="72.0" text-anchor="middle">rz 4</text>
+<rect x="234.0" y="112.0" width="44" height="24" fill="white" stroke="#222"/>
+<text x="256.0" y="128.0" text-anchor="middle">rz 4</text>
+<rect x="290.0" y="168.0" width="44" height="24" fill="white" stroke="#222"/>
+<text x="312.0" y="184.0" text-anchor="middle">rz 4</text>
+</svg>

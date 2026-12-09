@@ -29,6 +29,9 @@
 !/results/final/comparaciones.csv
 !/results/final/metricas.csv
 !/results/final/modelos.json
+!/results/final/explicabilidad/
+/results/final/explicabilidad/*
+!/results/final/explicabilidad/motivos/
 
 # QTaggerDemo exports (qcclass exportar-demo; regenerated from results/)
 /exports/
