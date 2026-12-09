@@ -1,0 +1,67 @@
+# Phase 17: the single final evaluation (docs/PLAN_ANALISIS.md, tag preregistro-v1.1).
+#
+# qcclass evaluar-final --ensayo        the same code on val (results/ensayo/), no access to test
+# qcclass evaluar-final --evaluar-test  the real run, once (results/final/)
+#
+# Every value here is fixed by the pre-registration; tests/test_evaluacion_final.py checks them.
+
+nombre: evaluacion_final
+experimento_mlflow: evaluacion_final
+etiqueta_preregistro: preregistro-v1.1
+modelos_finales: configs/experimentos/modelos_finales.yaml   # finalists, seeds, protocols
+
+# 2.1 (D3): paired bootstrap; seeds derive_seed(semilla of evaluacion.yaml, "final", <id>)
+bootstrap:
+  remuestreos: 10000
+  nivel: 0.95                 # interval reported with every difference
+  nivel_equivalencia: 0.90    # 2.3: the practical verdict uses the 90 % interval (TOST)
+  margen_equivalencia: 0.01   # ±1 point of macro F1 (D6)
+  alfa: 0.05
+
+# 2.2: the Holm family (GNN > rival)
+principales:
+  C1: {modelo: gnn, rival: wl, protocolo: aleatorio}
+  C2: {modelo: gnn, rival: wl, protocolo: por_tamano}
+  C3: {modelo: gnn, rival: e7, protocolo: aleatorio}
+
+# 2.4: secondary hypotheses (GNN > WL), unadjusted p-value
+secundarias:
+  S-a: {modelo: gnn, rival: wl, protocolo: por_nivel, filas: todas}
+  S-b: {modelo: gnn, rival: wl, protocolo: aleatorio, filas: mapped}
+  S-c: {modelo: gnn, rival: wl, protocolo: aleatorio, filas: todas, clases: clases_angulos}
+clases_angulos: results/preregistro/clases_angulos.csv   # the 12 classes of S-c (incluida)
+
+# 2.4: exploratory comparisons (the two named in the plan: GNN vs F3, here in every protocol,
+# and GNN vs WL in oraculos_no_vistos)
+exploratorias:
+  E-f3-aleatorio: {modelo: gnn, rival: f3, protocolo: aleatorio}
+  E-f3-por_tamano: {modelo: gnn, rival: f3, protocolo: por_tamano}
+  E-f3-oraculos_no_vistos: {modelo: gnn, rival: f3, protocolo: oraculos_no_vistos}
+  E-f3-por_nivel: {modelo: gnn, rival: f3, protocolo: por_nivel}
+  E-wl-oraculos_no_vistos: {modelo: gnn, rival: wl, protocolo: oraculos_no_vistos}
+
+# 3: the protocol whose family head is not reported (a single family)
+sin_cabeza_familia: [oraculos_no_vistos]
+
+# The phase 16 summary (<resultados>/dev/resumen.json, versioned) gives the per-seed unknown
+# thresholds (sec. 6) and the detector table of amendment 1 (only the valid pairs enter the
+# pattern comparison of sec. 5.2).
+
+# 6: unknowns (abierto)
+desconocidos:
+  protocolo: abierto
+  tolerancia_umbral: 0.001                      # recomputed val threshold vs phase 16 (relative)
+  desconocidos_esperados: 471                   # D7, without evaluation-only variants
+  familia_esperada:                             # family accuracy (sec. 6)
+    hhl: qft_fase
+    hrs_cumulative_multiplier: aritmetica
+  sin_familia: [randomcircuit]                  # negative control
+  hdbscan:
+    min_cluster_size: 10
+    min_samples: 5
+    cluster_selection_method: eom
+
+# 5: explainability on the final models of aleatorio, with the settings of phase 16
+explicabilidad:
+  protocolo: aleatorio
+  configuracion: configs/experimentos/puesta_a_punto.yaml

@@ -13,6 +13,11 @@
 !/results/preregistro/
 /results/baseline/estudios/
 /results/baseline/cache/
+# phase 16 report: RESUMEN.md, resumen.json, the detector table and the motif drawings;
+# not the per-seed attributions nor the MLflow queue
+!/results/dev/
+/results/dev/semillas/
+/results/dev/mlflow/
 
 # QTaggerDemo exports (qcclass exportar-demo; regenerated from results/)
 /exports/

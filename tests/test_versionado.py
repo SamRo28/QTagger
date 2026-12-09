@@ -4,6 +4,7 @@ import importlib.metadata
 import json
 import logging
 import platform
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -101,7 +102,7 @@ def test_train_and_val_need_no_flag_and_leave_no_trace(versioned: DatasetConfig)
 @pytest.fixture
 def permit(versioned: DatasetConfig, monkeypatch: pytest.MonkeyPatch) -> FinalEvaluationPermit:
     """A final-evaluation permit, as if the pre-registration tag existed."""
-    monkeypatch.setattr(versionado, "_tag_exists", lambda root, tag: True)
+    monkeypatch.setattr(versionado, "check_preregistration", lambda root: "abc")
     return final_evaluation_permit(versioned, "evaluar-final")
 
 
@@ -118,9 +119,9 @@ def test_permit_only_for_the_final_command_after_preregistration(
     versioned: DatasetConfig, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(versionado, "_tag_exists", lambda root, tag: False)
-    with pytest.raises(LockedTestSetError, match="preregistro-v1"):
+    with pytest.raises(LockedTestSetError, match="preregistro-v1.1"):
         final_evaluation_permit(versioned, "evaluar-final")
-    monkeypatch.setattr(versionado, "_tag_exists", lambda root, tag: True)
+    monkeypatch.setattr(versionado, "check_preregistration", lambda root: "abc")
     with pytest.raises(LockedTestSetError, match="only"):
         final_evaluation_permit(versioned, "entrenar")
     forged = FinalEvaluationPermit("evaluar-final", "preregistro-v1", object())
@@ -197,3 +198,27 @@ def test_other_library_version_only_warns(
     with caplog.at_level(logging.WARNING):
         begin_experiment(versioned, "exp-1")
     assert "library version differs" in caplog.text
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+def test_the_plan_must_be_byte_identical_to_the_tagged_one(tmp_path: Path) -> None:
+    from qcclass.versionado import PREREGISTRATION_FILE, check_preregistration
+
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "config", "user.email", "t@t")
+    _git(tmp_path, "config", "user.name", "t")
+    plan = tmp_path / PREREGISTRATION_FILE
+    plan.parent.mkdir(parents=True)
+    plan.write_bytes(b"plan\n")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-q", "-m", "plan")
+    with pytest.raises(LockedTestSetError, match="does not exist"):
+        check_preregistration(tmp_path, "v-test")
+    _git(tmp_path, "tag", "-a", "v-test", "-m", "t")
+    assert len(check_preregistration(tmp_path, "v-test")) == 40
+    plan.write_bytes(b"plan \n")  # one byte more, not committed
+    with pytest.raises(LockedTestSetError, match="differs"):
+        check_preregistration(tmp_path, "v-test")

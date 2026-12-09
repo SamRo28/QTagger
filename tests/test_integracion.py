@@ -416,6 +416,91 @@ prueba:
     }
     assert (config.rutas.resultados / "dev" / "RESUMEN.md").is_file()
     assert not (config.rutas.resultados / "accesos_test.log").exists()
+    # phase 17 rehearsal on val with the probe models (MLflow still down): the same code,
+    # never the test set
+    from qcclass.entrenamiento import modelos_finales
+    from qcclass.final import ejecutar as final_run
+
+    monkeypatch.setattr(final_run, "check_preregistration", lambda root, tag: "0" * 40)
+    monkeypatch.setattr(
+        modelos_finales, "require_clean_tree", lambda root: {"git_commit": "0" * 40}
+    )
+    evaluated = tmp_path / "finales_evaluados.yaml"
+    evaluated.write_text(
+        f"""
+nombre: finales_mini
+experimento_mlflow: finales_mini
+gnn:
+  configuracion: {gnn}
+  semillas: [100]
+  protocolos: [abierto, aleatorio]
+  solo_train: [abierto]
+linea_base:
+  configuracion: {baseline}
+  estudios: {{e7: {studies["e7"][0]}, wl: {studies["wl"][0]}}}
+  semillas: [100, 101, 102]
+  comprobar_determinismo: [wl]
+  protocolos: [aleatorio]
+prueba:
+  experimento_mlflow: finales_mini_prueba
+  epocas: 2
+  semillas: [100]
+  protocolos_linea_base: [aleatorio]
+  semillas_linea_base: [100, 101, 102]
+"""
+    )
+    phase17 = tmp_path / "evaluacion_final.yaml"
+    text = (repo_root / "configs/experimentos/evaluacion_final.yaml").read_text()
+    text = text.replace("configs/experimentos/modelos_finales.yaml", str(evaluated))
+    text = text.replace("configs/experimentos/puesta_a_punto.yaml", str(tuning))
+    text = text.replace("remuestreos: 10000", "remuestreos: 200")
+    start, end = text.index("principales:"), text.index("# 3: the protocol")
+    text = (
+        text[:start]
+        + "principales:\n"
+        + "  C1: {modelo: gnn, rival: wl, protocolo: aleatorio}\n"
+        + "  C3: {modelo: gnn, rival: e7, protocolo: aleatorio}\n"
+        + "secundarias: {}\n"
+        + f"clases_angulos: {repo_root / 'results/preregistro/clases_angulos.csv'}\n"
+        + "exploratorias:\n"
+        + "  E-f3: {modelo: gnn, rival: e7, protocolo: aleatorio}\n"
+        + text[end:]
+    )
+    phase17.write_text(text)
+    evaluation = tmp_path / "evaluacion.yaml"
+    evaluation.write_text(
+        (repo_root / "configs/evaluacion.yaml").read_text().replace("10000", "200")
+    )
+    final_args = [
+        "evaluar-final",
+        *config_args,
+        "--splits",
+        str(splits_yaml),
+        "--experimento",
+        str(phase17),
+        "--evaluacion",
+        str(evaluation),
+        "--dispositivo",
+        "cpu",
+        "--modelos",
+        str(root),
+    ]
+    both = runner.invoke(app, [*final_args, "--ensayo", "--evaluar-test"])
+    assert both.exit_code == 2
+    rehearsal = runner.invoke(app, [*final_args, "--ensayo"])
+    assert rehearsal.exit_code in (0, 1), rehearsal.output  # 1 only for the stop of sec. 5.3
+    assert "ENSAYO de la fase 17" in rehearsal.output
+    report = json.loads((config.rutas.resultados / "ensayo" / "resumen.json").read_text())
+    assert report["modo"] == "ensayo" and report["conjunto_evaluado"] == "val"
+    assert set(report["comparaciones"]["principales"]) == {"C1", "C3"}
+    for result in report["comparaciones"]["principales"].values():
+        assert 0 < result["p_valor"] <= 1 and "frase_final" in result
+    assert set(report["metricas"]["por_protocolo"]) == {"abierto", "aleatorio"}
+    assert set(report["metricas"]["por_protocolo"]["aleatorio"]) == {"gnn", "e7", "wl"}
+    assert report["desconocidos"]["semillas"] == 1
+    assert report["explicabilidad"]["variantes"] > 0
+    assert not (config.rutas.resultados / "accesos_test.log").exists()
+    assert not (config.rutas.resultados / "final").exists()
     pending = runner.invoke(app, ["enviar-pendientes", *config_args])
     assert pending.exit_code == 1 and "STILL QUEUED" in pending.output
     monkeypatch.setenv("QCCLASS_REINTENTO_TOTAL", "60")  # real servers may start slowly

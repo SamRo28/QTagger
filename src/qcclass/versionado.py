@@ -38,7 +38,8 @@ LABEL_VOCABULARY_FILE = "etiquetas.json"  # written by the formats step in <grap
 TEST_ACCESS_LOG = "accesos_test.log"
 PROTECTED_SETS = ("test", "desconocido")
 FINAL_COMMAND = "evaluar-final"
-PREREGISTRATION_TAG = "preregistro-v1"
+PREREGISTRATION_TAG = "preregistro-v1.1"  # amendments 1 and 2 (docs/PLAN_ANALISIS.md)
+PREREGISTRATION_FILE = "docs/PLAN_ANALISIS.md"
 _CHUNK = 1 << 20
 # distributions whose versions determine the data, the models or their evaluation
 TRACKED_LIBRARIES = (
@@ -265,20 +266,52 @@ def _tag_exists(root: Path, tag: str) -> bool:
     return True
 
 
+def check_preregistration(root: Path, tag: str = PREREGISTRATION_TAG) -> str:
+    """Check that the tag exists and that :data:`PREREGISTRATION_FILE` is byte-identical to
+    the one of the tag; returns the commit of the tag.
+
+    Raises:
+        LockedTestSetError: if the tag is missing or the plan differs from the tag's.
+    """
+    if not _tag_exists(root, tag):
+        raise LockedTestSetError(
+            f"the pre-registration tag {tag} does not exist: the protected sets stay locked"
+        )
+    try:
+        tagged = subprocess.run(
+            ["git", "show", f"{tag}:{PREREGISTRATION_FILE}"],
+            cwd=root,
+            capture_output=True,
+            check=True,
+        ).stdout
+        commit = subprocess.run(
+            ["git", "rev-list", "-n", "1", tag],
+            cwd=root,
+            capture_output=True,
+            check=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise LockedTestSetError(f"{PREREGISTRATION_FILE} cannot be read from {tag}") from exc
+    current = (Path(root) / PREREGISTRATION_FILE).read_bytes()
+    if current != tagged:
+        raise LockedTestSetError(
+            f"{PREREGISTRATION_FILE} differs from the one of the tag {tag}: the analysis "
+            "plan is not the pre-registered one"
+        )
+    return commit
+
+
 def final_evaluation_permit(config: DatasetConfig, command: str) -> FinalEvaluationPermit:
     """Permit to read the protected sets, only for ``evaluar-final`` after pre-registration.
 
     Raises:
-        LockedTestSetError: for any other command, or if the tag
-            :data:`PREREGISTRATION_TAG` does not exist yet.
+        LockedTestSetError: for any other command, if the tag :data:`PREREGISTRATION_TAG`
+            does not exist yet or if the analysis plan differs from the tag's.
     """
     if command != FINAL_COMMAND:
         raise LockedTestSetError(f"only `qcclass {FINAL_COMMAND}` may read the protected sets")
-    if not _tag_exists(config.rutas.raiz, PREREGISTRATION_TAG):
-        raise LockedTestSetError(
-            f"the pre-registration tag {PREREGISTRATION_TAG} does not exist: "
-            "the protected sets stay locked"
-        )
+    check_preregistration(config.rutas.raiz)
     return FinalEvaluationPermit(command, PREREGISTRATION_TAG, _PERMIT_TOKEN)
 
 

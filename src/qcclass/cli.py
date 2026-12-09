@@ -46,6 +46,7 @@ DEFAULT_GNN_SEARCH_CONFIG = Path("configs/experimentos/gnn_busqueda.yaml")
 DEFAULT_ABLATION_CONFIG = Path("configs/experimentos/gnn_ablaciones.yaml")
 DEFAULT_FINAL_CONFIG = Path("configs/experimentos/modelos_finales.yaml")
 DEFAULT_TUNING_CONFIG = Path("configs/experimentos/puesta_a_punto.yaml")
+DEFAULT_FINAL_EVALUATION_CONFIG = Path("configs/experimentos/evaluacion_final.yaml")
 
 
 def _split_list(value: str | None) -> list[str] | None:
@@ -1234,6 +1235,100 @@ def puesta_a_punto(
     if "parada" in result:
         typer.echo(f"Error: {result['parada']}", err=True)
         raise typer.Exit(code=1) from TooManyExcludedError(result["parada"])
+
+
+@app.command("evaluar-final")
+def evaluar_final(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: Annotated[Path, typer.Option(help="Phase 17 configuration.")] = (
+        DEFAULT_FINAL_EVALUATION_CONFIG
+    ),
+    evaluacion: Annotated[Path, typer.Option(help="Evaluation configuration.")] = (
+        DEFAULT_EVALUATION_CONFIG
+    ),
+    evaluar_test: EvaluarTestOption = False,
+    ensayo: Annotated[
+        bool,
+        typer.Option(
+            "--ensayo",
+            help="Rehearsal: the same code on val into results/ensayo/, never the test set.",
+        ),
+    ] = False,
+    dispositivo: Annotated[str, typer.Option(help="auto (CUDA, else CPU), cuda, cpu.")] = "auto",
+    modelos: Annotated[
+        Path | None,
+        typer.Option(help="Root of the final models (default: results/modelos_finales)."),
+    ] = None,
+) -> None:
+    """Phase 17: the single final evaluation (docs/PLAN_ANALISIS.md, tag preregistro-v1.1).
+    --ensayo rehearses it on val; --evaluar-test runs it on the test set, once."""
+    from qcclass.config import ConfigError, load_evaluation_config
+    from qcclass.entrenamiento.gnn import resolve_training_device
+    from qcclass.entrenamiento.modelos_finales import DirtyWorkingTreeError
+    from qcclass.entrenamiento.modelos_finales import output_root as final_root
+    from qcclass.final.configuracion import load_final_evaluation_config
+    from qcclass.final.datos import Mode, RehearsalLeakError
+    from qcclass.final.desconocidos import ThresholdMismatchError
+    from qcclass.final.ejecutar import (
+        REPORT_FILE,
+        AlreadyEvaluatedError,
+        ProtectedAccessError,
+        log_run,
+        output_root,
+        run_final_evaluation,
+    )
+    from qcclass.puesta_a_punto.modelos import ModelMismatchError
+    from qcclass.seguimiento.entorno import load_env
+    from qcclass.versionado import (
+        FINAL_COMMAND,
+        LockedTestSetError,
+        VersionError,
+        final_evaluation_permit,
+    )
+
+    if evaluar_test == ensayo:
+        typer.echo("Error: choose exactly one of --ensayo and --evaluar-test", err=True)
+        raise typer.Exit(code=2)
+    dataset = _load_dataset_config(config)
+    load_env(dataset.rutas.raiz)
+    split_config = _load_splits_config(splits, dataset)
+    try:
+        settings = load_final_evaluation_config(experimento, dataset.rutas.raiz)
+        evaluation = load_evaluation_config(evaluacion)
+        device = resolve_training_device(dispositivo)
+        permit = None if ensayo else final_evaluation_permit(dataset, FINAL_COMMAND)
+        mode = Mode(rehearsal=ensayo, permit=permit)
+        summary = run_final_evaluation(
+            dataset,
+            split_config,
+            settings,
+            evaluation,
+            mode=mode,
+            models_root=modelos or final_root(dataset, False),
+            device=device,
+        )
+    except (
+        ConfigError,
+        DirtyWorkingTreeError,
+        LockedTestSetError,
+        ModelMismatchError,
+        VersionError,
+        ValueError,
+        AlreadyEvaluatedError,
+        ProtectedAccessError,
+        RehearsalLeakError,
+        ThresholdMismatchError,
+    ) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    root = output_root(dataset, mode)
+    log_run(summary, root, settings)
+    typer.echo((root / REPORT_FILE).read_text(encoding="utf-8"))
+    typer.echo(f"Report: {root / REPORT_FILE}")
+    if "parada" in summary["explicabilidad"]:
+        typer.echo(f"Error: {summary['explicabilidad']['parada']}", err=True)
+        raise typer.Exit(code=1)
 
 
 @app.command("copias-modelos-finales")

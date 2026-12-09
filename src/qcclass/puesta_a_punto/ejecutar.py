@@ -81,11 +81,19 @@ def output_root(config: DatasetConfig, probe: bool) -> Path:
 def prepare_variants(config: DatasetConfig, sets: TuningSets) -> list[Variant]:
     """Gates, F7 labels, instructions and signatures of every labelled val variant; the
     blocks are rebuilt from the original circuit and checked against the stored ones."""
+    return prepare_variant_rows(config, sets.variants_val, sets.vocabulary)
+
+
+def prepare_variant_rows(
+    config: DatasetConfig, rows: pd.DataFrame, vocabulary: Any
+) -> list[Variant]:
+    """:func:`prepare_variants` for any rows with ``id``, ``group_id``, ``y_algoritmo``,
+    ``ruta_canonical`` and ``ruta_raw`` (labelled variants with an algorithm class)."""
     from qcclass.demo.disposicion import blocks_of, check_same_gates
 
     variants = []
     cache: dict = {}
-    for row in sets.variants_val.to_dict("records"):
+    for row in rows.to_dict("records"):
         canonical = read_qpy(qpy_path(config.rutas.raiz / row["ruta_canonical"]))
         gates = gate_sequence(canonical)
         labels = gate_labels(config, row["id"])
@@ -101,7 +109,7 @@ def prepare_variants(config: DatasetConfig, sets: TuningSets) -> list[Variant]:
             Variant(
                 id=row["id"],
                 group_id=row["group_id"],
-                clase=sets.vocabulary.classes[row["y_algoritmo"]],
+                clase=vocabulary.classes[row["y_algoritmo"]],
                 target=int(row["y_algoritmo"]),
                 gates=gates,
                 num_qubits=canonical.num_qubits,
@@ -208,51 +216,20 @@ def unragged(stored: Any, prefix: str) -> list[np.ndarray]:
     return np.split(values, np.cumsum(lengths)[:-1]) if len(lengths) else []
 
 
-def run_seed(
-    config: DatasetConfig,
+def explain_seed(
     tuning: TuningConfig,
-    sets: TuningSets,
     variants: list[Variant],
+    gnn: Any,
     seed: int,
-    *,
+    raw_graphs: list,
     directory: Path,
-    models_root: Path,
-    device: str,
-    graphs: dict[str, list],
+    times: dict[str, float],
 ) -> dict[str, Any]:
-    """Stage 1 for one seed (module docstring); returns its ``semilla.json``."""
-    from qcclass.puesta_a_punto.modelos import load_final_gnn
-
-    directory.mkdir(parents=True, exist_ok=True)
-    gnn = load_final_gnn(models_root / f"s{seed}", sets.vocabulary.classes, device)
-    times: dict[str, float] = {}
-
-    def transformed(name: str) -> list:
-        return [gnn.transform(g) for g in graphs[name]]
-
+    """Predictions, integrated gradients, occlusion and (for its seeds) GNNExplainer of one
+    model on ``variants`` (``predicciones.csv``, ``gradientes_integrados.csv`` and
+    ``atribuciones.npz`` in ``directory``); fills ``times`` and returns the node count."""
     started = time.monotonic()
-    _, train_vectors = atribucion.infer(gnn, transformed("train"))
-    val_logits, val_vectors = atribucion.infer(gnn, transformed("known_val"))
-    detector, val_scores = desconocidos.fit_detector(
-        train_vectors,
-        sets.train["y_algoritmo"].to_numpy(),
-        val_vectors,
-        val_logits,
-        tuning.acceptance,
-    )
-    _save_npz(
-        directory / "detector.npz",
-        clases=detector.classes,
-        medias=detector.means,
-        precision=detector.precision,
-    )
-    pd.DataFrame({"id": sets.known_val["id"], **val_scores}).to_csv(
-        directory / "puntuaciones_val.csv", index=False
-    )
-    times["desconocidos"] = time.monotonic() - started
-
-    started = time.monotonic()
-    variant_graphs = [gnn.transform(g) for g in graphs["variants"]]
+    variant_graphs = [gnn.transform(g) for g in raw_graphs]
     logits, _ = atribucion.infer(gnn, variant_graphs)
     predictions = pd.DataFrame(
         {
@@ -304,6 +281,53 @@ def run_seed(
         times["gnnexplainer"] = time.monotonic() - started
     _save_npz(directory / "atribuciones.npz", **arrays)
     pd.DataFrame(ig_rows).to_csv(directory / "gradientes_integrados.csv", index=False)
+    return {"nodos_variantes": int(sum(g.num_nodes for g in variant_graphs))}
+
+
+def run_seed(
+    config: DatasetConfig,
+    tuning: TuningConfig,
+    sets: TuningSets,
+    variants: list[Variant],
+    seed: int,
+    *,
+    directory: Path,
+    models_root: Path,
+    device: str,
+    graphs: dict[str, list],
+) -> dict[str, Any]:
+    """Stage 1 for one seed (module docstring); returns its ``semilla.json``."""
+    from qcclass.puesta_a_punto.modelos import load_final_gnn
+
+    directory.mkdir(parents=True, exist_ok=True)
+    gnn = load_final_gnn(models_root / f"s{seed}", sets.vocabulary.classes, device)
+    times: dict[str, float] = {}
+
+    def transformed(name: str) -> list:
+        return [gnn.transform(g) for g in graphs[name]]
+
+    started = time.monotonic()
+    _, train_vectors = atribucion.infer(gnn, transformed("train"))
+    val_logits, val_vectors = atribucion.infer(gnn, transformed("known_val"))
+    detector, val_scores = desconocidos.fit_detector(
+        train_vectors,
+        sets.train["y_algoritmo"].to_numpy(),
+        val_vectors,
+        val_logits,
+        tuning.acceptance,
+    )
+    _save_npz(
+        directory / "detector.npz",
+        clases=detector.classes,
+        medias=detector.means,
+        precision=detector.precision,
+    )
+    pd.DataFrame({"id": sets.known_val["id"], **val_scores}).to_csv(
+        directory / "puntuaciones_val.csv", index=False
+    )
+    times["desconocidos"] = time.monotonic() - started
+
+    explained = explain_seed(tuning, variants, gnn, seed, graphs["variants"], directory, times)
     info = {
         "semilla": seed,
         "umbrales": detector.thresholds,
@@ -313,7 +337,7 @@ def run_seed(
             "conocidos_val": len(sets.known_val),
             "variantes_val": len(variants),
         },
-        "nodos_variantes": int(sum(g.num_nodes for g in variant_graphs)),
+        "nodos_variantes": explained["nodos_variantes"],
         "segundos": times,
         "dispositivo": device,
         "modelo_sha256": gnn.info["pesos"]["sha256"],
@@ -558,10 +582,11 @@ def analyse(
                 }
         motif_results[subset] = {"motivos": patterns, "patrones": comparison}
 
-    # unknown thresholds
+    # unknown thresholds (phase 16 only: the explainability of phase 17 has none)
     thresholds = {
         name: [s["info"]["umbrales"][name] for s in seeds]
         for name in ("mahalanobis", "probabilidad_maxima", "energia")
+        if "umbrales" in seeds[0]["info"]
     }
     unknown = {
         name: {
@@ -609,12 +634,13 @@ def analyse(
         "detectores": detectors.to_dict("records"),
         "firmas_por_clase": signature_presence(variants).to_dict("records"),
         "motivos": motif_results,
-        "desconocidos": {
+    }
+    if unknown:
+        summary["desconocidos"] = {
             "aceptacion": tuning.acceptance,
             "conocidos_val": seeds[0]["info"]["circuitos"]["conocidos_val"],
             "umbrales": unknown,
-        },
-    }
+        }
     if summary["gradientes_integrados"]["fraccion_excluida"] > tuning.ig.max_excluded:
         summary["parada"] = (
             f"{len(excluded)} of {n} circuits fail the completeness criterion "
@@ -742,16 +768,90 @@ def render_report(summary: dict[str, Any]) -> str:
         "etiqueta del bloque (fuera de las métricas): "
         f"{block['sin_la_etiqueta_por_clase'] or 'ninguna'}.",
     ]
+    lines += explainability_lines(summary)
+    unknown = summary["desconocidos"]
+    lines += [
+        "",
+        "## Umbral de desconocidos",
+        "",
+        f"Acepta el {_pct(unknown['aceptacion'])} % de los {unknown['conocidos_val']} conocidos "
+        "de val con clase (sin variantes `solo_evaluacion` ni circuitos −1), por semilla.",
+        "",
+        "| Puntuación | Umbral (media ± desviación, 10 semillas) |",
+        "|---|---|",
+    ]
+    for name, values in unknown["umbrales"].items():
+        spread = "—" if values["desviacion"] is None else f"{values['desviacion']:.4f}"
+        lines.append(f"| {name} | {values['media']:.4f} ± {spread} |")
+    return "\n".join(lines) + "\n"
+
+
+REFERENCES = ("aleatoria", "todas_cnot")  # sec. 5.3: the two references of the reading
+
+
+def reading_lines(metrics: dict[str, Any]) -> list[str]:
+    """The pre-registered reading of 5.3 (exploratory): an attribution «localiza el bloque
+    característico» if the 95 % interval of its macro AUROC lies above both references,
+    plus two fixed observations about how to read the methods (not a change of method)."""
+    references = {r: metrics[f"{r}_auroc"]["macro"] for r in REFERENCES if f"{r}_auroc" in metrics}
+    lines = [
+        "",
+        "**Lectura (exploratoria, sec. 5.3):** una atribución «localiza el bloque "
+        "característico» si el intervalo del 95 % de su AUROC macro queda por encima de las dos "
+        "referencias (aleatoria y todas las CNOT).",
+        "",
+    ]
+    for name in METHODS:
+        auc = metrics.get(f"{name}_auroc")
+        if not auc or auc["intervalo"][0] is None:
+            continue
+        low = auc["intervalo"][0]
+        above = [r for r, value in references.items() if low > value]
+        verdict = "sí" if len(above) == len(references) else "no"
+        detail = ", ".join(
+            f"{r} {_pct(v)} ({'por encima' if r in above else 'no por encima'})"
+            for r, v in references.items()
+        )
+        lines.append(
+            f"- {name}: {verdict} localiza el bloque (IC 95 % desde {_pct(low)}; {detail})."
+        )
+    lines += [
+        "",
+        "Observaciones para leer la tabla (no cambian el método):",
+        "",
+        "- Si los gradientes integrados no quedan por encima de «todas las CNOT», no superan una "
+        "referencia trivial que solo mira el tipo de puerta.",
+        "- La oclusión puntúa bloques F7 enteros (quita todas las puertas de una etiqueta) y el "
+        "objetivo, el bloque característico, también es un bloque F7: todas sus puertas reciben "
+        "el mismo valor. Su ventaja sobre los métodos que puntúan cada puerta se debe en parte a "
+        "esa coincidencia de unidad.",
+    ]
+    return lines
+
+
+DETECTOR_TEXT = (
+    "Sin modelo, sobre las variantes etiquetadas de val: en qué fracción de las variantes de "
+    "cada clase aparece cada patrón esperado (sec. 5.2). Un par por debajo del mínimo queda "
+    "fuera de la comparación de patrones como «detector no válido para esta clase»; las "
+    "contradicciones en la fuente se fijaron antes de la comprobación."
+)
+
+
+def explainability_lines(
+    summary: dict[str, Any], detector_text: str = DETECTOR_TEXT, level: str = "##"
+) -> list[str]:
+    """Sections shared by the reports of the phases 16 and 17: detector check, signatures,
+    block metrics with their reading, spread between seeds, motifs and patterns (headings
+    at ``level``)."""
+    block = summary["bloque_caracteristico"]
+    lines: list[str] = []
     if "parada" in summary:
         lines += ["", f"**PARADA:** {summary['parada']}"]
     lines += [
         "",
-        "## Comprobación de los detectores (enmienda 1)",
+        f"{level} Comprobación de los detectores (enmienda 1)",
         "",
-        "Sin modelo, sobre las variantes etiquetadas de val: en qué fracción de las variantes de "
-        "cada clase aparece cada patrón esperado (sec. 5.2). Un par por debajo del mínimo queda "
-        "fuera de la comparación de patrones como «detector no válido para esta clase»; las "
-        "contradicciones en la fuente se fijaron antes de la comprobación.",
+        detector_text,
         "",
         "| Clase | Nivel | Patrón | Variantes | Con el patrón | % | Estado |",
         "|---|---|---|---|---|---|---|",
@@ -781,7 +881,7 @@ def render_report(summary: dict[str, Any]) -> str:
         metrics = block["metricas"][subset]
         lines += [
             "",
-            f"## Bloque característico: {title.lower()}",
+            f"{level} Bloque característico: {title.lower()}",
             "",
             "| Importancia | AUROC macro (%) | IC 95 % | Precisión k macro (%) | IC 95 % |",
             "|---|---|---|---|---|",
@@ -804,8 +904,9 @@ def render_report(summary: dict[str, Any]) -> str:
             f"precisión {_pct(values['precision']['media'])} ± "
             f"{_pct(values['precision']['desviacion'])}"
         )
+    lines += reading_lines(block["metricas"]["todos"])
     for subset in ("todos", "bien_clasificados"):
-        lines += ["", f"## Motivos ({subset.replace('_', ' ')})", ""]
+        lines += ["", f"{level} Motivos ({subset.replace('_', ' ')})", ""]
         for name, rows in summary["motivos"][subset]["motivos"].items():
             shown = "; ".join(
                 f"[#{i}]({row['dibujo']}) {row['circuitos']} circ. "
@@ -828,21 +929,7 @@ def render_report(summary: dict[str, Any]) -> str:
                     f"{', '.join(row['no_esperados']) or '—'}"
                     + (f"; excluidos ({excluded})" if excluded else "")
                 )
-    unknown = summary["desconocidos"]
-    lines += [
-        "",
-        "## Umbral de desconocidos",
-        "",
-        f"Acepta el {_pct(unknown['aceptacion'])} % de los {unknown['conocidos_val']} conocidos "
-        "de val con clase (sin variantes `solo_evaluacion` ni circuitos −1), por semilla.",
-        "",
-        "| Puntuación | Umbral (media ± desviación, 10 semillas) |",
-        "|---|---|",
-    ]
-    for name, values in unknown["umbrales"].items():
-        spread = "—" if values["desviacion"] is None else f"{values['desviacion']:.4f}"
-        lines.append(f"| {name} | {values['media']:.4f} ± {spread} |")
-    return "\n".join(lines) + "\n"
+    return lines
 
 
 def log_run(summary: dict[str, Any], root: Path, tuning: TuningConfig) -> bool:

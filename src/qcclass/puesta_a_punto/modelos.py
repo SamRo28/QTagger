@@ -41,12 +41,15 @@ class FinalGNN:
         return int(self.info["configuracion_entrenamiento"]["presupuesto_nodos"])
 
 
-def load_final_gnn(directory: Path, classes: tuple[str, ...], device: str) -> FinalGNN:
-    """Load and check one final model.
+def load_final_gnn(
+    directory: Path, classes: tuple[str, ...], device: str, training: str = "train"
+) -> FinalGNN:
+    """Load and check one final model (``training``: ``train`` for ``abierto``,
+    ``train+val`` for the other protocols).
 
     Raises:
         ModelMismatchError: if the weights differ from the recorded SHA-256, the classes
-            differ from ``classes`` or the model was not trained on train only.
+            differ from ``classes`` or the model was not trained on ``training``.
     """
     directory = Path(directory)
     info = json.loads((directory / MODEL_INFO).read_text(encoding="utf-8"))
@@ -55,7 +58,7 @@ def load_final_gnn(directory: Path, classes: tuple[str, ...], device: str) -> Fi
         raise ModelMismatchError(f"{weights}: SHA-256 differs from {MODEL_INFO}")
     if tuple(info["clases"]) != tuple(classes):
         raise ModelMismatchError(f"{directory}: classes differ from the label vocabulary")
-    if info["entrenamiento_con"] != "train":
+    if info["entrenamiento_con"] != training:
         raise ModelMismatchError(f"{directory}: trained on {info['entrenamiento_con']}")
     config = GNNConfig.from_mapping(info["configuracion_modelo"], **info["dimensiones"])
     model = CircuitGNN(config)

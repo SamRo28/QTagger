@@ -182,15 +182,16 @@ def occlusion(
 
 
 @torch.no_grad()
-def infer(gnn: FinalGNN, graphs: list[Data]) -> tuple[np.ndarray, np.ndarray]:
-    """Algorithm logits and summary vectors of ``graphs`` (transformed), in order."""
-    logits, vectors = [], []
+def infer_heads(gnn: FinalGNN, graphs: list[Data]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Algorithm logits, family logits and summary vectors of ``graphs`` (transformed)."""
+    logits, families, vectors = [], [], []
     batch: list[Data] = []
     nodes = 0
 
     def flush() -> None:
         output = gnn.model(Batch.from_data_list(batch).to(gnn.device), trazas=True)
         logits.append(output.algoritmo.double().cpu())
+        families.append(output.familia.double().cpu())
         vectors.append(output.trazas["resumen"].double().cpu())
 
     for graph in graphs:
@@ -201,4 +202,14 @@ def infer(gnn: FinalGNN, graphs: list[Data]) -> tuple[np.ndarray, np.ndarray]:
         nodes += graph.num_nodes
     if batch:
         flush()
-    return torch.cat(logits).numpy(), torch.cat(vectors).numpy()
+    return (
+        torch.cat(logits).numpy(),
+        torch.cat(families).numpy(),
+        torch.cat(vectors).numpy(),
+    )
+
+
+def infer(gnn: FinalGNN, graphs: list[Data]) -> tuple[np.ndarray, np.ndarray]:
+    """Algorithm logits and summary vectors of ``graphs`` (transformed), in order."""
+    logits, _, vectors = infer_heads(gnn, graphs)
+    return logits, vectors
