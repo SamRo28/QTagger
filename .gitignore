@@ -32,6 +32,9 @@
 !/results/final/explicabilidad/
 /results/final/explicabilidad/*
 !/results/final/explicabilidad/motivos/
+# phase 17b: post-hoc analyses (reports, summaries, tables); not their MLflow queue
+!/results/posterior/
+/results/posterior/*/mlflow/
 
 # QTaggerDemo exports (qcclass exportar-demo; regenerated from results/)
 /exports/

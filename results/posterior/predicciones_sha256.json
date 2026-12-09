@@ -1,0 +1,32 @@
+{
+  "origen": "~/respaldo/fase17_20261209_1825.tar.gz (SHA-256 02c725b81e578ebdc0c932a7c729258dea0e633c7cff20343f37cd08506f1324)",
+  "archivos": {
+    "final/desconocidos/s100.csv": "4cb2910ce6d84af477e03e111a724dc04bd99859506f6ccc4c8a9bd1c573be7f",
+    "final/desconocidos/s101.csv": "5f55ee16d0472dbdf4f9afa764381c9ad4a3aed0ed36bdd7186d444cf8fdf946",
+    "final/desconocidos/s102.csv": "d172b2a549d3e85f4d7b1627cd72ea083a8b3ac3b3b6173096d3f4284143cc18",
+    "final/desconocidos/s103.csv": "f7015c7394e91a1df43c091c89ac3ead11bd97bfbc9f488654868bc99ce4f07f",
+    "final/desconocidos/s104.csv": "3b995a36953d667d56ca6334bfa30956649e3736c4a98b871ecb2ab0803109e3",
+    "final/desconocidos/s105.csv": "850ae4e6c0673dcaf6ef6929c533dfb2f32f7846f59c558d5e1b7871d3347713",
+    "final/desconocidos/s106.csv": "0efafa86a7f553ca2ce5693229559f471b5a900f6f46996f73abd4d68932f330",
+    "final/desconocidos/s107.csv": "bebfab5de73d09f63e6510ebab32c0daf73fc211771807af7f45809cd45b0d64",
+    "final/desconocidos/s108.csv": "b98e0563c2125c867794193c09e416788ec415041e80e146570f03f1e85fd5f2",
+    "final/desconocidos/s109.csv": "9d41f2a1e2cc61e37676041d1b0728c4f1046a5c1e6722dd8fda135404db3a39",
+    "final/predicciones/abierto/gnn.npz": "49eebe14b22ef6992a8d0c494bd7c0fdb19266e90fe2ce8c78b726b929aaa2e1",
+    "final/predicciones/aleatorio/e7.npz": "02031a75eaf173a0c86b1362c4593d4ac6b50d87b4a4104b093cba4584305b4f",
+    "final/predicciones/aleatorio/f3.npz": "66807516487d83e4744bac56de2a519bc00365c852792b32ed1a54464d9a7a94",
+    "final/predicciones/aleatorio/gnn.npz": "bffb79536b6dd1863673f5a76b7de11bc74900390c71103f5f47c9f0204a0b2e",
+    "final/predicciones/aleatorio/wl.npz": "ea0ac5b501b881397a34a3cc3c84633d2c2147c3c6f37cf5aed219ce264fe3a2",
+    "final/predicciones/oraculos_no_vistos/e7.npz": "193efb639dec65219b7a1f0efbab673d1a8d408b856fa358c77cb1ebb1ad92cd",
+    "final/predicciones/oraculos_no_vistos/f3.npz": "e64bcaabb440659c153577bcea431d956064c93d20d2d5ee3c325e88677578ee",
+    "final/predicciones/oraculos_no_vistos/gnn.npz": "6d24f4b6198bfc16a9b69ad1732b474ac11dd3c6f23cd5902f5f5e4707842aa5",
+    "final/predicciones/oraculos_no_vistos/wl.npz": "edb7b4ba7cc92dab7c69be0278102a8d7335b7a9446e370d601950fd6f24a6cd",
+    "final/predicciones/por_nivel/e7.npz": "bbe71d229d80e7511dfa94b7e06a56cf5d04a867c94860565859b73125d10dbb",
+    "final/predicciones/por_nivel/f3.npz": "9f9b923e7a794f21d75c0c5bb359dbc53f53dcf213ba15fe684ca8679d50535d",
+    "final/predicciones/por_nivel/gnn.npz": "d5222729bdecf45d9ee2a68a06496e8d5803f887cc93a97d4a9c871bbc425d28",
+    "final/predicciones/por_nivel/wl.npz": "d0da8a114e70461226bb7ad12c029e4379dbfc27677f849fcf6094774c4b2771",
+    "final/predicciones/por_tamano/e7.npz": "2574934e88b49e327d713726aeb2171dc388342f15933c422ef5c05d938572f7",
+    "final/predicciones/por_tamano/f3.npz": "9215f60acf3e10abbdaa40c5abf35fe1b8d0b703772dce765bf3ef5dd1c5b31f",
+    "final/predicciones/por_tamano/gnn.npz": "6d1abbd9bca5c78ab7e6f841f6c38314799b999cbe587ef702aeb44f7cd6da69",
+    "final/predicciones/por_tamano/wl.npz": "f8b7b990a031a13eaef9b57337ebbeac504f9bfae7f675ba6c27ce6ce9969b13"
+  }
+}

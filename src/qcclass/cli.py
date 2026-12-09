@@ -1237,6 +1237,52 @@ def puesta_a_punto(
         raise typer.Exit(code=1) from TooManyExcludedError(result["parada"])
 
 
+DEFAULT_POSTERIOR_CONFIG = Path("configs/experimentos/posterior.yaml")
+
+
+@app.command("posterior")
+def posterior(
+    analisis: Annotated[str, typer.Argument(help="Post-hoc analysis: A, B or C.")],
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
+    experimento: Annotated[Path, typer.Option(help="Post-hoc configuration.")] = (
+        DEFAULT_POSTERIOR_CONFIG
+    ),
+) -> None:
+    """Phase 17b: one post-hoc analysis (pre-registration, sec. 7) into results/posterior/;
+    its reads of test are logged as posterior=<name>. Never replaces a figure of
+    results/final/."""
+    from qcclass.entrenamiento.modelos_finales import DirtyWorkingTreeError
+    from qcclass.posterior import clases_c1, comun, por_nivel
+    from qcclass.seguimiento.entorno import load_env
+    from qcclass.versionado import LockedTestSetError, VersionError
+
+    runners = {"B": por_nivel.run, "C": clases_c1.run}
+    if analisis not in runners:
+        typer.echo(
+            f"Error: unknown analysis {analisis!r}; choose one of {sorted(runners)}", err=True
+        )
+        raise typer.Exit(code=2)
+    dataset = _load_dataset_config(config)
+    load_env(dataset.rutas.raiz)
+    split_config = _load_splits_config(splits, dataset)
+    settings = comun.load_posterior_config(experimento, dataset.rutas.raiz)
+    try:
+        result = runners[analisis](dataset, split_config, settings)
+    except (
+        DirtyWorkingTreeError,
+        LockedTestSetError,
+        VersionError,
+        comun.PredictionMismatchError,
+        ValueError,
+    ) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    report = Path(result["raiz"]) / comun.REPORT_FILE
+    typer.echo(report.read_text(encoding="utf-8"))
+    typer.echo(f"Report: {report}")
+
+
 @app.command("evaluar-final")
 def evaluar_final(
     config: ConfigOption = DEFAULT_DATASET_CONFIG,

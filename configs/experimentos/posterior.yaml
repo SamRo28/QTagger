@@ -1,0 +1,22 @@
+# Phase 17b: post-hoc analyses (pre-registration, sec. 7). Each one writes
+# results/posterior/<name>/, is marked as post-hoc and never replaces a figure of results/final/.
+#
+# qcclass posterior C    which classes explain the difference of C1
+# qcclass posterior B    por_nivel by target level and class
+# qcclass posterior A    Mahalanobis on the WL features (spec in results/posterior/A/ESPECIFICACION.md)
+
+experimento_mlflow: posterior
+evaluacion_final: configs/experimentos/evaluacion_final.yaml   # bootstrap, comparisons
+evaluacion: configs/evaluacion.yaml                            # base seed
+predicciones_sha256: results/posterior/predicciones_sha256.json  # from the phase 17 backup
+
+analisis:
+  C:
+    titulo: qué clases explican la diferencia de C1
+    comparacion: C1                 # its protocol, model and rival come from evaluacion_final
+    mayoria_semillas: 6             # a GNN row counts as wrong when >= 6 of its 10 seeds fail
+  B:
+    titulo: por_nivel por nivel de destino y por clase
+    protocolo: por_nivel
+    modelos: [gnn, wl, f3, e7]
+    confusiones: 10                 # most frequent confusions shown per level and model
