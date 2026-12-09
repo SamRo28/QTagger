@@ -53,7 +53,8 @@ def test_disagreements_use_the_seed_majority() -> None:
             "algoritmo": ["x", "x", "y"],
             "familia": ["f"] * 3,
             "nivel": ["alg"] * 3,
-            "tamano": [3] * 3,
+            "n_qubits": [3] * 3,
+            "n_puertas": [9] * 3,
             "group_id": ["g1", "g2", "g3"],
             "y_algoritmo": [0, 0, 1],
         }

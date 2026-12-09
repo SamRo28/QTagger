@@ -89,7 +89,9 @@ def disagreements(
     rival_right = rival[0] == y
     mode = np.array([np.bincount(col, minlength=len(classes)).argmax() for col in gnn.T])
     chosen = (gnn_wrong & rival_right) | (gnn_right & ~rival_right)
-    table = rows.loc[chosen, ["id", "algoritmo", "familia", "nivel", "tamano", "group_id"]].copy()
+    table = rows.loc[
+        chosen, ["id", "algoritmo", "familia", "nivel", "n_qubits", "n_puertas", "group_id"]
+    ].copy()
     table.insert(1, "acierta", np.where(rival_right[chosen], "WL", "GNN"))
     table["aciertos_gnn"] = hits[chosen]
     table["prediccion_gnn"] = [classes[i] for i in mode[chosen]]
