@@ -1,0 +1,14 @@
+id,acierta,algoritmo,familia,nivel,n_qubits,n_puertas,group_id,aciertos_gnn,prediccion_gnn,prediccion_wl
+mapped_dj_n25_p0_c0,GNN,dj,oraculos,mapped,26,333,dj_n25_p0,10,dj,superdense_coding
+alg_qpeexact_n2_p0_c1,GNN,qpeexact,qft_fase,alg,2,12,qpeexact_n2_p0,8,qpeexact,qpeinexact
+alg_qpeexact_n2_p0_c2,GNN,qpeexact,qft_fase,alg,2,13,qpeexact_n2_p0,7,qpeexact,dj
+mapped_simon_n16_p0_c0,GNN,simon,oraculos,mapped,15,81,simon_n16_p0,10,simon,dj
+mapped_simon_n18_p0_c0,GNN,simon,oraculos,mapped,18,136,simon_n18_p0,8,simon,dj
+mapped_simon_n24_p0_c0,GNN,simon,oraculos,mapped,23,204,simon_n24_p0,9,simon,dj
+alg_ae_n3_p0_c2,WL,ae,qft_fase,alg,3,39,ae_n3_p0,1,grover,ae
+mapped_ae_n2_p0_c0,WL,ae,qft_fase,mapped,2,19,ae_n2_p0,0,qaoa,ae
+mapped_ae_n3_p0_c0,WL,ae,qft_fase,mapped,3,54,ae_n3_p0,0,dj,ae
+nativegates_ae_n2_p0_c0,WL,ae,qft_fase,nativegates,2,19,ae_n2_p0,0,qnn,ae
+mapped_bv_n17_p0_c0,WL,bv,oraculos,mapped,13,152,bv_n17_p0,3,bv,bv
+mapped_qpeexact_n30_p0_c0,WL,qpeexact,qft_fase,mapped,30,8057,qpeexact_n30_p0,4,qpeinexact,qpeexact
+mapped_qpeinexact_n30_p0_c0,WL,qpeinexact,qft_fase,mapped,32,7863,qpeinexact_n30_p0,4,qpeexact,qpeinexact
