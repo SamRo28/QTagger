@@ -654,3 +654,33 @@ patrón–clase esperado que aparezca en menos del 90 % de las variantes de su c
 excluido de la comparación de 5.2 y se informa como «detector no válido para esta clase» (o
 «contradicción en la fuente», si es el caso anterior). Las firmas no se retocan más. La tabla
 de la comprobación va en el informe de la fase 16 y se aplica igual en la fase 17.
+
+### Enmienda 2 (9-12-2026): recuento de las variantes de la explicabilidad (5, 5.1 y 5.3) y etiqueta `preregistro-v1.1`
+
+**Cuándo:** antes de la fase 17, sin haber leído nada del test. Recoge la decisión del 8-12
+sobre el bloque característico (lectura literal) y lo que la fase 16 mostró en val de
+`abierto`.
+
+**Motivo:** las cifras de 5 y 5.1 (556 variantes y, de ellas, 337 con bloque característico) se
+contaron por clase y origen, suponiendo que todas las variantes de esas 7 clases llevan la
+etiqueta F7 de su bloque. En val no es así:
+- las variantes de origen MQT usan otros nombres (la puerta `Oracle` en `dj`; en `grover`, el
+  operador `Q` entero) o solo puertas sueltas (`bv`, `simon`);
+- 6 variantes de `dj` tienen un oráculo constante sin ninguna puerta.
+
+Además, las variantes solo de familia (−1) no tienen una clase real que explicar. En val de
+`abierto` quedaron 533 de 549 variantes con clase, y 318 de ellas con el bloque.
+
+**Sustituye** el recuento de 5, 5.1 y 5.3, **sin cambiar el método:**
+- **Variantes de la explicabilidad:** las variantes etiquetadas (F7) de test de `aleatorio`
+  que tienen clase de algoritmo. Las −1 quedan fuera.
+- **Métricas frente al bloque característico:** solo las variantes de las 7 clases de 5.1 que
+  llevan la etiqueta F7 exacta de su bloque y tienen alguna puerta dentro y alguna fuera de él.
+  Las demás quedan fuera de esas métricas y se cuentan por clase.
+- **Agregación:** la media macro es sobre las clases de 5.1 que tengan alguna variante con
+  bloque.
+- **Recuentos:** `evaluar-final` informa los reales, que sustituyen a 556 y 337.
+
+**Etiqueta:** el pre-registro con las enmiendas 1 y 2 se fija con la etiqueta `preregistro-v1.1`.
+`evaluar-final` la exige y aborta si `docs/PLAN_ANALISIS.md` no es idéntico, byte a byte, al de
+esa etiqueta. Esto sustituye la comprobación de la sección 9.
