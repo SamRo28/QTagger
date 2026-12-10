@@ -341,6 +341,76 @@ def test_every_dated_row_of_the_decision_log_has_five_cells(repo_root: Path) -> 
     assert short == []
 
 
+IDS_FROM = "55fbc40"  # the last commit of docs/DECISIONES.md without ids
+
+
+def test_the_decision_ids_changed_no_decision(repo_root: Path) -> None:
+    """The commit that wrote the ids gives back, without them, the log before them byte for
+    byte (before that commit exists, the working copy stands for it)."""
+    import subprocess
+
+    from qcclass.demo.decisiones import DECISIONS_FILE, strip_ids
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=repo_root, capture_output=True, text=True, check=True
+        ).stdout
+
+    try:
+        before = git("show", f"{IDS_FROM}:{DECISIONS_FILE.as_posix()}")
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pytest.skip("no git history")
+    later = git("log", "--reverse", "--format=%H", f"{IDS_FROM}..HEAD", "--", str(DECISIONS_FILE))
+    if later.split():
+        with_ids = git("show", f"{later.split()[0]}:{DECISIONS_FILE.as_posix()}")
+    else:
+        with_ids = (repo_root / DECISIONS_FILE).read_text(encoding="utf-8")
+    assert with_ids != before
+    assert strip_ids(with_ids).encode("utf-8") == before.encode("utf-8")
+
+
+def test_every_decision_row_has_a_valid_unique_id(repo_root: Path) -> None:
+    from qcclass.demo.decisiones import (
+        DECISION_ID,
+        DECISION_ROW,
+        ID_PREFIX,
+        PIPE,
+        id_phase,
+    )
+
+    text = (repo_root / "docs" / "DECISIONES.md").read_text(encoding="utf-8")
+    seen: dict[str, int] = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not (match := DECISION_ROW.match(line)):
+            continue
+        phase, decision = (c.strip() for c in PIPE.split(match.group(2))[:2])
+        prefix = ID_PREFIX.match(decision + " ")
+        assert prefix, f"line {number}: a decision row needs its id (`D-<fase>-<nn>`)"
+        identifier = prefix.group(1)
+        assert DECISION_ID.fullmatch(identifier), f"line {number}: bad id {identifier}"
+        assert identifier.split("-")[1] == id_phase(phase), f"line {number}: phase of the id"
+        assert identifier not in seen, (
+            f"line {number}: {identifier} repeats line {seen.get(identifier)}"
+        )
+        seen[identifier] = number
+
+
+def test_ids_are_added_in_order_and_removed_exactly() -> None:
+    from qcclass.demo.decisiones import add_ids, strip_ids
+
+    text = (
+        "| Fecha | Fase | Decisión | Motivo | Alternativa |\n|---|---|---|---|---|\n"
+        "| 2026-11-26 | 11b | a | b | c |\n| 2026-11-26 | — | d \\| e | f | g |\n"
+        "| 2026-11-27 | 12 (anotado en la 10) | h | i | j |\n| 2026-11-28 | 11b | k | l | m |\n"
+    )
+    with_ids = add_ids(text)
+    assert "| `D-11b-01` a |" in with_ids and "| `D-11b-02` k |" in with_ids
+    assert "| `D-G-01` d \\| e |" in with_ids and "| `D-12-01` h |" in with_ids
+    assert strip_ids(with_ids) == text
+    with pytest.raises(ValueError, match="already has an id"):
+        add_ids(with_ids)
+
+
 # --------------------------------------------------------------------------------------------
 # Phases (schema 0.1.1)
 # --------------------------------------------------------------------------------------------

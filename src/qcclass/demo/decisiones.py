@@ -16,6 +16,54 @@ from qcclass.demo import esquema as s
 DECISIONS_FILE = Path("docs") / "DECISIONES.md"
 DECISION_ROW = re.compile(r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|(.*)\|\s*$")
 PIPE = re.compile(r"(?<!\\)\|")  # cell separator (an escaped \| is part of the text)
+#: stable id of a row, ``D-<phase>-<nn>`` (P12 of the demo): the phase is the first token of
+#: its phase cell (``G``, general, for ``—``) and ``nn`` its order within that phase. It is
+#: written in the log, at the start of the decision cell, so it never moves with the rows.
+DECISION_ID = re.compile(r"D-(?:\d+[a-z]?|M|G)-\d{2}")
+ID_PREFIX = re.compile(r"`(D-[^`]*)` ")
+GENERAL_PHASE = "G"
+
+
+def id_phase(phase_cell: str) -> str:
+    """Phase part of the id of a row with that phase cell."""
+    token = phase_cell.split()[0] if phase_cell.split() else ""
+    return GENERAL_PHASE if token in ("", "—") else token
+
+
+def _decision_start(line: str) -> int:
+    """Offset where the decision cell of a dated row starts (after ``| ``)."""
+    pipes = [m.start() for m in PIPE.finditer(line)]
+    start = pipes[2] + 1
+    if line[start] != " ":
+        raise ValueError(f"no space after the phase cell: {line[:60]}")
+    return start + 1
+
+
+def add_ids(text: str) -> str:
+    """The log with an id at the start of every dated row that has none."""
+    counts: dict[str, int] = {}
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if not (match := DECISION_ROW.match(line)):
+            continue
+        phase = id_phase(PIPE.split(match.group(2))[0].strip())
+        start = _decision_start(line)
+        if ID_PREFIX.match(line, start):
+            raise ValueError(f"line {i + 1} already has an id")
+        counts[phase] = counts.get(phase, 0) + 1
+        lines[i] = f"{line[:start]}`D-{phase}-{counts[phase]:02d}` {line[start:]}"
+    return "\n".join(lines)
+
+
+def strip_ids(text: str) -> str:
+    """The log without the ids of its rows (inverse of :func:`add_ids`)."""
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if DECISION_ROW.match(line):
+            start = _decision_start(line)
+            if prefix := ID_PREFIX.match(line, start):
+                lines[i] = line[:start] + line[prefix.end() :]
+    return "\n".join(lines)
 
 
 def parse_decisions(text: str) -> list[s.Decision]:
@@ -43,4 +91,10 @@ def read_decisions(root: Path) -> list[s.Decision]:
     return parse_decisions((Path(root) / DECISIONS_FILE).read_text(encoding="utf-8"))
 
 
-__all__ = ["DECISIONS_FILE", "parse_decisions", "read_decisions"]
+__all__ = [
+    "DECISIONS_FILE",
+    "add_ids",
+    "parse_decisions",
+    "read_decisions",
+    "strip_ids",
+]
