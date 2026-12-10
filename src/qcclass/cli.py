@@ -1702,7 +1702,7 @@ def exportar_codigo(
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     export = result.export
-    path = write_code_export(export, salida or root / DEFAULT_OUTPUT)
+    path = write_code_export(export, salida or root / DEFAULT_OUTPUT, root.resolve().name)
     totals = export.totals
     typer.echo(f"{path} ({path.stat().st_size / 1024:.1f} KB, schema {export.schema_version})")
     typer.echo(f"  nodes: {totals.nodes}  public {totals.public}  private {totals.private}")

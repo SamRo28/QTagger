@@ -144,7 +144,7 @@
     },
     "BlockImportance": {
       "additionalProperties": false,
-      "description": "Importance of one F1 block (sum over its gates).",
+      "description": "Importance of one F1 block.\n\n* Integrated gradients: the sum of the attributions of its gates (logits).\n* Occlusion (phase 16): ``logit_t(circuit) - logit_t(circuit without the label)``, in\n  logits of the target class ``t`` (not probabilities), with the F4 graph rebuilt from the\n  remaining gates. Positive: the label supports the class; negative: it argues against\n  it. It goes by F7 label: every gate of every block with this ``name`` is removed at\n  once, so the blocks that share a name share the value; ``removed_gates`` lists them.",
       "properties": {
         "block": {
           "title": "Block",
@@ -155,8 +155,16 @@
           "type": "string"
         },
         "mean": {
-          "title": "Mean",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null only for occlusion when the label covers every gate (no graph left).",
+          "title": "Mean"
         },
         "std": {
           "anyOf": [
@@ -168,6 +176,22 @@
             }
           ],
           "title": "Std"
+        },
+        "removed_gates": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Occlusion: indices (F2 gates) removed with the label; null otherwise.",
+          "title": "Removed Gates"
         }
       },
       "required": [
@@ -458,9 +482,13 @@
     },
     "Explanation": {
       "additionalProperties": false,
-      "description": "Importance of every gate for one class (``target_class``).",
+      "description": "Importance of every gate (integrated gradients) or block (occlusion) for one class\n(``target_class``).",
       "properties": {
         "method": {
+          "enum": [
+            "integrated_gradients",
+            "occlusion"
+          ],
           "title": "Method",
           "type": "string"
         },
@@ -469,8 +497,16 @@
           "type": "string"
         },
         "steps": {
-          "title": "Steps",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Integration points; null for occlusion.",
+          "title": "Steps"
         },
         "baseline": {
           "title": "Baseline",
@@ -481,7 +517,15 @@
           "type": "integer"
         },
         "gates": {
-          "$ref": "#/$defs/Importance"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Importance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null for occlusion (blocks only)."
         },
         "blocks": {
           "items": {
@@ -491,9 +535,16 @@
           "type": "array"
         },
         "completeness_error": {
-          "description": "|sum of attributions - (f(x) - f(baseline))| relative to |f(x) - f(b)|.",
-          "title": "Completeness Error",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "|sum of attributions - (f(x) - f(baseline))| relative to |f(x) - f(b)|; null for occlusion.",
+          "title": "Completeness Error"
         }
       },
       "required": [
@@ -1218,6 +1269,21 @@
       ],
       "description": "Towards the true class when the prediction is wrong (P3); null otherwise."
     },
+    "explanation_occlusion": {
+      "$ref": "#/$defs/Explanation",
+      "description": "Block occlusion (phase 16) towards the predicted class (P3)."
+    },
+    "explanation_occlusion_true_class": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Explanation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Block occlusion towards the true class when the prediction is wrong (P3)."
+    },
     "unknown": {
       "$ref": "#/$defs/UnknownCheck"
     }
@@ -1236,6 +1302,8 @@
     "prediction",
     "explanation",
     "explanation_true_class",
+    "explanation_occlusion",
+    "explanation_occlusion_true_class",
     "unknown"
   ],
   "title": "CircuitExport",

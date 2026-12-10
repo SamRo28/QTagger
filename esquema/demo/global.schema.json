@@ -474,6 +474,7 @@
           "type": "string"
         },
         "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "title": "Date",
           "type": "string"
         },
@@ -691,6 +692,7 @@
           "type": "integer"
         },
         "value": {
+          "description": "Algorithm macro F1 (%).",
           "title": "Value",
           "type": "number"
         }
@@ -1201,6 +1203,7 @@
         "started_at": {
           "anyOf": [
             {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([+-]\\d{2}:\\d{2}|Z)$",
               "type": "string"
             },
             {
@@ -1212,6 +1215,7 @@
         "finished_at": {
           "anyOf": [
             {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([+-]\\d{2}:\\d{2}|Z)$",
               "type": "string"
             },
             {
@@ -1245,7 +1249,7 @@
               "type": "null"
             }
           ],
-          "description": "Algorithm macro F1, mean of the blocks.",
+          "description": "Algorithm macro F1 (%), mean of the blocks.",
           "title": "Value"
         },
         "value_family": {
@@ -1257,9 +1261,11 @@
               "type": "null"
             }
           ],
+          "description": "Family macro F1 (%), mean of the blocks.",
           "title": "Value Family"
         },
         "block_values": {
+          "description": "Algorithm macro F1 (%) of every block.",
           "items": {
             "anyOf": [
               {
@@ -1372,25 +1378,27 @@
         "started": {
           "anyOf": [
             {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
               "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Date of its first commit (git).",
+          "description": "Date of its first commit.",
           "title": "Started"
         },
         "closed": {
           "anyOf": [
             {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
               "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Date of its closing commit (git).",
+          "description": "Date of its closing commit.",
           "title": "Closed"
         },
         "closing_commit": {
@@ -1437,8 +1445,21 @@
               "type": "null"
             }
           ],
-          "description": "Hours of its MLflow runs per machine, without the discarded runs (tag descartado=true, counted in lost_hours); null if not recorded.",
+          "description": "Hours of its MLflow runs per machine, without the discarded runs (tag descartado=true, counted in lost_hours); null if not recorded or not measured.",
           "title": "Compute Hours"
+        },
+        "compute_hours_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why compute_hours is null although the phase has MLflow runs (the runs did not measure its work); the demo draws no bar.",
+          "title": "Compute Hours Note"
         },
         "decision_ids": {
           "description": "ids of its rows in the decisions section.",
@@ -1716,12 +1737,14 @@
           "type": "array"
         },
         "started_at": {
-          "description": "Start of its first trial (ISO 8601).",
+          "description": "Start of its first trial (ISO 8601, offset).",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([+-]\\d{2}:\\d{2}|Z)$",
           "title": "Started At",
           "type": "string"
         },
         "deadline": {
           "description": "started_at plus time_limit_hours (ISO 8601).",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([+-]\\d{2}:\\d{2}|Z)$",
           "title": "Deadline",
           "type": "string"
         }
@@ -2526,6 +2549,9 @@
         "low": {
           "anyOf": [
             {
+              "type": "integer"
+            },
+            {
               "type": "number"
             },
             {
@@ -2533,11 +2559,15 @@
             }
           ],
           "default": null,
+          "description": "Integer for int_range.",
           "title": "Low"
         },
         "high": {
           "anyOf": [
             {
+              "type": "integer"
+            },
+            {
               "type": "number"
             },
             {
@@ -2545,6 +2575,7 @@
             }
           ],
           "default": null,
+          "description": "Integer for int_range.",
           "title": "High"
         }
       },
@@ -2763,6 +2794,7 @@
       "type": "boolean"
     },
     "generated_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([+-]\\d{2}:\\d{2}|Z)$",
       "title": "Generated At",
       "type": "string"
     },

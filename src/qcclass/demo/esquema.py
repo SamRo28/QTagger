@@ -30,7 +30,9 @@ file that changes nothing in the other two.
 0.2.0 (phase 18, the requests P1-P14 of the demo, ``PETICIONES_CONTRATO.md``):
 
 * ``schema_version`` is any ``0.2.x`` (pattern, P1); ``x-schema-version`` stays exact.
-* Circuit file: ``circuit.generation`` (P2), ``explanation_true_class`` (P3),
+* Circuit file: ``circuit.generation`` (P2), ``explanation_true_class`` and the block
+  occlusion of phase 16, ``explanation_occlusion`` and ``explanation_occlusion_true_class``
+  (P3; blocks only: gate-by-gate occlusion was never validated),
   ``trace.stage_descriptions`` (P4) and ``provenance``.
 * Global file: ``levels_example`` (P5), ``training`` (P6-P9, P11), a typed
   ``optuna_history`` (P10), stable decision ids ``D-<phase>-<nn>`` (P12), and per phase
@@ -52,6 +54,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = "0.2.0"
 VERSION_PATTERN = r"^0\.2\.\d+$"  # any compatible version validates (P1)
+DATETIME_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)$"
+DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"  # a calendar day (no time, so no time zone)
 DECISION_ID_PATTERN = r"^D-(\d+[a-z]?|M|G)-\d{2}$"  # docs/DECISIONES.md (P12)
 SCHEMA_DIR = Path("esquema") / "demo"
 CIRCUIT_SCHEMA_FILE = "circuito.schema.json"
@@ -314,26 +318,42 @@ class Importance(_Model):
 
 
 class BlockImportance(_Model):
-    """Importance of one F1 block (sum over its gates)."""
+    """Importance of one F1 block.
+
+    * Integrated gradients: the sum of the attributions of its gates (logits).
+    * Occlusion (phase 16): ``logit_t(circuit) - logit_t(circuit without the label)``, in
+      logits of the target class ``t`` (not probabilities), with the F4 graph rebuilt from the
+      remaining gates. Positive: the label supports the class; negative: it argues against
+      it. It goes by F7 label: every gate of every block with this ``name`` is removed at
+      once, so the blocks that share a name share the value; ``removed_gates`` lists them.
+    """
 
     block: int
     name: str
-    mean: float
+    mean: float | None = Field(
+        description="null only for occlusion when the label covers every gate (no graph left)."
+    )
     std: float | None
+    removed_gates: list[int] | None = Field(
+        default=None,
+        description="Occlusion: indices (F2 gates) removed with the label; null otherwise.",
+    )
 
 
 class Explanation(_Model):
-    """Importance of every gate for one class (``target_class``)."""
+    """Importance of every gate (integrated gradients) or block (occlusion) for one class
+    (``target_class``)."""
 
-    method: str
+    method: Literal["integrated_gradients", "occlusion"]
     target_class: str
-    steps: int
+    steps: int | None = Field(description="Integration points; null for occlusion.")
     baseline: str
     num_models: int
-    gates: Importance
+    gates: Importance | None = Field(description="null for occlusion (blocks only).")
     blocks: list[BlockImportance]
-    completeness_error: float = Field(
-        description="|sum of attributions - (f(x) - f(baseline))| relative to |f(x) - f(b)|."
+    completeness_error: float | None = Field(
+        description="|sum of attributions - (f(x) - f(baseline))| relative to |f(x) - f(b)|; "
+        "null for occlusion."
     )
 
 
@@ -376,6 +396,12 @@ class CircuitExport(_Model):
     explanation: Explanation = Field(description="Towards the predicted class.")
     explanation_true_class: Explanation | None = Field(
         description="Towards the true class when the prediction is wrong (P3); null otherwise."
+    )
+    explanation_occlusion: Explanation = Field(
+        description="Block occlusion (phase 16) towards the predicted class (P3)."
+    )
+    explanation_occlusion_true_class: Explanation | None = Field(
+        description="Block occlusion towards the true class when the prediction is wrong (P3)."
     )
     unknown: UnknownCheck
 
@@ -486,7 +512,7 @@ class Decision(_Model):
         pattern=DECISION_ID_PATTERN,
         description="Stable id written in the log, D-<phase>-<nn> (G: general rows) (P12).",
     )
-    date: str
+    date: str = Field(pattern=DATE_PATTERN)
     phase: str
     decision: str
     reason: str
@@ -561,15 +587,20 @@ class PhaseInfo(_Model):
     group: Literal["data", "foundations", "network", "understanding", "verdict", "sharing"]
     name: str
     status: Literal["closed", "running", "pending"]
-    started: str | None = Field(description="Date of its first commit (git).")
-    closed: str | None = Field(description="Date of its closing commit (git).")
+    started: str | None = Field(pattern=DATE_PATTERN, description="Date of its first commit.")
+    closed: str | None = Field(pattern=DATE_PATTERN, description="Date of its closing commit.")
     closing_commit: str | None
     machines: list[str]
     lost_hours: list[LostHours]
     metrics: list[PhaseMetric]
     compute_hours: dict[str, float] | None = Field(
         description="Hours of its MLflow runs per machine, without the discarded runs (tag "
-        "descartado=true, counted in lost_hours); null if not recorded."
+        "descartado=true, counted in lost_hours); null if not recorded or not measured."
+    )
+    compute_hours_note: str | None = Field(
+        default=None,
+        description="Why compute_hours is null although the phase has MLflow runs (the runs "
+        "did not measure its work); the demo draws no bar.",
     )
     decision_ids: list[str] = Field(description="ids of its rows in the decisions section.")
 
@@ -641,8 +672,12 @@ class SearchSettings(_Model):
     pruner: Pruner
     limits: SearchLimits
     workers: list[Worker]
-    started_at: str = Field(description="Start of its first trial (ISO 8601).")
-    deadline: str = Field(description="started_at plus time_limit_hours (ISO 8601).")
+    started_at: str = Field(
+        pattern=DATETIME_PATTERN, description="Start of its first trial (ISO 8601, offset)."
+    )
+    deadline: str = Field(
+        pattern=DATETIME_PATTERN, description="started_at plus time_limit_hours (ISO 8601)."
+    )
 
 
 class SpaceParameter(_Model):
@@ -652,8 +687,8 @@ class SpaceParameter(_Model):
     kind: Literal["choice", "int_range", "float_range"]
     log: bool
     values: list[Any] | None = None
-    low: float | None = None
-    high: float | None = None
+    low: int | float | None = Field(default=None, description="Integer for int_range.")
+    high: int | float | None = Field(default=None, description="Integer for int_range.")
 
 
 class Schedule(_Model):
@@ -735,7 +770,7 @@ class TrainingInfo(_Model):
 
 class IntermediateValue(_Model):
     step: int
-    value: float
+    value: float = Field(description="Algorithm macro F1 (%).")
 
 
 class OptunaTrial(_Model):
@@ -750,13 +785,15 @@ class OptunaTrial(_Model):
     state: Literal["complete", "pruned", "failed", "running"]
     fail_reason: Literal["techo_tiempo", "divergencia", "error"] | None
     machine: str | None
-    started_at: str | None
-    finished_at: str | None
+    started_at: str | None = Field(pattern=DATETIME_PATTERN)
+    finished_at: str | None = Field(pattern=DATETIME_PATTERN)
     hours: float | None
     params: dict[str, Any]
-    value: float | None = Field(description="Algorithm macro F1, mean of the blocks.")
-    value_family: float | None
-    block_values: list[float | None] = Field(min_length=5, max_length=5)
+    value: float | None = Field(description="Algorithm macro F1 (%), mean of the blocks.")
+    value_family: float | None = Field(description="Family macro F1 (%), mean of the blocks.")
+    block_values: list[float | None] = Field(
+        min_length=5, max_length=5, description="Algorithm macro F1 (%) of every block."
+    )
     intermediate: list[IntermediateValue]
     duplicate_of: int | None
     requeued_from: int | None
@@ -768,7 +805,7 @@ class GlobalExport(_Model):
 
     schema_version: str = _version()
     provisional: bool
-    generated_at: str
+    generated_at: str = Field(pattern=DATETIME_PATTERN)
     versions: Versions
     model: ModelInfo
     classes: list[ClassInfo]
@@ -1017,7 +1054,7 @@ class CodeExport(_Model):
     """The explained code (``codigo.json``)."""
 
     schema_version: str = _version()
-    generated_at: str
+    generated_at: str = Field(pattern=DATETIME_PATTERN)
     qcclass_commit: str
     code_dirty: bool
     package: str

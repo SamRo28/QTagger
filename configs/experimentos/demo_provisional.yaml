@@ -37,8 +37,11 @@ galeria:                               # 'etiquetada' variants of the held-out g
     profundidad: 8
     max_operandos: 2
 
-explicacion:
-  pasos: 64                            # integrated gradients, midpoint Riemann sum
+explicacion:                           # integrated gradients of phase 16 (puesta_a_punto.yaml)
+  pasos: 256                           # midpoint Riemann sum
+  pasos_reintento: 1024                # if completeness fails
+  error_relativo: 0.05                 # accepted if e / |Δf| <= 5 %
+  error_absoluto: 0.05                 # ... or e <= 0.05 logits
 
 desconocidos:
   aceptacion: 0.95                     # threshold: accepts 95 % of the known held-out circuits
@@ -50,6 +53,8 @@ globales:                              # sections of the global file filled from
   historial_optuna: results/busqueda_gnn/gnn_aleatorio_v1/historial.csv   # phase 12 report
                                        # (qcclass informe-busqueda-gnn); intermediate values
                                        # from the Optuna storage (read only)
+  zona_horaria_optuna: Europe/Madrid   # the storage keeps the times of its machine (m1pro)
+                                       # without offset; checked against MLflow: +1 h of UTC
   fases: docs/FASES.yaml               # phases of the project; the compute hours are read
                                        # from MLflow (read only)
   busqueda: configs/experimentos/gnn_busqueda.yaml          # P6-P8: search and fixed settings
@@ -59,9 +64,11 @@ globales:                              # sections of the global file filled from
   ablaciones: results/ablaciones/gnn_ablaciones/ejecuciones.csv   # P11: ablations run
   accesos_test: results/accesos_test.log                   # P11: final evaluations of test
 
-niveles:                               # P5: a train group of aleatorio in its four levels
+niveles:                               # P5: a train group of aleatorio in its four levels,
+                                       # readable as the gallery (legibilidad: qubits, gates at
+                                       # every level, the mapped one closest to the target),
+                                       # whose mapped circuit adds two-qubit gates (routing)
   variante: c0                         # compiler variant of the four circuits
-  max_cubits: 6                        # the one with the fewest mapped gates
 
 equipos:                               # P11, by alias only (no address, user or path)
   - {id: m3pro, memoria_gb: 18, memoria_gpu_gb: null, dispositivo: cpu, papel: "development, baselines, WL and analyses; origin of the data"}

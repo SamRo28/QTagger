@@ -152,12 +152,36 @@ def _trained(tmp_path: Path, **changes) -> TrainedModel:
     return TrainedModel(model, result, describe, tmp_path, EdgeTransform("completo"))
 
 
+def _ig(steps: int):
+    from qcclass.puesta_a_punto.configuracion import IGSettings
+
+    return IGSettings(
+        steps=steps,
+        retry_steps=4 * steps,
+        relative_error=0.05,
+        absolute_error=0.05,
+        max_excluded=0.05,
+    )
+
+
+def test_demo_integrated_gradients_are_those_of_phase_16(repo_root: Path) -> None:
+    import yaml
+
+    demo = load_demo_config(repo_root / "configs/experimentos/demo_provisional.yaml", repo_root)
+    tuning = yaml.safe_load(
+        (repo_root / "configs/experimentos/puesta_a_punto.yaml").read_text(encoding="utf-8")
+    )["gradientes_integrados"]
+    assert (demo.ig.steps, demo.ig.retry_steps) == (tuning["pasos"], tuning["pasos_reintento"])
+    assert demo.ig.relative_error == tuning["error_relativo"] and demo.ig.steps == 256
+    assert demo.ig.absolute_error == tuning["error_absoluto"]
+
+
 def test_integrated_gradients_complete(tmp_path: Path) -> None:
     trained = _trained(tmp_path)
     circuit = blocks_of(_blocky_circuit()).circuit
     graph = graph_input(gate_sequence(circuit), circuit.num_qubits, trained.transform)
-    importance, error = integrated_gradients(trained, graph, 1, steps=128)
-    assert importance.shape == (graph.num_nodes,)
+    importance, error, steps = integrated_gradients(trained, graph, 1, _ig(256))
+    assert importance.shape == (graph.num_nodes,) and steps in (256, 1024)
     assert error < 0.05  # midpoint sum of a ReLU network
 
 
@@ -167,7 +191,7 @@ def test_circuit_export_is_valid_and_binary_matches_model(
 ) -> None:
     trained = _trained(tmp_path, **changes)
     demo = load_demo_config(repo_root / "configs/experimentos/demo_provisional.yaml", repo_root)
-    demo = replace(demo, ig_steps=16, output=tmp_path / "out")
+    demo = replace(demo, ig=_ig(16), output=tmp_path / "out")
     rng = np.random.default_rng(2)
     pooled = 2 * trained.config.dim
     vectors = rng.normal(size=(60, pooled))
@@ -195,6 +219,21 @@ def test_circuit_export_is_valid_and_binary_matches_model(
     export = export_circuit(choice, context, directory)
     assert export.circuit.generation == generation and export.provenance == "validation"
     assert export.explanation_true_class is None  # no true class: nothing to explain towards
+    occluded = export.explanation_occlusion
+    assert occluded.method == "occlusion" and occluded.gates is None
+    assert occluded.completeness_error is None and occluded.steps is None
+    assert [(b.block, b.name) for b in occluded.blocks] == [
+        (b.block, b.name) for b in export.explanation.blocks
+    ]
+    same = [b for b in occluded.blocks if b.name == "bloque_a"]
+    assert len(same) == 2 and same[0].mean == same[1].mean  # one F7 label, removed at once
+    expanded = blocks_of(_blocky_circuit())
+    labelled = [
+        i for i, b in enumerate(expanded.block_of_gate) if expanded.instructions[b][0] == "bloque_a"
+    ]
+    assert same[0].removed_gates == same[1].removed_gates == labelled  # both blocks' gates
+    assert all(b.removed_gates is None for b in export.explanation.blocks)
+    assert export.explanation_occlusion_true_class is None
     assert list(export.trace.stage_descriptions) == export.trace.stages
 
     data = json.loads((directory / CIRCUIT_FILE).read_text(encoding="utf-8"))
@@ -335,7 +374,8 @@ def test_integrated_gradients_exact_on_a_linear_model(tmp_path: Path, steps: int
     circuit = blocks_of(_blocky_circuit()).circuit
     graph = graph_input(gate_sequence(circuit), circuit.num_qubits, trained.transform)
     for target in range(len(CLASSES)):
-        importance, error = integrated_gradients(trained, graph, target, steps=steps)
+        importance, error, used = integrated_gradients(trained, graph, target, _ig(steps))
+        assert used == steps  # exact: no retry
         expected = (graph.x - torch.zeros_like(graph.x)) @ weights[:, target]  # baseline x' = 0
         np.testing.assert_allclose(importance, expected.numpy(), rtol=1e-5, atol=1e-6)
         assert error < 1e-5
@@ -515,7 +555,7 @@ def test_phases_file_rules(tmp_path: Path, repo_root: Path) -> None:
             {
                 "clave": "x",
                 "nombre": "x",
-                "procedencia": "final",
+                "procedencia": "validation",
                 "valor": 1,
                 "unidad": "h",
                 "archivo": "docs/DECISIONES.md",
@@ -585,16 +625,20 @@ def test_phases_section_hours_and_decisions(tmp_path: Path, repo_root: Path) -> 
     assert run_hours(runs["gnn_ablaciones"][1]) is None
     entries = load_phases(repo_root / "docs" / "FASES.yaml", repo_root)
     decisions = [
-        s.Decision(id="D-12-01", date="d", phase="12", decision="a", reason="b", alternative="c"),
+        s.Decision(
+            id="D-12-01", date="2026-11-25", phase="12", decision="a", reason="b", alternative="c"
+        ),
         s.Decision(
             id="D-12-02",
-            date="d",
+            date="2026-11-25",
             phase="12 (anotado en la 10)",
             decision="a",
             reason="b",
             alternative="c",
         ),
-        s.Decision(id="D-M-01", date="d", phase="M", decision="a", reason="b", alternative="c"),
+        s.Decision(
+            id="D-M-01", date="2026-11-25", phase="M", decision="a", reason="b", alternative="c"
+        ),
     ]
     section = phases_section(entries, decisions, client)
     rows = {p.id: p for p in section.data}
@@ -612,12 +656,12 @@ def test_phases_section_hours_and_decisions(tmp_path: Path, repo_root: Path) -> 
 # --------------------------------------------------------------------------------------------
 
 
-def test_levels_group_is_complete_and_the_smallest() -> None:
+def test_levels_group_is_readable_and_routed() -> None:
     import pandas as pd
 
-    from qcclass.demo.secciones import LEVELS, choose_level_group
+    from qcclass.demo.secciones import LEVELS, LevelRule, choose_level_group
 
-    def rows(group, qubits, mapped_gates, levels=LEVELS, variant="c0"):
+    def rows(group, qubits, gates, swaps=0, variant="c0", levels=LEVELS):
         return [
             {
                 "id": f"{lv}_{group}_{variant}",
@@ -625,22 +669,31 @@ def test_levels_group_is_complete_and_the_smallest() -> None:
                 "nivel": lv,
                 "variante_comp": variant,
                 "n_qubits": qubits,
-                "n_puertas": mapped_gates if lv == "mapped" else 5,
+                "n_puertas": g,
+                "two": 10 + (swaps if lv == "mapped" else 0),
             }
-            for lv in levels
+            for lv, g in zip(levels, gates, strict=False)
         ]
 
     table = pd.DataFrame(
-        rows("big", 3, 90)
-        + rows("small", 3, 20)
-        + rows("missing", 3, 1, levels=LEVELS[:3])  # no mapped level
-        + rows("wide", 9, 2)  # too many qubits
-        + rows("other", 3, 1, variant="c1")  # another compiler variant
+        rows("near", 6, (82, 82, 106, 125), swaps=7)  # routed, 5 from the target
+        + rows("far", 4, (35, 41, 59, 76), swaps=3)  # routed, 44 from the target
+        + rows("deeper", 4, (73, 73, 84, 120))  # closest, but no two-qubit gate added
+        + rows("tiny", 2, (10, 10, 14, 30), swaps=3)  # below the readable range
+        + rows("wide", 12, (100, 100, 100, 120), swaps=3)  # too many qubits
+        + rows("missing", 4, (100, 100, 100), levels=LEVELS[:3])  # no mapped level
+        + rows("other", 4, (100, 100, 100, 120), swaps=3, variant="c1")  # another variant
     )
-    group = choose_level_group(table, "c0", 6)
-    assert list(group["nivel"]) == list(LEVELS) and set(group["group_id"]) == {"small"}
+    rule = LevelRule("c0", 10, 30, 400, 120)
+    two = lambda row: int(row["two"])  # noqa: E731
+    group = choose_level_group(table, rule, two)
+    assert list(group["nivel"]) == list(LEVELS) and set(group["group_id"]) == {"near"}
+    assert set(choose_level_group(table[table["group_id"] != "near"], rule, two)["group_id"]) == {
+        "far"
+    }
     with pytest.raises(ValueError, match="four levels"):
-        choose_level_group(table, "c2", 6)
+        choose_level_group(table, replace(rule, variant="c2"), two)
+    assert "30-400 gates" in rule.text() and "two-qubit" in rule.text()
 
 
 def test_optuna_trials_are_typed_with_their_intermediate_values(tmp_path: Path) -> None:
@@ -650,22 +703,93 @@ def test_optuna_trials_are_typed_with_their_intermediate_values(tmp_path: Path) 
     path.write_text(
         "intento,estado,equipo,param_dim,f1_algoritmo,f1_familia,f1_bloques,paso_recorte,"
         "inicio,fin,horas,motivo,repite_intento,reencolado_de,mejor_hasta_ahora\n"
-        '0,COMPLETE,rtx3050,64,97.5,98.0,"[97.0, 98.0, 97.5, 97.0, 98.0]",,'
-        "2026-11-25T23:00:00,2026-11-26T01:00:00,2.0,,,,97.5\n"
-        '1,PRUNED,m1pro,128,,,"[90.0]",1000,2026-11-26T00:00:00,2026-11-26T00:30:00,0.5,,,,97.5\n'
-        "2,FAIL,rtx3050,64,,,,,2026-11-26T01:00:00,2026-11-26T01:00:00,0.0,techo_tiempo,,0,97.5\n",
+        '0,COMPLETE,rtx3050,64,0.975,0.98,"[0.97, 0.98, 0.975, 0.97, 0.98]",,'
+        "2026-11-25T23:00:00,2026-11-26T01:00:00,2.0,,,,0.975\n"
+        '1,PRUNED,m1pro,128,,,"[0.9]",1000,2026-11-26T00:00:00,2026-11-26T00:30:00,0.5,,,,0.975\n'
+        "2,FAIL,rtx3050,64,,,,,2026-11-26T01:00:00,2026-11-26T01:00:00,0.0,techo_tiempo,,0,0.975\n",
         encoding="utf-8",
     )
-    trials = optuna_trials(path, {1: {1000: 0.9, 50: 0.88}})
+    from zoneinfo import ZoneInfo
+
+    madrid = ZoneInfo("Europe/Madrid")
+    trials = optuna_trials(path, {1: {1000: 0.9, 50: 0.88}}, madrid)
     assert [t.state for t in trials] == ["complete", "pruned", "failed"]
+    assert trials[0].value == 97.5 and trials[0].best_so_far == 97.5  # % like the phases
     assert trials[0].block_values == [97.0, 98.0, 97.5, 97.0, 98.0]
     assert trials[1].block_values == [90.0, None, None, None, None]
-    assert [(v.step, v.value) for v in trials[1].intermediate] == [(50, 0.88), (1000, 0.9)]
+    assert [(v.step, v.value) for v in trials[1].intermediate] == [(50, 88.0), (1000, 90.0)]
+    assert trials[0].started_at == "2026-11-25T23:00:00+01:00"  # the storage clock (CET)
     assert trials[2].fail_reason == "techo_tiempo" and trials[2].requeued_from == 0
     assert trials[0].params == {"dim": 64} and trials[0].fail_reason is None
     path.write_text(path.read_text().replace("techo_tiempo", "otro"), encoding="utf-8")
     with pytest.raises(ValueError, match="failure reason"):
-        optuna_trials(path, {})
+        optuna_trials(path, {}, madrid)
+
+
+def test_limit_note_explains_more_trials_than_the_limit() -> None:
+    from qcclass.demo.exportar import limit_note
+
+    def trial(number, state, reason=None, duplicate=None):
+        return s.OptunaTrial(
+            number=number,
+            state=state,
+            fail_reason=reason,
+            machine="rtx3050",
+            started_at=None,
+            finished_at=None,
+            hours=None,
+            params={},
+            value=None,
+            value_family=None,
+            block_values=[None] * 5,
+            intermediate=[],
+            duplicate_of=duplicate,
+            requeued_from=None,
+            best_so_far=None,
+        )
+
+    trials = [
+        trial(0, "failed", "error"),
+        trial(1, "complete"),
+        trial(2, "complete", duplicate=1),
+        trial(3, "pruned"),
+        trial(4, "failed", "techo_tiempo"),
+    ]
+    note = limit_note(trials, 3)
+    assert "2 complete, 1 of them repeating" in note and "1 pruned = 3" in note
+    assert "(2: 1 error, 1 techo_tiempo" in note and "has 5 trials" in note
+
+
+def test_search_dates_carry_their_offset_and_int_ranges_are_integers(repo_root: Path) -> None:
+    from qcclass.demo.secciones import search_settings, search_space
+    from qcclass.entrenamiento.busqueda_gnn import load_search_config
+
+    search = load_search_config(repo_root / "configs/experimentos/gnn_busqueda.yaml")
+    space = {p.name: p for p in search_space(search)}
+    assert space["capas"].low == 3 and isinstance(space["capas"].low, int)
+    assert json.loads(space["capas"].model_dump_json())["high"] == 6  # not 6.0
+    first = s.OptunaTrial(
+        number=0,
+        state="complete",
+        fail_reason=None,
+        machine="rtx3050",
+        started_at="2026-11-25T23:21:16+01:00",
+        finished_at=None,
+        hours=None,
+        params={},
+        value=None,
+        value_family=None,
+        block_values=[None] * 5,
+        intermediate=[],
+        duplicate_of=None,
+        requeued_from=None,
+        best_so_far=None,
+    )
+    settings = search_settings(search, [first], [])
+    assert settings.started_at == "2026-11-25T23:21:16+01:00"
+    assert settings.deadline == "2026-11-28T23:21:16+01:00"
+    validator = jsonschema.Draft202012Validator({"type": "string", "pattern": s.DATETIME_PATTERN})
+    assert not validator.is_valid("2026-11-25T23:21:16")  # an instant needs its offset
 
 
 def test_after_search_reads_what_was_done(tmp_path: Path) -> None:
@@ -741,3 +865,117 @@ def test_stage_descriptions_follow_the_forward_pass() -> None:
     assert "capa_1" in text["capa_2"] and "virtual-node" in text["capa_1"]
     with pytest.raises(ValueError, match="no description"):
         stage_descriptions(config, ["capa_3"])
+
+
+# --------------------------------------------------------------------------------------------
+# Provenance and privacy (phase 18 review)
+# --------------------------------------------------------------------------------------------
+
+
+def _provenance_export(tmp_path: Path, provisional: bool, sections: str, circuit: str) -> Path:
+    from qcclass.demo.exportar import CIRCUIT_FILE, CIRCUITS_DIR, GLOBAL_FILE, TEST_SECTIONS
+
+    out = tmp_path / ("provisional" if provisional else "final")
+    (out / CIRCUITS_DIR / "uno").mkdir(parents=True)
+    data = {"provisional": provisional, **{k: {"provenance": sections} for k in TEST_SECTIONS}}
+    (out / GLOBAL_FILE).write_text(json.dumps(data), encoding="utf-8")
+    (out / CIRCUITS_DIR / "uno" / CIRCUIT_FILE).write_text(
+        json.dumps({"provenance": circuit}), encoding="utf-8"
+    )
+    return out
+
+
+def test_blocks_from_test_never_carry_validation_in_the_final_export(tmp_path: Path) -> None:
+    from qcclass.demo.exportar import check_provenance
+
+    check_provenance(_provenance_export(tmp_path / "a", False, "final", "posterior"))
+    check_provenance(_provenance_export(tmp_path / "b", True, "validation", "validation"))
+    for provisional, sections, circuit, message in (
+        (False, "final", "validation", "circuit uno"),  # a gallery circuit of test
+        (False, "validation", "posterior", "global.reference_map"),  # UMAP of test
+        (False, None, "posterior", "global.reference_map"),
+        (True, "validation", "posterior", "provisional export"),
+    ):
+        out = _provenance_export(
+            tmp_path / f"{provisional}{sections}{circuit}", provisional, sections, circuit
+        )
+        with pytest.raises(ValueError, match=message):
+            check_provenance(out)
+
+
+def test_phase_metrics_take_the_provenance_of_their_report(tmp_path: Path, repo_root: Path) -> None:
+    from qcclass.demo.fases import load_phases, provenance_of
+
+    assert provenance_of("results/final/RESUMEN.md") == "final"
+    assert provenance_of("results/posterior/A/RESUMEN.md") == "posterior"
+    assert provenance_of("results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md") == "validation"
+
+    def official_as_validation(phases):
+        for phase in phases:
+            for metric in phase.get("metricas") or []:
+                if metric["archivo"].startswith("results/final/"):
+                    metric["procedencia"] = "validation"
+
+    with pytest.raises(ValueError, match="gives final"):
+        load_phases(_phases_yaml(tmp_path, repo_root, official_as_validation), repo_root)
+
+
+def test_private_ips_and_home_paths_are_rewritten() -> None:
+    from qcclass.demo.privacidad import clean, clean_text, findings
+
+    text = (
+        "clientes con `grpc://192.168.1.133:13000`; IP 192.168.1.133 → 192.168.1.142; "
+        "10.0.0.7 y 172.20.1.2:80; .env: /home/samue/QTagger/.env y "
+        "/Users/alguien/Developer/personal/QTagger/results/final/RESUMEN.md; "
+        "/home/samue/.wslconfig; versión 3.18.0.1 y 172.32.0.1 no son privadas"
+    )
+    cleaned = clean_text(text, "QTagger")
+    assert "grpc://IP local`" in cleaned and "IP IP local → IP local" in cleaned
+    assert "IP local y IP local;" in cleaned
+    assert ".env: .env y results/final/RESUMEN.md;" in cleaned
+    assert "~/.wslconfig" in cleaned
+    assert "3.18.0.1" in cleaned and "172.32.0.1" in cleaned
+    assert not list(findings(cleaned))
+    data = {"a": [text], "source": text}
+    kept = clean(data, "QTagger", frozenset({"source"}))
+    assert kept["source"] == text and not list(findings(kept["a"]))  # code is not rewritten
+    assert [m for _, m in findings(kept)][0].startswith("192.168")  # but it is reported
+
+
+def test_exports_of_this_machine_carry_no_private_data(repo_root: Path) -> None:
+    """The 10 JSON of the demo export and codigo.json, where they were generated here
+    (``exports/`` is not versioned)."""
+    from qcclass.demo.privacidad import findings
+
+    files = sorted((repo_root / "exports" / "demo").rglob("*.json"))
+    if not files:
+        pytest.skip("no export here")
+    for path in files:
+        found = list(findings(json.loads(path.read_text(encoding="utf-8"))))
+        assert not found, f"{path.relative_to(repo_root)}: {found[:3]}"
+
+
+def test_unmeasured_hours_are_null_with_their_note(repo_root: Path) -> None:
+    from types import SimpleNamespace
+
+    from qcclass.demo.fases import load_phases, phases_section
+
+    discarded = SimpleNamespace(
+        info=SimpleNamespace(status="FINISHED", start_time=0, end_time=720, run_id="4eb372fa" * 4),
+        data=SimpleNamespace(
+            metrics={}, tags={"equipo": "m3pro", "descartado": "true", "motivo_descarte": "x"}
+        ),
+    )
+    valid = SimpleNamespace(
+        info=SimpleNamespace(status="FINISHED", start_time=0, end_time=500, run_id="b" * 32),
+        data=SimpleNamespace(metrics={}, tags={"equipo": "m3pro"}),
+    )
+    client = SimpleNamespace(
+        get_experiment_by_name=lambda name: SimpleNamespace(experiment_id=name),
+        search_runs=lambda ids, max_results: [discarded, valid] if ids == ["posterior"] else [],
+    )
+    entries = load_phases(repo_root / "docs" / "FASES.yaml", repo_root)
+    row = {p.id: p for p in phases_section(entries, [], client).data}["17b"]
+    assert row.compute_hours is None
+    assert row.compute_hours_note == "not measured: analyses ran outside MLflow runs"
+    assert [(h.machine, h.hours) for h in row.lost_hours] == [("m3pro", 0.0002)]

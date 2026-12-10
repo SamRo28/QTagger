@@ -5,10 +5,10 @@
 * :func:`graph_input` builds the model input of a circuit from its gates exactly as the
   dataset does (F4 of :mod:`qcclass.formatos.grafo_dag` and the edge transform of the run).
 * :func:`run_traced` gives the traces of one graph as NumPy arrays.
-* :func:`integrated_gradients`: attribution of the logit of a class to every node, with the
-  input attributes as the variable, a zero baseline and a midpoint Riemann sum of ``steps``
-  points; the importance of a gate is the sum of the attributions of its attributes.
-  Edge attributes are kept fixed.
+* :func:`integrated_gradients` and :func:`occlusion_drops`: the attributions of phase 16
+  (:mod:`qcclass.puesta_a_punto.atribucion`), called unchanged on the CPU model: integrated
+  gradients with a zero baseline, a midpoint Riemann sum and a retry with more points when
+  completeness fails; block occlusion by F7 label.
 * :func:`summaries`: graph summary vectors (input of the heads) and probabilities of many
   graphs, for the unknown detector and the reference map.
 """
@@ -94,35 +94,33 @@ def run_traced(trained: TrainedModel, graph: Data) -> dict[str, Any]:
     return _numpy(output.trazas)
 
 
+IG_NODE_BUDGET = 100_000  # nodes per batch of interpolated copies (batching only)
+
+
+def _as_final(trained: TrainedModel) -> Any:
+    """The attributes of ``FinalGNN`` that the phase 16 attributions read (CPU)."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        model=trained.model.eval(),
+        transform=trained.transform,
+        device="cpu",
+        node_budget=IG_NODE_BUDGET,
+    )
+
+
 def integrated_gradients(
-    trained: TrainedModel, graph: Data, target: int, *, steps: int, chunk: int = 16
-) -> tuple[np.ndarray, float]:
-    """Per-node importance for class ``target`` and the relative completeness error."""
-    model = trained.model
-    x = graph.x.float()
-    baseline = torch.zeros_like(x)
-    alphas = (torch.arange(steps, dtype=torch.float32) + 0.5) / steps
-    gradient_sum = torch.zeros_like(x)
-    for start in range(0, steps, chunk):
-        part = alphas[start : start + chunk]
-        copies = []
-        for alpha in part:
-            copy = graph.clone()
-            copy.x = baseline + alpha * (x - baseline)
-            copies.append(copy)
-        batch = Batch.from_data_list(copies)
-        batch.x.requires_grad_(True)
-        logits = model(batch).algoritmo[:, target].sum()
-        (gradient,) = torch.autograd.grad(logits, batch.x)
-        gradient_sum += gradient.view(len(part), *x.shape).sum(dim=0)
-    attributions = (x - baseline) * gradient_sum / steps
-    with torch.no_grad():
-        ends = Batch.from_data_list([graph, Data(**{**graph.to_dict(), "x": baseline})])
-        values = model(ends).algoritmo[:, target]
-    difference = float(values[0] - values[1])
-    total = float(attributions.sum())
-    error = abs(total - difference) / max(abs(difference), 1e-8)
-    return attributions.sum(dim=1).numpy(), error
+    trained: TrainedModel, graph: Data, target: int, settings: Any
+) -> tuple[np.ndarray, float, int]:
+    """Integrated gradients of phase 16 (:func:`qcclass.puesta_a_punto.atribucion.explain_ig`,
+    the validated function, unchanged): ``settings.steps`` points and, if the completeness
+    criterion fails, ``settings.retry_steps``. Returns the per-node importance, the relative
+    completeness error ``|Σ attributions - Δf| / |Δf|`` and the number of points used."""
+    from qcclass.puesta_a_punto.atribucion import explain_ig
+
+    result, _ = explain_ig(_as_final(trained), graph, target, settings)
+    relative = result.error / abs(result.delta) if result.delta != 0 else float("inf")
+    return result.importance, relative, result.steps
 
 
 @torch.no_grad()
@@ -178,3 +176,14 @@ def stage_descriptions(config: Any, stages: list[str]) -> dict[str, str]:
     if missing := [st for st in stages if st not in text]:
         raise ValueError(f"no description for stages {missing}")
     return {st: text[st] for st in stages}
+
+
+def occlusion_drops(
+    trained: TrainedModel, gates: list[GateRecord], num_qubits: int, labels: list[str], target: int
+) -> dict[str, float]:
+    """Block occlusion of phase 16 (:func:`qcclass.puesta_a_punto.atribucion.occlusion`, the
+    validated function, unchanged) on the CPU model of the export: per F7 label, the drop of
+    the logit of ``target`` when every gate with that label is removed."""
+    from qcclass.puesta_a_punto.atribucion import occlusion
+
+    return occlusion(_as_final(trained), gates, num_qubits, labels, target)

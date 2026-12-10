@@ -16,10 +16,12 @@ public): only their alias, memory, device and role.
 """
 
 import json
-from collections.abc import Iterable
-from datetime import datetime, timedelta
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -87,26 +89,57 @@ def level_rows(config: DatasetConfig, splits: SplitsConfig, experiment: str) -> 
     return rows[~rows["solo_evaluacion"] & (rows["ruta_canonical"] != "")]
 
 
-def choose_level_group(rows: pd.DataFrame, variant: str, max_qubits: int) -> pd.DataFrame:
-    """The four rows (one per level, compiler variant ``variant``) of the group with the
-    fewest ``mapped`` gates among those with every level and at most ``max_qubits`` qubits
-    (ties: group id).
+@dataclass(frozen=True)
+class LevelRule:
+    """Which group shows the four levels (P5): the readability of the gallery (phase 11b)
+    and a routing step that can be seen (the mapped circuit has more two-qubit gates than
+    the nativegates one: the SWAPs added by routing)."""
+
+    variant: str  # compiler variant of the four circuits
+    max_qubits: int
+    min_gates: int  # every level within [min_gates, max_gates]
+    max_gates: int
+    target_gates: int  # the mapped circuit closest to it
+
+    def text(self) -> str:
+        return (
+            f"train group of '{LEVELS_PROTOCOL}' with the four levels (compiler variant "
+            f"{self.variant}), at most {self.max_qubits} qubits and {self.min_gates}-"
+            f"{self.max_gates} gates at every level (readability of the gallery), whose mapped "
+            "circuit has more two-qubit gates than the nativegates one (SWAPs added by "
+            f"routing); the one whose mapped circuit is closest to {self.target_gates} gates "
+            "(ties: group id)"
+        )
+
+
+def choose_level_group(
+    rows: pd.DataFrame, rule: LevelRule, two_qubit: Callable[[pd.Series], int]
+) -> pd.DataFrame:
+    """The four rows (one per level) of the group chosen by ``rule``; ``two_qubit`` counts
+    the two-qubit gates of a row's circuit (read only for the readable candidates).
 
     Raises:
         ValueError: if no group qualifies.
     """
-    chosen = rows[rows["variante_comp"] == variant]
+    chosen = rows[rows["variante_comp"] == rule.variant]
     chosen = chosen.sort_values("id").drop_duplicates(["group_id", "nivel"])
-    complete = chosen.groupby("group_id").filter(
-        lambda g: set(g["nivel"]) == set(LEVELS) and g["n_qubits"].astype(int).max() <= max_qubits
+    chosen = chosen.assign(
+        puertas=chosen["n_puertas"].astype(int), cubits=chosen["n_qubits"].astype(int)
     )
-    if complete.empty:
-        raise ValueError(f"no train group has the four levels with variant {variant}")
-    mapped = complete[complete["nivel"] == "mapped"].assign(
-        puertas=lambda t: t["n_puertas"].astype(int)
-    )
-    best = mapped.sort_values(["puertas", "group_id"]).iloc[0]["group_id"]
-    group = complete[complete["group_id"] == best]
+    candidates = []
+    for group_id, group in chosen.groupby("group_id"):
+        group = group.set_index("nivel")
+        if set(group.index) != set(LEVELS) or group["cubits"].max() > rule.max_qubits:
+            continue
+        if not group["puertas"].between(rule.min_gates, rule.max_gates).all():
+            continue
+        mapped, native = group.loc["mapped"], group.loc["nativegates"]
+        if two_qubit(mapped) > two_qubit(native):
+            candidates.append((abs(int(mapped["puertas"]) - rule.target_gates), str(group_id)))
+    if not candidates:
+        raise ValueError(f"no train group has the four levels under the rule: {rule.text()}")
+    best = min(candidates)[1]
+    group = chosen[chosen["group_id"] == best]
     return group.set_index("nivel").loc[list(LEVELS)].reset_index()
 
 
@@ -114,13 +147,17 @@ def levels_example(
     config: DatasetConfig,
     splits: SplitsConfig,
     *,
-    variant: str,
-    max_qubits: int,
+    rule: LevelRule,
     span: bool,
     experiment: str,
 ) -> s.LevelsExample:
     """The group of :func:`choose_level_group` with its four F2 views."""
-    group = choose_level_group(level_rows(config, splits, experiment), variant, max_qubits)
+
+    def two_qubit(row: pd.Series) -> int:
+        circuit = read_qpy(qpy_path(config.rutas.raiz / row["ruta_canonical"]))
+        return sum(1 for gate in gate_sequence(circuit) if len(gate.qubits) == 2)
+
+    group = choose_level_group(level_rows(config, splits, experiment), rule, two_qubit)
     first = group.iloc[0]
     return s.LevelsExample(
         group_id=str(first["group_id"]),
@@ -128,11 +165,7 @@ def levels_example(
         class_label=str(first["clase"]) or None,
         family=str(first["familia"]) or None,
         split=LEVELS_SPLIT,
-        selection=(
-            f"train group of '{LEVELS_PROTOCOL}' present at the four levels with compiler "
-            f"variant {variant} and at most {max_qubits} qubits; the one with the fewest "
-            "mapped gates (ties: group id)"
-        ),
+        selection=rule.text(),
         levels=[_view(config, row, span) for _, row in group.iterrows()],
     )
 
@@ -153,9 +186,30 @@ def _int(cell: Any) -> int | None:
     return None if value is None else int(value)
 
 
-def optuna_trials(history: Path, intermediate: dict[int, dict[int, float]]) -> list[s.OptunaTrial]:
+def _pct(cell: Any) -> float | None:
+    """An F1 of the search (a fraction, as Optuna keeps it) in %, like the phase metrics."""
+    value = _value(cell)
+    return None if value is None else round(100 * float(value), 4)
+
+
+def _stamp(cell: Any, zone: ZoneInfo) -> str | None:
+    """A time of the Optuna storage (no offset: the clock of the storage machine, in
+    ``zone``) as ISO 8601 with its offset."""
+    value = _value(cell)
+    if value is None:
+        return None
+    moment = datetime.fromisoformat(str(value))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=zone)
+    return moment.isoformat(timespec="seconds")
+
+
+def optuna_trials(
+    history: Path, intermediate: dict[int, dict[int, float]], zone: ZoneInfo
+) -> list[s.OptunaTrial]:
     """Every trial of ``historial.csv`` with its intermediate values (trial number -> step ->
-    value, read from the Optuna storage by :func:`intermediate_values`)."""
+    value, read from the Optuna storage by :func:`intermediate_values`). F1 values in %;
+    times with the offset of ``zone`` (time zone of the storage machine)."""
     table = pd.read_csv(history)
     rows = []
     for row in table.to_dict("records"):
@@ -165,6 +219,7 @@ def optuna_trials(history: Path, intermediate: dict[int, dict[int, float]]) -> l
         if state == "failed" and reason not in FAIL_REASONS:
             raise ValueError(f"trial {number}: unknown failure reason {reason!r}")
         blocks = json.loads(row["f1_bloques"]) if isinstance(row.get("f1_bloques"), str) else []
+        blocks = [_pct(b) for b in blocks]
         if len(blocks) > N_BLOCKS:
             raise ValueError(f"trial {number}: {len(blocks)} block values")
         rows.append(
@@ -173,24 +228,24 @@ def optuna_trials(history: Path, intermediate: dict[int, dict[int, float]]) -> l
                 state=state,  # type: ignore[arg-type]
                 fail_reason=reason if state == "failed" else None,
                 machine=_value(row.get("equipo")),
-                started_at=_value(row.get("inicio")),
-                finished_at=_value(row.get("fin")),
+                started_at=_stamp(row.get("inicio"), zone),
+                finished_at=_stamp(row.get("fin"), zone),
                 hours=_value(row.get("horas")),
                 params={
                     k.removeprefix("param_"): _value(v)
                     for k, v in row.items()
                     if k.startswith("param_")
                 },
-                value=_value(row.get("f1_algoritmo")),
-                value_family=_value(row.get("f1_familia")),
+                value=_pct(row.get("f1_algoritmo")),
+                value_family=_pct(row.get("f1_familia")),
                 block_values=[*blocks, *[None] * (N_BLOCKS - len(blocks))],
                 intermediate=[
-                    s.IntermediateValue(step=step, value=value)
+                    s.IntermediateValue(step=step, value=_pct(value))  # type: ignore[arg-type]
                     for step, value in sorted(intermediate.get(number, {}).items())
                 ],
                 duplicate_of=_int(row.get("repite_intento")),
                 requeued_from=_int(row.get("reencolado_de")),
-                best_so_far=_value(row.get("mejor_hasta_ahora")),
+                best_so_far=_pct(row.get("mejor_hasta_ahora")),
             )
         )
     return rows
@@ -216,9 +271,10 @@ def search_settings(search: Any, trials: list[s.OptunaTrial], workers: list[s.Wo
     from qcclass.entrenamiento.bloques import CV_PROTOCOL
     from qcclass.entrenamiento.busqueda_gnn import BLOCK_STEP_OFFSET
 
-    starts = [t.started_at for t in trials if t.started_at]
-    started = min(starts)
-    deadline = datetime.fromisoformat(started) + timedelta(hours=search.max_hours)
+    starts = [datetime.fromisoformat(t.started_at) for t in trials if t.started_at]
+    first = min(starts)
+    zone = first.tzinfo
+    deadline = (first.astimezone(UTC) + timedelta(hours=search.max_hours)).astimezone(zone)
     return s.SearchSettings(
         study=search.name,
         protocol=CV_PROTOCOL,
@@ -249,7 +305,7 @@ def search_settings(search: Any, trials: list[s.OptunaTrial], workers: list[s.Wo
             forecast_overhead=search.overhead,
         ),
         workers=workers,
-        started_at=started,
+        started_at=first.isoformat(timespec="seconds"),
         deadline=deadline.isoformat(timespec="seconds"),
     )
 
@@ -273,8 +329,8 @@ def search_space(search: Any) -> list[s.SpaceParameter]:
                     name=name,
                     kind="int_range" if kind == "int" else "float_range",
                     log=bool(spec.get("log", False)),
-                    low=float(spec["min"]),
-                    high=float(spec["max"]),
+                    low=int(spec["min"]) if kind == "int" else float(spec["min"]),
+                    high=int(spec["max"]) if kind == "int" else float(spec["max"]),
                 )
             )
     return out
@@ -391,6 +447,7 @@ def workers(trials: list[s.OptunaTrial], fleet: list[s.Machine], precision: str)
 
 
 __all__ = [
+    "LevelRule",
     "after_search",
     "choose_level_group",
     "cross_validation",

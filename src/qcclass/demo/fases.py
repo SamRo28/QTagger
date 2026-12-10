@@ -8,7 +8,8 @@ The source is ``docs/FASES.yaml`` (maintained by hand: every phase closing commi
 ``archivo``, ``procedencia``, ``destacada``) and ``experimentos_mlflow`` (the MLflow
 experiments whose runs belong to the phase). :func:`load_phases` checks the file: the phases
 in the plan's order, their group, the dates and commit their status needs, unique metric
-keys, at most one headline per phase, and that every metric figure (value and deviation) is
+keys, at most one headline per phase, a ``procedencia`` that agrees with the source
+(:func:`provenance_of`), and that every metric figure (value and deviation) is
 written as it is in its source file, which must be a report or a ``RESUMEN.md`` of the
 repository.
 
@@ -20,7 +21,8 @@ Added at export time:
   duration of a run is its own ``segundos_totales`` when it logged it (training time,
   without the time stopped before a resumption: in the phase 13 runner a relaunch closes
   the finished runs again and moves their end time), otherwise end minus start; ``null``
-  when the phase has no experiment;
+  when the phase has no experiment, or when ``horas_no_medidas`` says why its runs do not
+  measure the work (``compute_hours_note``; the discarded runs still become lost hours);
 * ``decision_ids``: the ids of the decisions section whose phase is the phase (the first
   token of the phase cell, so ``12 (anotado en la 10)`` belongs to 12).
 """
@@ -76,6 +78,7 @@ class PhaseEntry:
 
     info: s.PhaseInfo
     experiments: tuple[str, ...]
+    hours_not_measured: str | None = None  # why the runs do not measure the work
 
 
 def _text(value: Any) -> str | None:
@@ -101,6 +104,17 @@ def _check_metric(metric: s.PhaseMetric, root: Path, phase: str) -> None:
     for number in (metric.value, metric.std):
         if number is not None and not any(f in text for f in _written_forms(number)):
             raise ValueError(f"phase {phase}, {metric.name}: {number} is not in {metric.source}")
+
+
+def provenance_of(source: str) -> str:
+    """Provenance of a figure by the report it comes from: ``results/final/`` (``qcclass
+    evaluar-final``) is final, ``results/posterior/`` is posterior, anything else (search,
+    cross-validation, noise, dev) is validation: nothing else reads test."""
+    if source.startswith("results/final/"):
+        return "final"
+    if source.startswith("results/posterior/"):
+        return "posterior"
+    return "validation"
 
 
 def _phase_info(raw: dict[str, Any], phase: str, status: str) -> s.PhaseInfo:
@@ -169,12 +183,19 @@ def load_phases(path: Path, root: Path) -> list[PhaseEntry]:
         if sum(m.headline for m in info.metrics) > 1:
             raise ValueError(f"phase {phase}: more than one headline metric")
         for metric in info.metrics:
+            expected = provenance_of(metric.source)
+            if metric.provenance != expected:
+                raise ValueError(
+                    f"phase {phase}, {metric.key}: procedencia {metric.provenance}, but "
+                    f"{metric.source} gives {expected}"
+                )
             if metric.key in keys:
                 raise ValueError(f"phase {phase}: metric key {metric.key} repeated")
             keys.add(metric.key)
             _check_metric(metric, root, phase)
         experiments = tuple(str(e) for e in raw.get("experimentos_mlflow") or ())
-        entries.append(PhaseEntry(info, experiments))
+        unmeasured = raw.get("horas_no_medidas")
+        entries.append(PhaseEntry(info, experiments, str(unmeasured) if unmeasured else None))
     order = tuple(e.info.id for e in entries)
     if order != PHASE_ORDER:
         raise ValueError(f"phases must be {PHASE_ORDER} in this order, got {order}")
@@ -220,7 +241,7 @@ def compute_hours(
                     discarded.append(
                         s.LostHours(
                             machine=machine,
-                            hours=round(value, 3),
+                            hours=round(value, 4),  # a discarded run may last seconds
                             in_compute_hours=False,
                             cause=f"discarded MLflow run {run.info.run_id[:8]}: {reason}".strip(),
                         )
@@ -244,10 +265,13 @@ def phases_section(
         ids = [d.id for d in decisions if phase_of(d.phase) == entry.info.id]
         discarded: list[s.LostHours] = []
         hours = compute_hours(client, entry.experiments, discarded)
+        if entry.hours_not_measured:
+            hours = None
         rows.append(
             entry.info.model_copy(
                 update={
                     "compute_hours": hours,
+                    "compute_hours_note": entry.hours_not_measured,
                     "lost_hours": [*entry.info.lost_hours, *discarded],
                     "decision_ids": ids,
                 }
@@ -260,4 +284,12 @@ def phases_section(
     return s.Section(status="available", note=note, data=rows)
 
 
-__all__ = ["PhaseEntry", "compute_hours", "load_phases", "phase_of", "phases_section", "run_hours"]
+__all__ = [
+    "PhaseEntry",
+    "compute_hours",
+    "load_phases",
+    "phase_of",
+    "phases_section",
+    "provenance_of",
+    "run_hours",
+]

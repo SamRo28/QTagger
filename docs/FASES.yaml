@@ -14,6 +14,9 @@
 #   exportación comprueba que cada cifra aparece tal cual en él.
 # - experimentos_mlflow: los experimentos cuyas ejecuciones suman las horas de cómputo de la
 #   fase (compute_hours). Sin experimentos, compute_hours = null.
+# - horas_no_medidas: texto (inglés) cuando los runs de la fase no miden su trabajo (17b: el
+#   cálculo de A, B y C se hizo fuera de los runs); compute_hours = null con esa nota, y los
+#   runs descartados siguen pasando a horas_perdidas.
 # - horas_perdidas: lista de {equipo, horas, en_compute_hours, causa}: horas con un equipo
 #   parado por una incidencia documentada en DECISIONES.md, y si compute_hours ya las cuenta.
 #   Las de los runs con la etiqueta descartado=true las añade la exportación (fuera de
@@ -295,6 +298,7 @@ fases:
     equipos: [m3pro]
     # Incluye el run descartado del primer intento de B (etiqueta descartado=true).
     experimentos_mlflow: [posterior]
+    horas_no_medidas: "not measured: analyses ran outside MLflow runs"
     # Todas son de análisis posterior (sec. 7 del pre-registro): no sustituyen ninguna cifra
     # de la fase 17. El esquema 0.1.x no tiene un campo para marcarlo; va en el nombre.
     metricas:

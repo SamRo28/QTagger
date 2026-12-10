@@ -1236,11 +1236,19 @@ def build_code_export(
     )
 
 
-def write_code_export(export: s.CodeExport, output: Path) -> Path:
-    """Write ``codigo.json`` (UTF-8, indented) and return its path."""
+CODE_FIELDS = frozenset({"source", "signature", "decorators"})  # text of the code itself
+
+
+def write_code_export(export: s.CodeExport, output: Path, repository: str) -> Path:
+    """Write ``codigo.json`` (UTF-8, indented) and return its path; private IPs and home paths
+    are rewritten (:mod:`qcclass.demo.privacidad`) except in the code itself
+    (:data:`CODE_FIELDS`), where a finding is left for the privacy test to report."""
+    from qcclass.demo.privacidad import public_json
+
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(export.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    text = public_json(export, repository, CODE_FIELDS, indent=1)
+    output.write_text(text + "\n", encoding="utf-8")
     return output
 
 
