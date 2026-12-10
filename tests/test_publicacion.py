@@ -83,3 +83,13 @@ def test_publication_config_and_mqt_bench_license():
 def test_grouped_listing():
     listing = [("data/canonical/a/x.qasm", 3), ("data/canonical/b/y.qpy", 5), ("README.md", 1)]
     assert grouped_listing(listing) == [("README.md", 1, 1), ("data/canonical/", 2, 8)]
+
+
+def test_refresh_phases_needs_an_export(tmp_path):
+    from types import SimpleNamespace
+
+    from qcclass.demo.definitiva import refresh_phases
+
+    demo = SimpleNamespace(output=tmp_path / "final", repository="QTagger")
+    with pytest.raises(FileNotFoundError):
+        refresh_phases(demo, ROOT, mlflow_client=None)

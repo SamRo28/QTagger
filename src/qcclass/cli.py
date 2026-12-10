@@ -1738,6 +1738,14 @@ def exportar_demo(
             "--provisional", help="Phase 11b export (reference model, validation of block 0)."
         ),
     ] = False,
+    solo_fases: Annotated[
+        bool,
+        typer.Option(
+            "--solo-fases",
+            help="Rebuild only the decisions and phases sections of the existing final "
+            "global.json (reads neither test nor the models).",
+        ),
+    ] = False,
 ) -> None:
     """Export the data of QTaggerDemo (schema esquema/demo/). The final export (phase 18)
     reads the final models and test with the post-hoc permit of its configuration (logged in
@@ -1759,6 +1767,21 @@ def exportar_demo(
             raise ValueError(f"{experimento} is a final export configuration: drop --provisional")
         if not provisional and "definitiva" not in demo.raw:
             raise ValueError(f"{experimento} has no 'definitiva' section: use --provisional")
+        if solo_fases:
+            if provisional:
+                raise ValueError("--solo-fases refreshes the final export: drop --provisional")
+            import mlflow
+
+            from qcclass.demo.definitiva import refresh_phases
+            from qcclass.seguimiento.mlflow_cliente import tracking_uri
+
+            if _ping_servers(dataset):
+                raise typer.Exit(code=1)
+            mlflow.set_tracking_uri(tracking_uri())
+            path = refresh_phases(demo, dataset.rutas.raiz, mlflow_client=mlflow.MlflowClient())
+            checked = validate_export(path.parent)
+            typer.echo(f"Refreshed {path} ({checked} JSON files valid against the schema)")
+            return
         client = None
         if demo.phases is not None or not provisional:  # MLflow is only read
             import mlflow

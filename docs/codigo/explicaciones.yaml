@@ -369,11 +369,11 @@ qcclass.circuitos.write_text_durable:
   why: A crash leaves the old file or the new one, never an empty one.
 qcclass.cli:
   inputs: The command typed by a person and its options.
-  outputs: Files, MLflow runs and short summaries printed on screen.
-  source_hash: 031009819b467382
+  outputs: Files, MLflow runs, packages and short summaries printed on screen.
+  source_hash: 92a2ede2c5eac25c
   summary: The qcclass command line - one command per step of the project, from generating circuits to
-    the final evaluation, the post-hoc analyses and the demo exports, each loading its settings and calling
-    the module that does the work.
+    the final evaluation, the post-hoc analyses, the demo exports and the publication packages, each loading
+    its settings and calling the module that does the work.
 qcclass.cli._check_version:
   plain: Prints whether the data and libraries match VERSION.json and exits with an error if not.
   source_hash: 62bffbf7041510ab
@@ -650,6 +650,38 @@ qcclass.cli.diagnosticos_linea_base:
   - Log them unless --sin-mlflow.
   title: qcclass diagnosticos-linea-base
   why: A distinct exit code makes the alarm impossible to miss.
+qcclass.cli.empaquetar:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: config
+    text: Dataset settings file.
+  - name: publicacion
+    text: Publication settings file.
+  - name: paquetes
+    text: Which packages.
+  key_lines:
+  - line: 26
+    note: Known names.
+  - line: 35
+    note: Dataset.
+  - line: 41
+    note: Models.
+  - line: 47
+    note: Listing.
+  output: Nothing; the archives.
+  plain: Builds the chosen publication packages - dataset, models or both - and prints each archive with
+    its files grouped by folder and their sizes.
+  see_also: []
+  source_hash: d7d9bd5c8a9c0262
+  steps:
+  - Check the package names.
+  - Load the settings and the publication file.
+  - Build the dataset package.
+  - Check the servers and build the models package.
+  - Print every archive and its contents.
+  title: qcclass empaquetar
+  why: 'Nothing is uploaded: the upload is decided by hand. MLflow is only read.'
 qcclass.cli.entrenar_gnn:
   decision_ids: []
   inputs:
@@ -811,6 +843,7 @@ qcclass.cli.exportar_demo:
   decision_ids:
   - D-11b-01
   - D-18-15
+  - D-18-21
   inputs:
   - name: config
     text: Dataset settings file.
@@ -820,29 +853,33 @@ qcclass.cli.exportar_demo:
     text: Export file.
   - name: provisional
     text: Provisional export.
+  - name: solo_fases
+    text: Only phases and decisions.
   key_lines:
-  - line: 35
+  - line: 37
     note: Flag and settings.
-  - line: 61
+  - line: 47
+    note: Phases only.
+  - line: 84
     note: Provisional.
-  - line: 70
-    note: Final.
-  - line: 73
+  - line: 96
     note: Validated.
   output: Nothing; the export.
-  plain: Builds the final demo export (or the provisional one with --provisional), checking the flag matches
-    the settings, validates it and prints the gallery and file sizes.
+  plain: Builds the final demo export (or the provisional one with --provisional, or only its phases and
+    decisions with --solo-fases), checking the flag matches the settings, validates it and prints the
+    gallery and file sizes.
   see_also:
   - page:/lab
-  source_hash: 937f4dd9c43ea117
+  source_hash: 311c85be7c2f40b1
   steps:
   - Pick the default settings for the mode.
   - Check the flag matches the settings.
+  - With --solo-fases, rebuild the phases and decisions and stop.
   - Check the servers and open the Optuna study read-only.
   - Run the export and validate it.
   - Print the gallery and sizes.
   title: qcclass exportar-demo
-  why: It never reads test nor the unknown set; MLflow is only read.
+  why: It never reads test nor the unknown set except in the full final export; MLflow is only read.
 qcclass.cli.formatos:
   decision_ids: []
   inputs:
@@ -6109,10 +6146,12 @@ qcclass.demo.decisiones.strip_ids:
   why: Inverse of add_ids, for tests.
 qcclass.demo.definitiva:
   inputs: The final models, the saved predictions and unknown tables of phase 17, and the demo settings.
-  outputs: The demo folder with one JSON per circuit, the global JSON, traces and drawings.
-  source_hash: 67d459b5f245efc6
+  outputs: The demo folder with one JSON per circuit, the global JSON, traces and drawings; or only its
+    phases and decisions, rebuilt.
+  source_hash: 57026e0eb0a5b465
   summary: The final demo export - loads the reference network of each protocol, chooses the gallery from
-    test by a fixed rule, explains it with every seed and writes the public JSON files.
+    test by a fixed rule, explains it with every seed and writes the public JSON files; it can also rebuild
+    only the phases and decisions of an export already written.
 qcclass.demo.definitiva.FinalModel:
   decision_ids: []
   inputs:
@@ -6675,6 +6714,37 @@ qcclass.demo.definitiva.reference_detector:
   - Check the refit against phase 16 and keep its thresholds.
   title: Detector of the reference network
   why: The demo shows the same verdicts as phase 17.
+qcclass.demo.definitiva.refresh_phases:
+  decision_ids:
+  - D-18-21
+  inputs:
+  - name: demo
+    text: Export settings.
+  - name: root
+    text: Repository root.
+  - name: mlflow_client
+    text: MLflow reader.
+  key_lines:
+  - line: 17
+    note: Existing export.
+  - line: 20
+    note: Decisions.
+  - line: 21
+    note: Phases.
+  - line: 23
+    note: Written.
+  output: The file written.
+  plain: Rewrites only the phases and decisions of an existing final global file from the decision log
+    and the phase list, leaving everything else as it was.
+  see_also: []
+  source_hash: 215795e1a95a8767
+  steps:
+  - Find the existing global file.
+  - Refuse a provisional export.
+  - Rebuild the decisions and the phases.
+  - Write the file back with the privacy filter.
+  title: Refresh the phases of an export
+  why: A phase closed after the export must show as closed without reading test or the models again.
 qcclass.demo.definitiva.seed_columns:
   decision_ids: []
   inputs:
@@ -24446,6 +24516,557 @@ qcclass.posterior.por_nivel.run:
   - Write the outputs.
   title: Run analysis B
   why: Only saved predictions are used.
+qcclass.publicacion:
+  inputs: The dataset files, the final models, the MLflow server (read only) and the publication settings.
+  outputs: Two compressed packages ready to upload by hand - the dataset for Zenodo and the final models
+    - each with checksums.
+  source_hash: d3ff1dacc75ecce9
+  summary: The publication packages - gathers the dataset and the final models with their records and
+    licences, removes private details and checks every file before writing a reproducible archive.
+qcclass.publicacion.Author:
+  decision_ids:
+  - D-18-18
+  inputs:
+  - name: given
+    text: Given name.
+  - name: family
+    text: Family name.
+  - name: affiliation
+    text: Affiliation.
+  - name: orcid
+    text: ORCID.
+  key_lines:
+  - line: 3
+    note: Names.
+  - line: 6
+    note: ORCID.
+  output: A fixed record.
+  plain: 'One author of the packages: given and family names, affiliation and ORCID.'
+  see_also: []
+  source_hash: d2bbd8ff806df870
+  steps: []
+  title: An author
+  why: The same people and order as the citation file.
+qcclass.publicacion.Entry:
+  decision_ids: []
+  inputs:
+  - name: name
+    text: Name in the archive.
+  - name: source
+    text: File on disk.
+  - name: content
+    text: Bytes.
+  key_lines:
+  - line: 5
+    note: Name.
+  - line: 9
+    note: Its bytes.
+  output: A fixed record.
+  plain: 'One file of a package: its name inside the archive and either its bytes or the file to read
+    them from.'
+  see_also: []
+  source_hash: 69c34649edee96b4
+  steps: []
+  title: A package member
+  why: Generated files and files on disk go through the same checks.
+qcclass.publicacion.Entry.data:
+  decision_ids: []
+  inputs: []
+  key_lines:
+  - line: 1
+    note: Method.
+  - line: 2
+    note: Bytes or file.
+  output: The bytes.
+  plain: Gives the member's bytes, reading its file when it has no bytes of its own.
+  see_also: []
+  source_hash: 649a4ffe66e64e2c
+  steps:
+  - Use the bytes if given.
+  - Otherwise read the file.
+  - Return them.
+  title: Bytes of a member
+  why: Large files are read only when written.
+qcclass.publicacion.PrivateDataError:
+  decision_ids:
+  - D-18-19
+  inputs: []
+  key_lines:
+  - line: 1
+    note: A value error.
+  - line: 2
+    note: What it means.
+  output: An error.
+  plain: The error raised when a package would carry a private address or a home folder path.
+  see_also: []
+  source_hash: 93e41e8804647732
+  steps: []
+  title: Private data found
+  why: Stopping is safer than publishing; the dataset files are never rewritten.
+qcclass.publicacion.PublicationConfig:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: output
+    text: Output folder.
+  - name: authors
+    text: Authors.
+  - name: mqt_bench
+    text: Attribution.
+  key_lines:
+  - line: 3
+    note: Output.
+  - line: 5
+    note: Authors.
+  - line: 8
+    note: MQT Bench.
+  output: A fixed record.
+  plain: Where the packages go, the repository address, the authors and the dataset, models and MQT Bench
+    settings.
+  see_also: []
+  source_hash: e071348b59e61fc5
+  steps: []
+  title: Publication settings
+  why: Nothing about the packages is typed in the code.
+qcclass.publicacion._add:
+  plain: Adds bytes to the archive with a fixed date, fixed permissions and no owner.
+  source_hash: 6937c5af01a7f24b
+  title: Add one file to an archive
+qcclass.publicacion._json_bytes:
+  plain: Writes a value as indented UTF-8 JSON bytes.
+  source_hash: 66e17d01cc291240
+  title: JSON as bytes
+qcclass.publicacion._public_entry:
+  plain: Makes a package member from a file, cleaning JSON and text files and keeping other files as they
+    are.
+  source_hash: b5219351d135c4e7
+  title: Member through the privacy filter
+qcclass.publicacion._table:
+  plain: Turns rows of path and content into a Markdown table.
+  source_hash: c73f18bd2fed9c2a
+  title: Markdown table
+qcclass.publicacion.build_dataset_package:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: config
+    text: Dataset settings.
+  - name: pub
+    text: Publication settings.
+  key_lines:
+  - line: 7
+    note: Record.
+  - line: 8
+    note: MQT Bench notice.
+  - line: 17
+    note: Archive.
+  - line: 18
+    note: Deposit file.
+  output: Archive path and listing.
+  plain: Builds the dataset archive with its description, deposit metadata, licence and MQT Bench notice,
+    and saves the deposit metadata next to it.
+  see_also: []
+  source_hash: 8a5559ed23f87216
+  steps:
+  - Read the version.
+  - Write the record and notices.
+  - Write the archive.
+  - Save the deposit metadata beside it.
+  title: Build the dataset package
+  why: The deposit metadata is needed apart to fill in the upload form.
+qcclass.publicacion.build_models_package:
+  decision_ids:
+  - D-18-17
+  - D-18-19
+  - D-18-20
+  inputs:
+  - name: config
+    text: Dataset settings.
+  - name: pub
+    text: Publication settings.
+  - name: uri
+    text: MLflow server.
+  key_lines:
+  - line: 6
+    note: Runs.
+  - line: 15
+    note: Missing models.
+  - line: 20
+    note: Public summary.
+  - line: 31
+    note: Archive.
+  output: Archive path and listing.
+  plain: 'Builds the models archive: reads the MLflow runs, fetches the missing models, makes the public
+    summary and writes the archive with its description and licence.'
+  see_also: []
+  source_hash: 459b0dd5aa152f7c
+  steps:
+  - Read the MLflow runs.
+  - Fetch the missing models.
+  - Make the public summary.
+  - Gather the members and write the archive.
+  title: Build the models package
+  why: MLflow is only read, and everything passes the privacy check.
+qcclass.publicacion.check_private:
+  decision_ids:
+  - D-18-19
+  inputs:
+  - name: name
+    text: Member name.
+  - name: data
+    text: Its bytes.
+  key_lines:
+  - line: 8
+    note: Text files.
+  - line: 12
+    note: Binary scan.
+  - line: 14
+    note: Stop.
+  output: Nothing; or an error.
+  plain: Looks for private addresses and home folder paths in a member - text files as text, other files
+    byte by byte - and stops if any is found.
+  see_also: []
+  source_hash: 173f11c0dd118ddc
+  steps:
+  - Read text files as text.
+  - Scan other files byte by byte.
+  - Stop on any finding.
+  title: Check a member for private data
+  why: The packages will be public; weights and circuits are scanned too.
+qcclass.publicacion.dataset_entries:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: config
+    text: Dataset settings.
+  key_lines:
+  - line: 10
+    note: Version check.
+  - line: 18
+    note: Splits.
+  - line: 21
+    note: Canonical circuits.
+  - line: 25
+    note: Missing circuit.
+  output: The members.
+  plain: Lists the dataset files to publish - version, metadata, label list, splits, gate labels and both
+    formats of every canonical circuit - after checking them against the version file.
+  see_also: []
+  source_hash: 71bfeda1560e95c7
+  steps:
+  - Check the files against the version file.
+  - Add version, metadata and labels.
+  - Add the splits and gate labels.
+  - Add each canonical circuit in both formats.
+  title: Files of the dataset package
+  why: Only the dataset that the version file describes can be published.
+qcclass.publicacion.dataset_license:
+  decision_ids:
+  - D-18-18
+  inputs:
+  - name: pub
+    text: Publication settings.
+  - name: year
+    text: Year.
+  key_lines:
+  - line: 2
+    note: Authors.
+  - line: 5
+    note: CC BY 4.0.
+  output: The notice.
+  plain: 'Writes the licence notice of the dataset: the authors, CC BY 4.0 and a pointer to the MQT Bench
+    notice.'
+  see_also: []
+  source_hash: 5b2b9b4e4b8eb5eb
+  steps:
+  - Join the authors.
+  - Write the notice.
+  - Point to the MQT Bench notice.
+  title: Licence of the dataset
+  why: The dataset licence was chosen by the project owner.
+qcclass.publicacion.dataset_record:
+  decision_ids:
+  - D-18-17
+  - D-18-18
+  inputs:
+  - name: config
+    text: Dataset settings.
+  - name: pub
+    text: Publication settings.
+  key_lines:
+  - line: 5
+    note: Canonical rows.
+  - line: 11
+    note: Table rows.
+  - line: 66
+    note: Citation.
+  - line: 68
+    note: Deposit metadata.
+  output: Description and deposit metadata.
+  plain: Writes the description of the dataset package and the metadata for the Zenodo deposit, with counts,
+    origins, licences and the MQT Bench citation.
+  see_also: []
+  source_hash: f95f410ae6a88cb0
+  steps:
+  - Read the version and metadata.
+  - Count circuits and origins.
+  - Write the description table.
+  - Write the deposit metadata.
+  title: Record of the dataset
+  why: Every number is read from the dataset, and MQT Bench is credited as it asks.
+qcclass.publicacion.distribution_license:
+  decision_ids:
+  - D-18-18
+  inputs:
+  - name: package
+    text: Package name.
+  key_lines:
+  - line: 3
+    note: Package.
+  - line: 5
+    note: Licence file.
+  - line: 7
+    note: None.
+  output: The licence text.
+  plain: Reads the licence text shipped inside an installed Python package.
+  see_also: []
+  source_hash: ca3d2dba00697d63
+  steps:
+  - Find the installed package.
+  - Look for its licence file.
+  - Read it, or fail.
+  title: Licence of an installed package
+  why: The MQT Bench notice is copied from the package itself, never typed by hand.
+qcclass.publicacion.fetch_missing_models:
+  decision_ids:
+  - D-18-20
+  - D-15-09
+  inputs:
+  - name: models
+    text: Local models folder.
+  - name: evaluated
+    text: Evaluated fingerprints.
+  - name: cache
+    text: Download folder.
+  - name: experiment
+    text: MLflow experiment.
+  key_lines:
+  - line: 16
+    note: Missing.
+  - line: 23
+    note: Candidate runs.
+  - line: 34
+    note: Fingerprint.
+  - line: 41
+    note: None matches.
+  output: The models fetched.
+  plain: Downloads from MLflow the final models that are not on this machine, and keeps each one only
+    if its weights match the fingerprint of the model evaluated in phase 17.
+  see_also: []
+  source_hash: a1b42a626e923731
+  steps:
+  - Find the models missing here.
+  - Find their runs by kind, protocol and seed.
+  - Download the model files to a temporary folder.
+  - Keep them only if the weights match.
+  title: Fetch missing final models
+  why: The package must hold exactly what was evaluated, without touching the machine that trained them.
+qcclass.publicacion.grouped_listing:
+  decision_ids: []
+  inputs:
+  - name: listing
+    text: Names and sizes.
+  - name: depth
+    text: Folder depth.
+  key_lines:
+  - line: 6
+    note: Group key.
+  - line: 8
+    note: Totals.
+  output: Groups with counts and bytes.
+  plain: Groups the members of a package by their first folders and adds up files and bytes per group.
+  see_also: []
+  source_hash: 58b3a7958c16c494
+  steps:
+  - Cut each name to its first folders.
+  - Group the sizes.
+  - Count and add them up.
+  title: Group a listing by folder
+  why: Tens of thousands of circuit files are easier to read grouped.
+qcclass.publicacion.load_publication_config:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: path
+    text: Settings file.
+  - name: root
+    text: Repository root.
+  key_lines:
+  - line: 2
+    note: Read.
+  - line: 4
+    note: Output folder.
+  - line: 7
+    note: Authors.
+  output: The settings.
+  plain: Reads the publication settings file and turns paths into paths under the repository.
+  see_also: []
+  source_hash: 9ba483ae9931f0f3
+  steps:
+  - Read the file.
+  - Build the authors.
+  - Keep the dataset, models and MQT Bench parts.
+  title: Load the publication settings
+  why: Paths are relative to the repository, never local ones.
+qcclass.publicacion.mlflow_runs:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: uri
+    text: Server address.
+  key_lines:
+  - line: 5
+    note: Server.
+  - line: 7
+    note: Runs.
+  output: Runs and experiment names.
+  plain: Reads every run of every experiment from the MLflow server, without changing anything.
+  see_also: []
+  source_hash: 39e5a98f9ddc6509
+  steps:
+  - Point to the server.
+  - List the experiments.
+  - Read their runs.
+  title: Read every MLflow run
+  why: The summary covers the whole project.
+qcclass.publicacion.models_entries:
+  decision_ids:
+  - D-18-17
+  - D-18-20
+  inputs:
+  - name: config
+    text: Dataset settings.
+  - name: pub
+    text: Publication settings.
+  - name: runs_csv
+    text: MLflow summary.
+  - name: cache
+    text: Downloaded models.
+  key_lines:
+  - line: 22
+    note: Fingerprint check.
+  - line: 28
+    note: Skipped folders.
+  - line: 36
+    note: Settings.
+  - line: 49
+    note: Summary.
+  output: The members.
+  plain: Lists the final models, checked against the evaluated fingerprints, plus the settings that produced
+    them, the fingerprint list and the MLflow summary.
+  see_also: []
+  source_hash: c3a2c300a281afb9
+  steps:
+  - Check every evaluated weight file.
+  - Gather the model files, local first.
+  - Add the settings files.
+  - Add the fingerprints and the summary.
+  title: Files of the models package
+  why: Only the models evaluated in phase 17 are published, with how they were made.
+qcclass.publicacion.models_readme:
+  decision_ids:
+  - D-18-17
+  inputs:
+  - name: pub
+    text: Publication settings.
+  - name: version
+    text: Dataset version.
+  - name: runs
+    text: Number of runs.
+  key_lines:
+  - line: 3
+    note: Rows.
+  - line: 25
+    note: Dataset.
+  - line: 30
+    note: Extraction.
+  output: The description.
+  plain: 'Writes the description of the models package: dataset, authors, licence, what each folder holds
+    and how to extract it.'
+  see_also: []
+  source_hash: a580c2ef5a29edb0
+  steps:
+  - Join the authors.
+  - Write the table of contents.
+  - Write how to extract it.
+  title: Description of the models package
+  why: Extracted in the repository, the models land where the commands read them.
+qcclass.publicacion.public_runs:
+  decision_ids:
+  - D-18-19
+  inputs:
+  - name: runs
+    text: Runs table.
+  - name: experiments
+    text: Names by id.
+  - name: repository
+    text: Repository folder name.
+  key_lines:
+  - line: 8
+    note: Drop.
+  - line: 9
+    note: Experiment name.
+  - line: 13
+    note: Clean.
+  - line: 17
+    note: Final check.
+  output: The public table.
+  plain: Removes the columns with user names, local paths and artefact locations from the MLflow runs
+    table, adds the experiment name and cleans every text cell.
+  see_also: []
+  source_hash: 375e1ed7f27a15a4
+  steps:
+  - Drop the private columns.
+  - Add the experiment name and sort.
+  - Clean every text cell.
+  - Stop if anything private is left.
+  title: Public MLflow summary
+  why: The MLflow table usually carries local paths and user names.
+qcclass.publicacion.write_archive:
+  decision_ids:
+  - D-18-17
+  - D-18-19
+  inputs:
+  - name: path
+    text: Archive file.
+  - name: root
+    text: Folder inside.
+  - name: entries
+    text: Members.
+  - name: mtime
+    text: Fixed date.
+  key_lines:
+  - line: 6
+    note: Sorted.
+  - line: 18
+    note: Privacy check.
+  - line: 23
+    note: Checksums.
+  - line: 25
+    note: Into place.
+  output: Names and sizes of the members.
+  plain: Writes a compressed archive with every member under one folder, in a fixed order with fixed dates
+    and no user names, adding a file of checksums.
+  see_also: []
+  source_hash: 746873ec9847296d
+  steps:
+  - Sort the members and refuse repeated names.
+  - Check each member for private data.
+  - Add it with fixed date and no owner.
+  - Add the checksums file.
+  - Rename the temporary archive into place.
+  title: Write a reproducible archive
+  why: The same inputs give the same archive, and a failed check leaves no archive.
 qcclass.puesta_a_punto:
   inputs: The final models of the open protocol and the train and validation circuits, never test.
   outputs: The unknown thresholds and the explainability results that phase 17 then applies to test.

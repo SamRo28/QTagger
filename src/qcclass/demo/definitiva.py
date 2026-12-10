@@ -1071,6 +1071,35 @@ def export_final(
     return ex.ExportReport(output, files, over, gallery, global_export, circuits)
 
 
+REFRESHED_SECTIONS = ("decisions", "phases")
+
+
+def refresh_phases(demo: Any, root: Path, *, mlflow_client: Any) -> Path:
+    """Rebuild only the sections of :data:`REFRESHED_SECTIONS` of an existing final
+    ``global.json`` from ``docs/DECISIONES.md`` and ``docs/FASES.yaml`` (MLflow is only read,
+    for the compute hours). Nothing else is read nor changed: not the test set, the models,
+    the circuits nor ``generated_at`` and the code commit of the export. For a phase closed
+    after the export (phase 18). Returns the file written.
+
+    Raises:
+        FileNotFoundError: if there is no export to refresh.
+        ValueError: if the export is provisional.
+    """
+    from qcclass.demo import exportar as ex
+
+    path = demo.output / ex.GLOBAL_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"{path}: no export to refresh; run exportar-demo first")
+    current = s.GlobalExport.model_validate_json(path.read_text(encoding="utf-8"))
+    if current.provisional:
+        raise ValueError(f"{path} is a provisional export")
+    decisions = ex._decisions(root)
+    phases = ex._phases(demo, root, decisions, mlflow_client)
+    refreshed = current.model_copy(update={"decisions": decisions, "phases": phases})
+    write_text_atomic(public_json(refreshed, demo.repository), path)
+    return path
+
+
 __all__ = [
     "FinalModelMismatchError",
     "FinalSettings",
@@ -1084,5 +1113,6 @@ __all__ = [
     "pick_gallery",
     "read_sections",
     "recorded_sha",
+    "refresh_phases",
     "seed_columns",
 ]
