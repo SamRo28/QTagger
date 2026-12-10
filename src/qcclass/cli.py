@@ -1666,6 +1666,7 @@ def linea_base(
 
 DEFAULT_DEMO_CONFIG = Path("configs/experimentos/demo_provisional.yaml")
 FINAL_DEMO_CONFIG = Path("configs/experimentos/demo_final.yaml")
+PUBLICATION_CONFIG = Path("configs/publicacion.yaml")
 
 
 @app.command("esquema-demo")
@@ -1803,3 +1804,53 @@ def exportar_demo(
         typer.echo(f"  {size / 1024:9.1f} KB  {name}")
     if report.over_limit:
         typer.echo(f"Above the size guide: {report.over_limit}", err=True)
+
+
+@app.command("empaquetar")
+def empaquetar(
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    publicacion: Annotated[
+        Path, typer.Option(help="Publication configuration.")
+    ] = PUBLICATION_CONFIG,
+    paquetes: Annotated[
+        str, typer.Option(help="Packages to build (comma list): dataset, modelos.")
+    ] = "dataset,modelos",
+) -> None:
+    """Phase 18: build the publication packages (Zenodo dataset, final models with the MLflow
+    summary) in exports/publicacion/, after the privacy check of every file; nothing is
+    uploaded. MLflow is only read."""
+    from qcclass.config import ConfigError
+    from qcclass.publicacion import (
+        PrivateDataError,
+        build_dataset_package,
+        build_models_package,
+        grouped_listing,
+        load_publication_config,
+    )
+    from qcclass.seguimiento.entorno import load_env
+    from qcclass.versionado import VersionError
+
+    wanted = {p.strip() for p in paquetes.split(",") if p.strip()}
+    if not wanted or wanted - {"dataset", "modelos"}:
+        typer.echo(f"Error: unknown packages {sorted(wanted)}", err=True)
+        raise typer.Exit(code=1)
+    dataset = _load_dataset_config(config)
+    try:
+        load_env(dataset.rutas.raiz)
+        pub = load_publication_config(publicacion, dataset.rutas.raiz)
+        built = []
+        if "dataset" in wanted:
+            built.append(build_dataset_package(dataset, pub))
+        if "modelos" in wanted:
+            from qcclass.seguimiento.mlflow_cliente import tracking_uri
+
+            if _ping_servers(dataset):
+                raise typer.Exit(code=1)
+            built.append(build_models_package(dataset, pub, tracking_uri()))
+    except (ConfigError, VersionError, ValueError, FileNotFoundError, PrivateDataError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for path, listing in built:
+        typer.echo(f"{path} ({path.stat().st_size / 2**20:.1f} MiB, {len(listing)} files)")
+        for prefix, files, size in grouped_listing(listing):
+            typer.echo(f"  {prefix:<48} {files:>6} files {size / 2**20:>10.2f} MiB")

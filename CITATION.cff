@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "QTagger: classification of quantum circuits flattened to basic gates by the algorithm they implement"
+type: software
+license: MIT
+repository-code: "https://github.com/SamRo28/QTagger"
+version: 0.1.0
+keywords:
+  - quantum computing
+  - quantum circuits
+  - graph neural networks
+  - algorithm classification
+authors:
+  - given-names: Samuel
+    family-names: Rodero
+    affiliation: "Escuela Superior de Informática, Universidad de Castilla-La Mancha, Ciudad Real, Spain"
+    orcid: "https://orcid.org/0009-0006-3333-9344"
+  - given-names: Ignacio
+    family-names: García-Rodríguez de Guzmán
+    affiliation: "ITSI, Universidad de Castilla-La Mancha, Ciudad Real, Spain"
+    orcid: "https://orcid.org/0000-0002-0038-0942"
+  - given-names: Manuel A.
+    family-names: Serrano
+    affiliation: "Escuela Superior de Informática, Universidad de Castilla-La Mancha, Ciudad Real, Spain"
+    orcid: "https://orcid.org/0000-0003-0962-5659"
+references:
+  - type: article
+    title: "MQT Bench: Benchmarking Software and Design Automation Tools for Quantum Computing"
+    authors:
+      - family-names: Quetschlich
+        given-names: Nils
+      - family-names: Burgholzer
+        given-names: Lukas
+      - family-names: Wille
+        given-names: Robert
+    journal: Quantum
+    volume: 7
+    start: 1062
+    year: 2023
+    doi: 10.22331/q-2023-07-20-1062

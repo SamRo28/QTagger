@@ -1,0 +1,43 @@
+# Phase 18: publication packages (qcclass empaquetar). They are prepared here; the upload
+# (Zenodo, GitHub release) is done by hand. Paths are relative to the repository root.
+
+salida: exports/publicacion
+repositorio: https://github.com/SamRo28/QTagger
+
+# Same people and order as CITATION.cff
+autores:
+  - nombre: Samuel
+    apellidos: Rodero
+    afiliacion: Escuela Superior de Informática, Universidad de Castilla-La Mancha, Ciudad Real, Spain
+    orcid: 0009-0006-3333-9344
+  - nombre: Ignacio
+    apellidos: García-Rodríguez de Guzmán
+    afiliacion: ITSI, Universidad de Castilla-La Mancha, Ciudad Real, Spain
+    orcid: 0000-0002-0038-0942
+  - nombre: Manuel A.
+    apellidos: Serrano
+    afiliacion: Escuela Superior de Informática, Universidad de Castilla-La Mancha, Ciudad Real, Spain
+    orcid: 0000-0003-0962-5659
+
+dataset:
+  titulo: "QTagger dataset: quantum circuits flattened to basic gates, labelled by algorithm"
+  licencia: cc-by-4.0        # decided by the project owner (phase 18, block 4)
+  palabras_clave: [quantum computing, quantum circuits, graph neural networks, dataset, MQT Bench, algorithm classification]
+
+modelos:
+  licencia: MIT              # the models ship with the code
+  configuracion: configs/experimentos/modelos_finales.yaml
+  evaluacion_final: configs/experimentos/evaluacion_final.yaml
+  configuraciones_comunes: [configs/dataset.yaml, configs/splits.yaml, configs/evaluacion.yaml]
+
+# Checked at its official sources (phase 18, block 4): the LICENSE of
+# github.com/munich-quantum-toolkit/bench and the metadata of the mqt.bench 2.4.0 package
+# (License-Expression: MIT). The notice shipped in the package is read from the installed
+# distribution, never typed here.
+mqt_bench:
+  paquete: mqt.bench
+  url: https://github.com/munich-quantum-toolkit/bench
+  cita: >-
+    Quetschlich, N., Burgholzer, L., Wille, R. (2023). MQT Bench: Benchmarking Software and
+    Design Automation Tools for Quantum Computing. Quantum, 7, 1062.
+  doi: 10.22331/q-2023-07-20-1062

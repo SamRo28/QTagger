@@ -119,6 +119,63 @@ target (algorithm, family), with 5-block cross-validation over train + val of `a
 (configuration: `configs/experimentos/linea_base.yaml`). The summary is written to
 `results/baseline/RESUMEN.md`; the test set is never read.
 
+## Reproducing everything from scratch
+
+Every step reads its configuration from `configs/` and logs to MLflow and the shared Optuna
+storage (`make servidores` on one machine, `qcclass ping` on the others). The order below is the
+one of the project; the decisions behind each step are in `docs/DECISIONES.md` and the analysis
+plan, frozen before the test set was read, in `docs/PLAN_ANALISIS.md` (tag `preregistro-v1.1`).
+Instead of regenerating the dataset and the models, the published packages can be extracted in
+the repository root (see "Publication packages" below).
+
+```bash
+make install && source .venv/bin/activate
+make dataset                     # F1-F7, splits and quality report (qcclass todo)
+qcclass versionar --comprobar    # the files must match data/VERSION.json
+qcclass linea-base               # phase 10: baseline studies (cross-validation only)
+qcclass buscar-gnn               # phase 12: Optuna search of the GNN (resumable)
+qcclass informe-busqueda-gnn
+qcclass ablaciones-gnn           # phase 13: ablations (resumable)
+qcclass informe-ablaciones-gnn
+qcclass modelos-finales          # phase 15: GNN, seeds 100-109, every protocol
+qcclass modelos-finales-linea-base
+qcclass puesta-a-punto           # phase 16: explainability and unknown threshold, on val
+qcclass evaluar-final --ensayo   # rehearsal on val
+qcclass evaluar-final --evaluar-test   # phase 17: the single final evaluation (results/final/)
+qcclass posterior                # phase 17b: post-hoc analyses (results/posterior/)
+qcclass exportar-demo            # phase 18: data of QTaggerDemo (exports/demo/)
+qcclass exportar-codigo          # phase 18: explained code of QTaggerDemo
+qcclass empaquetar               # phase 18: publication packages (exports/publicacion/)
+```
+
+The test and unknown sets are read only by `evaluar-final --evaluar-test` and by the commands
+that carry a post-hoc permit; every access is logged in `results/accesos_test.log`. GPU results
+are not bit-identical across machines: the final figures are those of `results/final/`, and the
+fingerprints of the evaluated models are in `results/final/modelos.json`.
+
+### Publication packages
+
+`qcclass empaquetar` (configuration `configs/publicacion.yaml`) writes two archives to
+`exports/publicacion/`; nothing is uploaded:
+
+* `qtagger-<dataset version>.tar.gz` (`qtagger-dataset-v1.1.tar.gz`), for Zenodo (CC BY 4.0):
+  canonical circuits (QPY and QASM), `metadata.csv`, splits and cross-validation blocks, per-gate labels, label vocabulary
+  and `VERSION.json`, with a record, the deposit metadata (`zenodo.json`, also written next to
+  the archive) and the attribution and MIT notice of MQT Bench;
+* `qtagger-modelos-finales.tar.gz` (MIT): the final models, their configurations and
+  `mlflow_runs.csv`, a summary of every MLflow run.
+
+Both are extracted in the repository root with `tar xzf <archive> --strip-components=1`,
+which puts every file where the commands read it. Every file is checked for private IPs and local
+home paths before it is written.
+
+## Citation and licence
+
+The code is released under the MIT licence (`LICENSE`); see `CITATION.cff` to cite it. The
+circuits of origin `mqt` were generated with MQT Bench (Quetschlich, Burgholzer and Wille,
+Quantum 7, 1062, 2023, https://doi.org/10.22331/q-2023-07-20-1062), distributed under the MIT
+licence.
+
 ## Development
 
 ```bash
