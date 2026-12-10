@@ -1667,6 +1667,7 @@ def linea_base(
 DEFAULT_DEMO_CONFIG = Path("configs/experimentos/demo_provisional.yaml")
 FINAL_DEMO_CONFIG = Path("configs/experimentos/demo_final.yaml")
 PUBLICATION_CONFIG = Path("configs/publicacion.yaml")
+SERVICE_CONFIG = Path("configs/servicio.yaml")
 
 
 @app.command("esquema-demo")
@@ -1877,3 +1878,74 @@ def empaquetar(
         typer.echo(f"{path} ({path.stat().st_size / 2**20:.1f} MiB, {len(listing)} files)")
         for prefix, files, size in grouped_listing(listing):
             typer.echo(f"  {prefix:<48} {files:>6} files {size / 2**20:>10.2f} MiB")
+
+
+@app.command("servir")
+def servir(
+    host: Annotated[
+        str | None, typer.Option(help="Address to listen on (default: red.host of the settings).")
+    ] = None,
+    port: Annotated[
+        int | None, typer.Option(help="Port (default: red.puerto of the settings).")
+    ] = None,
+    config: ConfigOption = DEFAULT_DATASET_CONFIG,
+    servicio: Annotated[Path, typer.Option(help="Service settings.")] = SERVICE_CONFIG,
+    preparar: Annotated[
+        bool,
+        typer.Option(
+            "--preparar",
+            help="Only build the detector and the size limits (needs the dataset) and exit.",
+        ),
+    ] = False,
+) -> None:
+    """Phase 19: serve the live inference (POST /v1/analyze, GET /v1/health) with the final
+    models on the CPU. Never reads the test set nor the unknown circuits; the uploaded circuits
+    are not stored nor logged."""
+    from qcclass.config import ConfigError
+    from qcclass.seguimiento.mlflow_cliente import git_state
+    from qcclass.servicio.analisis import limits_of, prepare_state
+    from qcclass.servicio.configuracion import load_service_settings
+    from qcclass.versionado import VersionError, read_version
+
+    dataset = _load_dataset_config(config)
+    try:
+        import dataclasses
+
+        settings = load_service_settings(servicio, dataset.rutas.raiz)
+        settings = dataclasses.replace(
+            settings, host=host or settings.host, port=port or settings.port
+        )
+        state = prepare_state(settings)
+        limits = limits_of(settings, state)
+        version = read_version(dataset)
+    except (ConfigError, VersionError, ValueError, FileNotFoundError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(
+        f"State: {settings.state_file} ({state.detector.threshold:.4f} threshold; "
+        f"{limits.max_qubits} qubits and {limits.max_gates} gates at most)"
+    )
+    if preparar:
+        return
+    try:
+        import uvicorn
+
+        from qcclass.servicio.api import create_app
+        from qcclass.servicio.trabajadores import WorkerPool
+    except ImportError as exc:
+        typer.echo(
+            f"Error: {exc.name} is missing; install the service extra with "
+            "pip install -e '.[servicio]'",
+            err=True,
+        )
+        raise typer.Exit(code=1) from exc
+    git = git_state(dataset.rutas.raiz)
+    meta = {
+        "limits": dataclasses.asdict(limits),
+        "dataset": {"name": version.nombre, "fingerprint": version.huella},
+        "commit": git.get("git_commit", ""),
+        "code_dirty": git.get("git_sucio") == "True",
+    }
+    application = create_app(settings, WorkerPool(settings), meta)
+    typer.echo(f"Serving on http://{settings.host}:{settings.port} ({settings.workers} workers)")
+    uvicorn.run(application, host=settings.host, port=settings.port, log_level="info")

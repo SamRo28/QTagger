@@ -322,3 +322,14 @@ fases:
     equipos: [m3pro]
     # Sin experimentos de MLflow: la exportación y los paquetes solo leen el servidor.
     metricas: []
+
+  - id: "19"
+    grupo: sharing
+    nombre: Inferencia en vivo (endpoint HTTP)
+    estado: closed
+    inicio: "2026-12-10"
+    cierre: "2026-12-10"
+    commit_cierre: 24bbf47        # se sustituye por el commit del código
+    equipos: [m3pro]
+    # Sin experimentos de MLflow: el servicio solo lee los modelos finales.
+    metricas: []

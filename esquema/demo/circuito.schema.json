@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.2.1/circuito.schema.json",
-  "x-schema-version": "0.2.1",
+  "$id": "qtagger/demo/0.2.2/circuito.schema.json",
+  "x-schema-version": "0.2.2",
   "$defs": {
     "Architecture": {
       "additionalProperties": false,
@@ -371,7 +371,8 @@
           "enum": [
             "mqt",
             "propio",
-            "generado"
+            "generado",
+            "subido"
           ],
           "title": "Source",
           "type": "string"
@@ -858,6 +859,75 @@
       "title": "LayerDescription",
       "type": "object"
     },
+    "LiveInfo": {
+      "additionalProperties": false,
+      "description": "What only a circuit uploaded to the live endpoint carries (null in the gallery).",
+      "properties": {
+        "qasm_version": {
+          "enum": [
+            "2",
+            "3"
+          ],
+          "title": "Qasm Version",
+          "type": "string"
+        },
+        "fingerprint": {
+          "description": "SHA-256 of the received file (the file is not kept).",
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "votes_protocol": {
+          "title": "Votes Protocol",
+          "type": "string"
+        },
+        "reference_seed": {
+          "title": "Reference Seed",
+          "type": "integer"
+        },
+        "votes": {
+          "description": "One per final seed, in seed order.",
+          "items": {
+            "$ref": "#/$defs/SeedVote"
+          },
+          "title": "Votes",
+          "type": "array"
+        },
+        "majority_algorithm": {
+          "title": "Majority Algorithm",
+          "type": "string"
+        },
+        "agreeing": {
+          "description": "Seeds whose algorithm is that of the reference network.",
+          "title": "Agreeing",
+          "type": "integer"
+        },
+        "timings_ms": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Time of each stage of the request.",
+          "title": "Timings Ms",
+          "type": "object"
+        }
+      },
+      "required": [
+        "qasm_version",
+        "fingerprint",
+        "size_bytes",
+        "votes_protocol",
+        "reference_seed",
+        "votes",
+        "majority_algorithm",
+        "agreeing",
+        "timings_ms"
+      ],
+      "title": "LiveInfo",
+      "type": "object"
+    },
     "ModelInfo": {
       "additionalProperties": false,
       "description": "The model that produced the traces, predictions and explanations.",
@@ -996,11 +1066,12 @@
           "type": "array"
         },
         "provenance": {
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test).",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation).",
           "enum": [
             "final",
             "posterior",
-            "validation"
+            "validation",
+            "live"
           ],
           "title": "Provenance",
           "type": "string"
@@ -1072,6 +1143,19 @@
           "default": null,
           "description": "SVG drawing of the F1 circuit (file next to circuito.json).",
           "title": "Drawing"
+        },
+        "drawing_svg": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The SVG drawing itself; only in the live response, which has no files next to it (null in the gallery, where `drawing` names the file).",
+          "title": "Drawing Svg"
         }
       },
       "required": [
@@ -1214,6 +1298,41 @@
       "title": "SeedAgreement",
       "type": "object"
     },
+    "SeedVote": {
+      "additionalProperties": false,
+      "description": "What one final model says of a live circuit.",
+      "properties": {
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "algorithm": {
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "algorithm_probability": {
+          "title": "Algorithm Probability",
+          "type": "number"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "family_probability": {
+          "title": "Family Probability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "seed",
+        "algorithm",
+        "algorithm_probability",
+        "family",
+        "family_probability"
+      ],
+      "title": "SeedVote",
+      "type": "object"
+    },
     "Selection": {
       "additionalProperties": false,
       "description": "Why a circuit is in the gallery.",
@@ -1225,7 +1344,8 @@
             "class",
             "error",
             "reserved",
-            "unknown"
+            "unknown",
+            "live"
           ],
           "title": "Role",
           "type": "string"
@@ -1249,6 +1369,19 @@
         "binary": {
           "title": "Binary",
           "type": "string"
+        },
+        "binary_base64": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Contents of the binary in base64; only in the live response, which has no files next to it (null in the gallery, where `binary` names the file).",
+          "title": "Binary Base64"
         },
         "dtype": {
           "const": "float16",
@@ -1393,12 +1526,19 @@
           "type": "string"
         },
         "map_position": {
-          "description": "[x, y] in the global reference map.",
-          "items": {
-            "type": "number"
-          },
-          "title": "Map Position",
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y] in the global reference map; null for a live circuit (the map is built from test circuits and UMAP can only approximate a new point).",
+          "title": "Map Position"
         }
       },
       "required": [
@@ -1417,10 +1557,10 @@
     }
   },
   "additionalProperties": false,
-  "description": "One gallery circuit (``circuito.json``).",
+  "description": "One gallery circuit (``circuito.json``), or the answer for a live circuit.",
   "properties": {
     "schema_version": {
-      "default": "0.2.1",
+      "default": "0.2.2",
       "pattern": "^0\\.2\\.\\d+$",
       "title": "Schema Version",
       "type": "string"
@@ -1430,11 +1570,12 @@
       "type": "boolean"
     },
     "provenance": {
-      "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test).",
+      "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation).",
       "enum": [
         "final",
         "posterior",
-        "validation"
+        "validation",
+        "live"
       ],
       "title": "Provenance",
       "type": "string"
@@ -1483,8 +1624,15 @@
       "description": "Towards the true class when the prediction is wrong (P3); null otherwise."
     },
     "explanation_occlusion": {
-      "$ref": "#/$defs/Explanation",
-      "description": "Block occlusion (phase 16) towards the predicted class (P3)."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Explanation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Block occlusion (phase 16) towards the predicted class (P3); null for a live circuit (it has no F7 labels)."
     },
     "explanation_occlusion_true_class": {
       "anyOf": [
@@ -1519,6 +1667,18 @@
       },
       "title": "Parts",
       "type": "array"
+    },
+    "live": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LiveInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Only for a circuit uploaded to the live endpoint."
     }
   },
   "required": [

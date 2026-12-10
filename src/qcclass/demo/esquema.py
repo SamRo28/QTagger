@@ -1,4 +1,4 @@
-"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.2.1).
+"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.2.2).
 
 Three kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
 :func:`write_schemas`, ``qcclass esquema-demo``):
@@ -54,6 +54,20 @@ file that changes nothing in the other two.
   roles ``class`` and ``reserved`` in the gallery.
 * Global file: ``reference_models``, ``final_metrics``, ``comparisons``,
   ``optuna_importance`` and ``posterior_analyses``, read as they are from ``results/``.
+
+0.2.2 (phase 19, live inference: the circuit file is also the answer of ``POST /v1/analyze``;
+only additions, a 0.2.1 reader still works on the gallery):
+
+* ``provenance`` ``live``: the prediction of a circuit uploaded to the endpoint, outside any
+  evaluation.
+* ``live`` (:class:`LiveInfo`): version of the QASM, fingerprint and size of the received file
+  (the file itself is not kept), the vote of each final seed and the time of each stage.
+* The files that the gallery keeps next to ``circuito.json`` come inside the answer:
+  ``trace.binary_base64`` (the binary) and ``original.drawing_svg`` (the SVG drawing).
+* What a live circuit does not have is null: ``explanation_occlusion`` (no F7 labels; now
+  nullable) and ``unknown.map_position`` (the map is made of test circuits and UMAP only
+  approximates a new point; now nullable). ``seeds`` and the true-class parts were already
+  nullable. ``selection.role`` ``live`` and ``circuit.source`` ``subido`` name such a circuit.
 """
 
 import json
@@ -62,7 +76,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "0.2.1"
+SCHEMA_VERSION = "0.2.2"
 VERSION_PATTERN = r"^0\.2\.\d+$"  # any compatible version validates (P1)
 DATETIME_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)$"
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"  # a calendar day (no time, so no time zone)
@@ -79,10 +93,11 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Provenance = Literal["final", "posterior", "validation"]
+Provenance = Literal["final", "posterior", "validation", "live"]
 PROVENANCE_TEXT = (
     "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc "
-    "analyses and the gallery exported with the post-hoc permit) or validation (not test)."
+    "analyses and the gallery exported with the post-hoc permit), validation (not test) or "
+    "live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation)."
 )
 
 
@@ -158,7 +173,7 @@ class ModelInfo(_Model):
 class Selection(_Model):
     """Why a circuit is in the gallery."""
 
-    role: Literal["main", "family", "class", "error", "reserved", "unknown"]
+    role: Literal["main", "family", "class", "error", "reserved", "unknown", "live"]
     reason: str
 
 
@@ -189,7 +204,7 @@ class CircuitInfo(_Model):
     num_qubits: int
     depth: int
     num_gates: int
-    source: Literal["mqt", "propio", "generado"]
+    source: Literal["mqt", "propio", "generado", "subido"]
     cv_block: int | None = Field(description="Block of its group (null if generated).")
     canonical_variant: str
     generation: Generation | None = Field(description="Null for the circuits of the dataset.")
@@ -226,6 +241,11 @@ class OriginalCircuit(_Model):
     qasm: str | None = Field(default=None, description="OpenQASM 3 of the F1 circuit.")
     drawing: str | None = Field(
         default=None, description="SVG drawing of the F1 circuit (file next to circuito.json)."
+    )
+    drawing_svg: str | None = Field(
+        default=None,
+        description="The SVG drawing itself; only in the live response, which has no files "
+        "next to it (null in the gallery, where `drawing` names the file).",
     )
 
 
@@ -307,6 +327,11 @@ class Trace(_Model):
     """Model traces: index of the binary and 2D coordinates per stage."""
 
     binary: str
+    binary_base64: str | None = Field(
+        default=None,
+        description="Contents of the binary in base64; only in the live response, which has "
+        "no files next to it (null in the gallery, where `binary` names the file).",
+    )
     dtype: Literal["float16"] = TRACE_DTYPE
     byte_order: Literal["little"] = TRACE_BYTE_ORDER
     tensors: list[TraceTensor]
@@ -401,7 +426,10 @@ class UnknownCheck(_Model):
     threshold: float
     acceptance: float = Field(description="Share of known validation circuits accepted.")
     verdict: Literal["known", "unknown"]
-    map_position: list[float] = Field(description="[x, y] in the global reference map.")
+    map_position: list[float] | None = Field(
+        description="[x, y] in the global reference map; null for a live circuit (the map is "
+        "built from test circuits and UMAP can only approximate a new point)."
+    )
 
 
 class SeedAgreement(_Model):
@@ -425,8 +453,32 @@ class PartSource(_Model):
     note: str | None = None
 
 
+class SeedVote(_Model):
+    """What one final model says of a live circuit."""
+
+    seed: int
+    algorithm: str
+    algorithm_probability: float
+    family: str
+    family_probability: float
+
+
+class LiveInfo(_Model):
+    """What only a circuit uploaded to the live endpoint carries (null in the gallery)."""
+
+    qasm_version: Literal["2", "3"]
+    fingerprint: str = Field(description="SHA-256 of the received file (the file is not kept).")
+    size_bytes: int
+    votes_protocol: str
+    reference_seed: int
+    votes: list[SeedVote] = Field(description="One per final seed, in seed order.")
+    majority_algorithm: str
+    agreeing: int = Field(description="Seeds whose algorithm is that of the reference network.")
+    timings_ms: dict[str, float] = Field(description="Time of each stage of the request.")
+
+
 class CircuitExport(_Model):
-    """One gallery circuit (``circuito.json``)."""
+    """One gallery circuit (``circuito.json``), or the answer for a live circuit."""
 
     schema_version: str = _version()
     provisional: bool
@@ -444,8 +496,9 @@ class CircuitExport(_Model):
     explanation_true_class: Explanation | None = Field(
         description="Towards the true class when the prediction is wrong (P3); null otherwise."
     )
-    explanation_occlusion: Explanation = Field(
-        description="Block occlusion (phase 16) towards the predicted class (P3)."
+    explanation_occlusion: Explanation | None = Field(
+        description="Block occlusion (phase 16) towards the predicted class (P3); null for a "
+        "live circuit (it has no F7 labels)."
     )
     explanation_occlusion_true_class: Explanation | None = Field(
         description="Block occlusion towards the true class when the prediction is wrong (P3)."
@@ -456,6 +509,9 @@ class CircuitExport(_Model):
     )
     parts: list[PartSource] = Field(
         default_factory=list, description="Protocol and seeds behind every part."
+    )
+    live: LiveInfo | None = Field(
+        default=None, description="Only for a circuit uploaded to the live endpoint."
     )
 
 

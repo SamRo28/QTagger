@@ -20,6 +20,8 @@ Steps:
    the limits of the configuration (a warning, the limits are a guide).
 """
 
+import base64
+import io
 import json
 import logging
 import shutil
@@ -52,7 +54,7 @@ from qcclass.demo.modelo import (
     summaries,
 )
 from qcclass.demo.privacidad import public_json
-from qcclass.demo.trazas import aligned_pca, write_binary
+from qcclass.demo.trazas import aligned_pca, pack_binary
 from qcclass.entrenamiento.bloques import CrossValidationPool, fold_training, load_pool
 from qcclass.entrenamiento.gnn import RESULT_FILE, complete_model_settings
 from qcclass.entrenamiento.gnn_experimento import OUTPUT_DIR, load_gnn_experiment
@@ -287,6 +289,9 @@ class Choice:
     provenance: str | None = None  # None: the provenance of the configuration
     seeds: s.SeedAgreement | None = None  # final export: the 10 models in context
     parts: tuple[s.PartSource, ...] = ()  # final export: which network made each part
+    kind: str = "generado"  # without a row: "generado" (random circuit) or "subido" (live)
+    circuit_id: str | None = None  # id of a circuit without a row (default: GENERATED)
+    live: s.LiveInfo | None = None  # live endpoint: what only an uploaded circuit carries
 
 
 def _candidates(
@@ -485,12 +490,13 @@ class Context:
     ensemble: list[TrainedModel] = field(default_factory=list)  # IG and occlusion; [] = trained
     unknown_model: TrainedModel | None = None  # network of the unknown check; None = trained
     unknown_reference: str | None = None
-    map_position: Callable[[str | None, np.ndarray], list[float]] | None = None
+    map_position: Callable[[str | None, np.ndarray], list[float] | None] | None = None
+    occlusion: bool = True  # False: no F7 labels (live circuit), so no occlusion
 
     def models(self) -> list[TrainedModel]:
         return self.ensemble or [self.trained]
 
-    def position(self, circuit_id: str | None, summary: np.ndarray) -> list[float]:
+    def position(self, circuit_id: str | None, summary: np.ndarray) -> list[float] | None:
         if self.map_position is not None:
             return self.map_position(circuit_id, summary)
         assert self.map_pca is not None
@@ -522,26 +528,59 @@ def _qasm(circuit: QuantumCircuit) -> str:
     return qasm3.dumps(make_exportable(circuit))
 
 
-def _drawing(circuit: QuantumCircuit, directory: Path) -> str:
+def _drawing(circuit: QuantumCircuit) -> str:
     """SVG drawing of the F1 circuit (Qiskit ``mpl`` drawer, no date in the file)."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    directory.mkdir(parents=True, exist_ok=True)
     figure = circuit.draw("mpl", fold=-1)
-    figure.savefig(
-        directory / DRAWING_FILE, format="svg", bbox_inches="tight", metadata={"Date": None}
-    )
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(figure)
-    return DRAWING_FILE
+    return buffer.getvalue().decode("utf-8")
+
+
+@dataclass(frozen=True)
+class BuiltCircuit:
+    """A circuit export in memory: the model of ``circuito.json`` and the two files that go
+    next to it in the gallery (the trace binary and the SVG drawing)."""
+
+    export: s.CircuitExport
+    binary: bytes
+    drawing_svg: str
 
 
 def export_circuit(choice: Choice, context: Context, directory: Path) -> s.CircuitExport:
-    """Write ``circuito.json`` and ``trazas.bin`` of one gallery circuit."""
+    """Write ``circuito.json``, ``trazas.bin`` and the drawing of one gallery circuit."""
+    built = build_circuit(choice, context)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / BINARY_FILE).write_bytes(built.binary)
+    (directory / DRAWING_FILE).write_bytes(built.drawing_svg.encode("utf-8"))
+    write_text_atomic(public_json(built.export, context.demo.repository), directory / CIRCUIT_FILE)
+    return built.export
+
+
+def build_circuit(
+    choice: Choice,
+    context: Context,
+    *,
+    inline: bool = False,
+    draw: bool = True,
+    expanded: Expanded | None = None,
+) -> BuiltCircuit:
+    """Everything of one circuit export, in memory: the flattening, the F4 graph, the traces,
+    the prediction, the explanations and the unknown check. The gallery
+    (:func:`export_circuit`) writes it to files; the live endpoint (``qcclass servir``) sends
+    it with ``inline`` (binary and drawing inside the JSON, as the answer has no files).
+    ``draw=False`` leaves the SVG drawing out (too slow for a big circuit); ``expanded`` is
+    the flattening when the caller already made it (:func:`blocks_of`).
+    A circuit without a ``row`` (generated or uploaded) has no truth to compare with and its
+    blocks are the instructions of its F1 circuit."""
     trained, demo = context.trained, context.demo
-    expanded: Expanded = blocks_of(choice.original)
+    if expanded is None:
+        expanded = blocks_of(choice.original)
     row = choice.row
     if row is not None:
         stored = read_qpy(qpy_path(context.config.rutas.raiz / row["ruta_canonical"]))
@@ -616,8 +655,7 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         tensors["jumping_knowledge"] = traces["jumping_knowledge"]
         stages["jumping_knowledge"] = traces["jumping_knowledge"]
     tensors["resumen"] = traces["resumen"][0]
-    directory.mkdir(parents=True, exist_ok=True)
-    index = write_binary(tensors, directory / BINARY_FILE)
+    binary, index = pack_binary(tensors)
     coordinates = [
         s.LayerCoordinates(
             name=name, explained_variance=[round(v, 4) for v in variance], points=_round(points)
@@ -765,18 +803,21 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         map_position=context.position(row["id"] if row else None, summary),
     )
 
+    drawing_svg = _drawing(choice.original) if draw else ""
     edges = stored_graph.edge_index.numpy()
     info = s.CircuitInfo(
-        id=row["id"] if row else GENERATED,
+        id=row["id"] if row else (choice.circuit_id or GENERATED),
         group_id=row["group_id"] if row else None,
-        algorithm=row["algoritmo"] if row else GENERATED,
+        algorithm=row["algoritmo"]
+        if row
+        else (GENERATED if choice.kind == "generado" else choice.kind),
         family=true_family,
         class_label=true_class,
-        level=row["nivel"] if row else "generado",
+        level=row["nivel"] if row else choice.kind,
         num_qubits=num_qubits,
         depth=canonical.depth(),
         num_gates=len(gates),
-        source=row["origen"] if row else "generado",
+        source=row["origen"] if row else choice.kind,  # type: ignore[arg-type]
         cv_block=context.blocks.get(row["group_id"]) if row else None,
         canonical_variant=LABELLED_VARIANT if row else "por_bloques",
         generation=choice.generation,
@@ -793,7 +834,8 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
             instructions=instructions,
             blocks=blocks,
             qasm=_qasm(choice.original),
-            drawing=_drawing(choice.original, directory),
+            drawing=DRAWING_FILE if draw else None,
+            drawing_svg=drawing_svg if inline and draw else None,
         ),
         canonical=canonical_part,
         graph=s.Graph(
@@ -811,6 +853,7 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         ),
         trace=s.Trace(
             binary=BINARY_FILE,
+            binary_base64=base64.b64encode(binary).decode("ascii") if inline else None,
             tensors=index,
             stages=list(stages),
             stage_descriptions=stage_descriptions(trained.config, list(stages)),
@@ -821,14 +864,16 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         prediction=prediction,
         explanation=explanation,
         explanation_true_class=explanation_true,
-        explanation_occlusion=occlude(predicted),
-        explanation_occlusion_true_class=occlude(real) if real is not None else None,
+        explanation_occlusion=occlude(predicted) if context.occlusion else None,
+        explanation_occlusion_true_class=(
+            occlude(real) if real is not None and context.occlusion else None
+        ),
         unknown=unknown,
         seeds=choice.seeds,
         parts=list(choice.parts),
+        live=choice.live,
     )
-    write_text_atomic(public_json(export, demo.repository), directory / CIRCUIT_FILE)
-    return export
+    return BuiltCircuit(export, binary, drawing_svg)
 
 
 # --------------------------------------------------------------------------------------------

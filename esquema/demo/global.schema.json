@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.2.1/global.schema.json",
-  "x-schema-version": "0.2.1",
+  "$id": "qtagger/demo/0.2.2/global.schema.json",
+  "x-schema-version": "0.2.2",
   "$defs": {
     "AfterSearch": {
       "additionalProperties": false,
@@ -1172,11 +1172,12 @@
           "type": "array"
         },
         "provenance": {
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test).",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation).",
           "enum": [
             "final",
             "posterior",
-            "validation"
+            "validation",
+            "live"
           ],
           "title": "Provenance",
           "type": "string"
@@ -1580,11 +1581,12 @@
           "type": "boolean"
         },
         "provenance": {
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test).",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation).",
           "enum": [
             "final",
             "posterior",
-            "validation"
+            "validation",
+            "live"
           ],
           "title": "Provenance",
           "type": "string"
@@ -1866,7 +1868,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -1875,7 +1878,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -1926,7 +1929,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -1935,7 +1939,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -1986,7 +1990,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -1995,7 +2000,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2046,7 +2051,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2055,7 +2061,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2106,7 +2112,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2115,7 +2122,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2166,7 +2173,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2175,7 +2183,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2228,7 +2236,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2237,7 +2246,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2292,7 +2301,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2301,7 +2311,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2356,7 +2366,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2365,7 +2376,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2420,7 +2431,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2429,7 +2441,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2484,7 +2496,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2493,7 +2506,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2548,7 +2561,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2557,7 +2571,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2612,7 +2626,8 @@
               "enum": [
                 "final",
                 "posterior",
-                "validation"
+                "validation",
+                "live"
               ],
               "type": "string"
             },
@@ -2621,7 +2636,7 @@
             }
           ],
           "default": null,
-          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test). Null: a section without results.",
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit), validation (not test) or live (the prediction of a circuit uploaded to the live endpoint: outside any evaluation). Null: a section without results.",
           "title": "Provenance"
         },
         "data": {
@@ -2851,7 +2866,7 @@
       "description": "Versions behind an export.",
       "properties": {
         "schema_version": {
-          "default": "0.2.1",
+          "default": "0.2.2",
           "pattern": "^0\\.2\\.\\d+$",
           "title": "Schema Version",
           "type": "string"
@@ -2919,7 +2934,7 @@
   "description": "Global views (``global.json``).",
   "properties": {
     "schema_version": {
-      "default": "0.2.1",
+      "default": "0.2.2",
       "pattern": "^0\\.2\\.\\d+$",
       "title": "Schema Version",
       "type": "string"

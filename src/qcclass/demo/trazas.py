@@ -22,15 +22,21 @@ from qcclass.demo.esquema import TraceTensor
 DTYPE = np.dtype("<f2")
 
 
-def write_binary(tensors: dict[str, np.ndarray], path: Path) -> list[TraceTensor]:
-    """Write ``tensors`` (in order) as float16 little-endian; return their index."""
+def pack_binary(tensors: dict[str, np.ndarray]) -> tuple[bytes, list[TraceTensor]]:
+    """``tensors`` (in order) as float16 little-endian bytes, and their index."""
     index, offset, chunks = [], 0, []
     for name, values in tensors.items():
         array = np.ascontiguousarray(np.asarray(values, dtype=np.float32).astype(DTYPE))
         index.append(TraceTensor(name=name, offset=offset, shape=list(array.shape)))
         chunks.append(array.tobytes(order="C"))
         offset += array.nbytes
-    Path(path).write_bytes(b"".join(chunks))
+    return b"".join(chunks), index
+
+
+def write_binary(tensors: dict[str, np.ndarray], path: Path) -> list[TraceTensor]:
+    """Write ``tensors`` (in order) as float16 little-endian; return their index."""
+    data, index = pack_binary(tensors)
+    Path(path).write_bytes(data)
     return index
 
 

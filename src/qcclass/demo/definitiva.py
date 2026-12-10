@@ -743,6 +743,15 @@ def training_curves(models: list[FinalModel]) -> list[s.TrainingCurve]:
 # --------------------------------------------------------------------------------------------
 
 
+def unknown_reference_text(protocol: str, seed: int, acceptance: float) -> str:
+    """How the unknown check of a circuit was made (``unknown.reference``)."""
+    return (
+        f"class means and Ledoit-Wolf covariance of the train vectors of '{protocol}' "
+        f"s{seed}; threshold of phase 16 (accepts {acceptance:.0%} of the known "
+        "val circuits), reproduced by the refit as in the final evaluation"
+    )
+
+
 def _parts(kind: str, known: str, unknown: str, reference: int, seeds: list[int]) -> tuple:
     """Protocol and seeds behind every part of a circuit file."""
     detector = (
@@ -930,11 +939,7 @@ def export_final(
 
     summary_json = json.loads(settings.sources["resumen_final"].read_text(encoding="utf-8"))
     infos = {p: final_model_info(models[p][0], summary_json) for p in (known, unknown)}
-    reference_text = (
-        f"class means and Ledoit-Wolf covariance of the train vectors of '{unknown}' "
-        f"s{reference}; threshold of phase 16 (accepts {tuning.acceptance:.0%} of the known "
-        "val circuits), reproduced by the refit as in the final evaluation"
-    )
+    reference_text = unknown_reference_text(unknown, reference, tuning.acceptance)
 
     def context(protocol: str) -> Any:
         return ex.Context(
@@ -1114,5 +1119,6 @@ __all__ = [
     "read_sections",
     "recorded_sha",
     "refresh_phases",
+    "unknown_reference_text",
     "seed_columns",
 ]

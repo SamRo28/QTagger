@@ -36,7 +36,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "nbformat", "nbclient", "ipykernel"]
+dev = ["pytest", "ruff", "nbformat", "nbclient", "ipykernel", "httpx"]  # httpx: API tests
+servicio = ["fastapi", "uvicorn"]  # qcclass servir (phase 19); the file is read as the body
 
 [project.scripts]
 qcclass = "qcclass.cli:app"

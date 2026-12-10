@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.2.1/codigo.schema.json",
-  "x-schema-version": "0.2.1",
+  "$id": "qtagger/demo/0.2.2/codigo.schema.json",
+  "x-schema-version": "0.2.2",
   "$defs": {
     "CliCommand": {
       "additionalProperties": false,
@@ -736,7 +736,7 @@
   "description": "The explained code (``codigo.json``).",
   "properties": {
     "schema_version": {
-      "default": "0.2.1",
+      "default": "0.2.2",
       "pattern": "^0\\.2\\.\\d+$",
       "title": "Schema Version",
       "type": "string"

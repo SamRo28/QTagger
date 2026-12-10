@@ -58,6 +58,7 @@ PHASE_ORDER = (
     "17",
     "17b",
     "18",
+    "19",
 )
 GROUPS = {
     **dict.fromkeys(("1", "2", "3", "4", "5", "6", "7", "8"), "data"),
@@ -65,7 +66,7 @@ GROUPS = {
     **dict.fromkeys(("11", "11b", "12"), "network"),
     **dict.fromkeys(("13", "14"), "understanding"),
     **dict.fromkeys(("15", "16", "17", "17b"), "verdict"),
-    "18": "sharing",
+    **dict.fromkeys(("18", "19"), "sharing"),
 }
 TIME_METRIC = "segundos_totales"
 FINISHED_STATES = ("FINISHED", "FAILED", "KILLED")

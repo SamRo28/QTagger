@@ -47,7 +47,7 @@ def test_schema_files_are_up_to_date(repo_root: Path) -> None:
         stored = (repo_root / s.SCHEMA_DIR / name).read_text(encoding="utf-8")
         assert stored == s.schema_text(model), f"run qcclass esquema-demo ({name})"
         jsonschema.Draft202012Validator.check_schema(json.loads(stored))
-    assert s.SCHEMA_VERSION == "0.2.1"
+    assert s.SCHEMA_VERSION == "0.2.2"
 
 
 def test_any_compatible_version_validates_and_others_do_not() -> None:
