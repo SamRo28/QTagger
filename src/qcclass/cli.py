@@ -1756,7 +1756,25 @@ def exportar_demo(
                 raise typer.Exit(code=1)
             mlflow.set_tracking_uri(tracking_uri())
             client = mlflow.MlflowClient()
-        report = export_demo(dataset, split_config, demo, provisional=True, mlflow_client=client)
+        study = None
+        if demo.optuna_history is not None and demo.optuna_history.is_file():
+            import optuna  # intermediate values of the search: the storage is only read
+
+            from qcclass.entrenamiento.busqueda_gnn import load_search_config
+            from qcclass.seguimiento.optuna_cliente import connect
+
+            name = load_search_config(demo.search_config).name if demo.search_config else None
+            if name is None:
+                raise ValueError("globales.busqueda is needed with globales.historial_optuna")
+            study = optuna.load_study(study_name=name, storage=connect())
+        report = export_demo(
+            dataset,
+            split_config,
+            demo,
+            provisional=True,
+            mlflow_client=client,
+            optuna_study=study,
+        )
         checked = validate_export(report.directory)
     except (ConfigError, VersionError, ValueError, FileNotFoundError) as exc:
         typer.echo(f"Error: {exc}", err=True)

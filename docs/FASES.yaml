@@ -1,5 +1,5 @@
 # Fases del proyecto para la página de fases de QTaggerDemo (sección `phases` de global.json,
-# esquema 0.1.1). Cada commit de cierre de fase actualiza este archivo. La exportación de la
+# esquema 0.2.0). Cada commit de cierre de fase actualiza este archivo. La exportación de la
 # demo y codigo.json no se regeneran al cerrar cada fase: se regeneran una sola vez, en la
 # fase 18 (PLAN_Modelos.md, «Estado actual»).
 #
@@ -14,7 +14,13 @@
 #   exportación comprueba que cada cifra aparece tal cual en él.
 # - experimentos_mlflow: los experimentos cuyas ejecuciones suman las horas de cómputo de la
 #   fase (compute_hours). Sin experimentos, compute_hours = null.
-# - horas_perdidas: horas con un equipo parado por una incidencia documentada en DECISIONES.md.
+# - horas_perdidas: lista de {equipo, horas, en_compute_hours, causa}: horas con un equipo
+#   parado por una incidencia documentada en DECISIONES.md, y si compute_hours ya las cuenta.
+#   Las de los runs con la etiqueta descartado=true las añade la exportación (fuera de
+#   compute_hours).
+# - metricas: clave (estable, para traducir), nombre, valor, desviacion, unidad, archivo,
+#   procedencia (final: evaluar-final de la fase 17; posterior: results/posterior/;
+#   validation: todo lo que no es test) y destacada (como mucho una por fase).
 
 fases:
   - id: "1"
@@ -66,10 +72,10 @@ fases:
     commit_cierre: 7b22f8c
     equipos: [m3pro]
     metricas:
-      - {nombre: Circuitos canónicos, valor: 19710, unidad: circuitos, archivo: results/informe_deduplicacion.md}
-      - {nombre: Duplicados exactos, valor: 3772, unidad: circuitos, archivo: results/informe_deduplicacion.md}
-      - {nombre: Excluidos por conflicto de etiquetas, valor: 92, unidad: circuitos, archivo: results/informe_deduplicacion.md}
-      - {nombre: Circuitos útiles, valor: 15846, unidad: circuitos, archivo: results/informe_deduplicacion.md}
+      - {clave: dedup_canonical_circuits, nombre: "Circuitos canónicos", valor: 19710, unidad: circuitos, archivo: results/informe_deduplicacion.md, procedencia: validation}
+      - {clave: dedup_exact_duplicates, nombre: "Duplicados exactos", valor: 3772, unidad: circuitos, archivo: results/informe_deduplicacion.md, procedencia: validation}
+      - {clave: dedup_label_conflicts_excluded, nombre: "Excluidos por conflicto de etiquetas", valor: 92, unidad: circuitos, archivo: results/informe_deduplicacion.md, procedencia: validation}
+      - {clave: dedup_usable_circuits, nombre: "Circuitos útiles", valor: 15846, unidad: circuitos, archivo: results/informe_deduplicacion.md, procedencia: validation, destacada: true}
 
   - id: "6"
     grupo: data
@@ -90,10 +96,10 @@ fases:
     commit_cierre: 264714e
     equipos: [m3pro]
     metricas:
-      - {nombre: "aleatorio: circuitos de train", valor: 6366, unidad: circuitos, archivo: results/informe_particiones.md}
-      - {nombre: "aleatorio: grupos de train", valor: 1301, unidad: grupos, archivo: results/informe_particiones.md}
-      - {nombre: "aleatorio: circuitos de val", valor: 2848, unidad: circuitos, archivo: results/informe_particiones.md}
-      - {nombre: "aleatorio: grupos de val", valor: 549, unidad: grupos, archivo: results/informe_particiones.md}
+      - {clave: split_aleatorio_train_circuits, nombre: "aleatorio: circuitos de train", valor: 6366, unidad: circuitos, archivo: results/informe_particiones.md, procedencia: validation, destacada: true}
+      - {clave: split_aleatorio_train_groups, nombre: "aleatorio: grupos de train", valor: 1301, unidad: grupos, archivo: results/informe_particiones.md, procedencia: validation}
+      - {clave: split_aleatorio_val_circuits, nombre: "aleatorio: circuitos de val", valor: 2848, unidad: circuitos, archivo: results/informe_particiones.md, procedencia: validation}
+      - {clave: split_aleatorio_val_groups, nombre: "aleatorio: grupos de val", valor: 549, unidad: grupos, archivo: results/informe_particiones.md, procedencia: validation}
 
   - id: "8"
     grupo: data
@@ -104,10 +110,10 @@ fases:
     commit_cierre: e93901a
     equipos: [m3pro]
     metricas:
-      - {nombre: Circuitos raw, valor: 8886, unidad: circuitos, archivo: results/informe_dataset.md}
-      - {nombre: Circuitos canónicos, valor: 19710, unidad: circuitos, archivo: results/informe_dataset.md}
-      - {nombre: Circuitos útiles tras deduplicar, valor: 15846, unidad: circuitos, archivo: results/informe_dataset.md}
-      - {nombre: Variantes etiquetadas (F7), valor: 3740, unidad: circuitos, archivo: results/informe_dataset.md}
+      - {clave: dataset_raw_circuits, nombre: "Circuitos raw", valor: 8886, unidad: circuitos, archivo: results/informe_dataset.md, procedencia: validation}
+      - {clave: dataset_canonical_circuits, nombre: "Circuitos canónicos", valor: 19710, unidad: circuitos, archivo: results/informe_dataset.md, procedencia: validation}
+      - {clave: dataset_usable_circuits, nombre: "Circuitos útiles tras deduplicar", valor: 15846, unidad: circuitos, archivo: results/informe_dataset.md, procedencia: validation, destacada: true}
+      - {clave: dataset_labelled_variants, nombre: "Variantes etiquetadas (F7)", valor: 3740, unidad: circuitos, archivo: results/informe_dataset.md, procedencia: validation}
 
   - id: "9"
     grupo: foundations
@@ -133,9 +139,9 @@ fases:
     # en results/baseline/RESUMEN.md.
     experimentos_mlflow: []
     metricas:
-      - {nombre: "Finalista e7 (random_forest): F1 macro de algoritmo, validación cruzada", valor: 57.3, desviacion: 0.6, unidad: "%", archivo: results/baseline/RESUMEN.md}
-      - {nombre: "Finalista f3 (random_forest): F1 macro de algoritmo, validación cruzada", valor: 84.8, desviacion: 1.8, unidad: "%", archivo: results/baseline/RESUMEN.md}
-      - {nombre: "Finalista wl (hist_gradient_boosting): F1 macro de algoritmo, validación cruzada", valor: 97.7, desviacion: 0.7, unidad: "%", archivo: results/baseline/RESUMEN.md}
+      - {clave: baseline_e7_alg_f1_cv, nombre: "Finalista e7 (random_forest): F1 macro de algoritmo, validación cruzada", valor: 57.3, desviacion: 0.6, unidad: "%", archivo: results/baseline/RESUMEN.md, procedencia: validation}
+      - {clave: baseline_f3_alg_f1_cv, nombre: "Finalista f3 (random_forest): F1 macro de algoritmo, validación cruzada", valor: 84.8, desviacion: 1.8, unidad: "%", archivo: results/baseline/RESUMEN.md, procedencia: validation}
+      - {clave: baseline_wl_alg_f1_cv, nombre: "Finalista wl (hist_gradient_boosting): F1 macro de algoritmo, validación cruzada", valor: 97.7, desviacion: 0.7, unidad: "%", archivo: results/baseline/RESUMEN.md, procedencia: validation, destacada: true}
 
   - id: "11"
     grupo: network
@@ -167,17 +173,18 @@ fases:
     cierre: "2026-11-30"
     commit_cierre: 2e70659
     equipos: [rtx3050, m1pro]
-    horas_perdidas: 17.7          # incidencias 1 (10,9 h) y 3 (6,8 h): WSL parado
+    horas_perdidas:               # dentro de compute_hours: fin − inicio de los intentos incluye la parada
+      - {equipo: rtx3050, horas: 17.7, en_compute_hours: true, causa: "WSL parado (incidencias 1 y 3: 10,9 h y 6,8 h)"}
     experimentos_mlflow: [gnn_fase12_pruebas, gnn_aleatorio_v1, gnn_mejor]
     metricas:
-      - {nombre: "Intento 19: F1 macro de algoritmo, validación cruzada", valor: 97.91, desviacion: 0.61, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: "Intento 19: F1 macro de familia, validación cruzada", valor: 98.96, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: "Intento 19: F1 macro de algoritmo fuera de bloque", valor: 97.90, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: Intentos de la búsqueda, valor: 54, unidad: intentos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: Duración de la búsqueda, valor: 66.7, unidad: h, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: Intentos en la meseta, valor: 18, unidad: intentos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: "Ruido de la GPU: desviación típica entre 4 ejecuciones idénticas del bloque 0", valor: 0.28, unidad: puntos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
-      - {nombre: "GNN − WL, F1 macro global fuera de bloque (exploratoria)", valor: 0.15, unidad: puntos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md}
+      - {clave: trial19_alg_f1_cv, nombre: "Intento 19: F1 macro de algoritmo, validación cruzada", valor: 97.91, desviacion: 0.61, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation, destacada: true}
+      - {clave: trial19_fam_f1_cv, nombre: "Intento 19: F1 macro de familia, validación cruzada", valor: 98.96, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
+      - {clave: trial19_alg_f1_oof, nombre: "Intento 19: F1 macro de algoritmo fuera de bloque", valor: 97.90, unidad: "%", archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
+      - {clave: search_trials, nombre: "Intentos de la búsqueda", valor: 54, unidad: intentos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
+      - {clave: search_hours, nombre: "Duración de la búsqueda", valor: 66.7, unidad: h, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
+      - {clave: search_plateau_trials, nombre: "Intentos en la meseta", valor: 18, unidad: intentos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
+      - {clave: gpu_noise_block0_std, nombre: "Ruido de la GPU: desviación típica entre 4 ejecuciones idénticas del bloque 0", valor: 0.28, unidad: puntos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
+      - {clave: gnn_minus_wl_oof_exploratory, nombre: "GNN − WL, F1 macro global fuera de bloque (exploratoria)", valor: 0.15, unidad: puntos, archivo: results/busqueda_gnn/gnn_aleatorio_v1/RESUMEN.md, procedencia: validation}
 
   - id: "13"
     grupo: understanding
@@ -187,18 +194,19 @@ fases:
     cierre: "2026-12-07"
     commit_cierre: 287148d        # informe regenerado; el commit de documentación va después
     equipos: [rtx3050]
-    horas_perdidas: 8.3           # 3-12, 00:08 a 08:28: proceso parado sin apagado de WSL (DECISIONES)
+    horas_perdidas:               # fuera de compute_hours: segundos_totales no cuenta la parada
+      - {equipo: rtx3050, horas: 8.3, en_compute_hours: false, causa: "Proceso parado sin apagado de WSL (3-12, 00:08 a 08:28)"}
     experimentos_mlflow: [gnn_ablaciones_prueba, gnn_ablaciones]
     # La red convolucional 1D (punto 5) no se hizo.
     metricas:
-      - {nombre: "Ruido de entrenamiento σ del completo, validación cruzada (3 semillas por bloque)", valor: 0.36, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "grafo_cubits: Δ F1 macro de algoritmo, validación cruzada", valor: -8.99, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "sin_angulos: Δ F1 macro de algoritmo, validación cruzada", valor: -3.76, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "solo_adelante: Δ F1 macro de algoritmo, validación cruzada (dudosa)", valor: -0.37, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "Completo: F1 macro de algoritmo, por_tamano (5 semillas)", valor: 98.97, unidad: "%", archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "grafo_cubits: Δ F1 macro de algoritmo, por_tamano", valor: -8.24, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "sin_angulos: Δ F1 macro de algoritmo, por_tamano", valor: -3.15, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
-      - {nombre: "Sensibilidad: ventaja del intento 19 sobre las semillas 43 y 44 (maldición del ganador)", valor: 0.49, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md}
+      - {clave: ablation_full_noise_sigma_cv, nombre: "Ruido de entrenamiento σ del completo, validación cruzada (3 semillas por bloque)", valor: 0.36, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
+      - {clave: ablation_qubit_graph_delta_cv, nombre: "grafo_cubits: Δ F1 macro de algoritmo, validación cruzada", valor: -8.99, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation, destacada: true}
+      - {clave: ablation_no_angles_delta_cv, nombre: "sin_angulos: Δ F1 macro de algoritmo, validación cruzada", valor: -3.76, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
+      - {clave: ablation_forward_only_delta_cv, nombre: "solo_adelante: Δ F1 macro de algoritmo, validación cruzada (dudosa)", valor: -0.37, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
+      - {clave: ablation_full_alg_f1_by_size, nombre: "Completo: F1 macro de algoritmo, por_tamano (5 semillas)", valor: 98.97, unidad: "%", archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
+      - {clave: ablation_qubit_graph_delta_by_size, nombre: "grafo_cubits: Δ F1 macro de algoritmo, por_tamano", valor: -8.24, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
+      - {clave: ablation_no_angles_delta_by_size, nombre: "sin_angulos: Δ F1 macro de algoritmo, por_tamano", valor: -3.15, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
+      - {clave: sensitivity_trial19_winner_advantage, nombre: "Sensibilidad: ventaja del intento 19 sobre las semillas 43 y 44 (maldición del ganador)", valor: 0.49, unidad: puntos, archivo: results/ablaciones/gnn_ablaciones/RESUMEN.md, procedencia: validation}
 
   - id: "14"
     grupo: understanding
@@ -235,16 +243,16 @@ fases:
     # Cifras de results/dev/RESUMEN.md (versionado desde el run 0a5d38b8 de MLflow): AUROC
     # macro frente al bloque característico, todos los circuitos; desviación entre semillas.
     metricas:
-      - {nombre: Variantes etiquetadas con clase (val de abierto), valor: 533, unidad: variantes, archivo: results/dev/RESUMEN.md}
-      - {nombre: Bien clasificadas por las 10 semillas, valor: 529, unidad: variantes, archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC macro del bloque, oclusión, valor: 70.0, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC macro del bloque, GNNExplainer, valor: 65.5, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC macro del bloque, gradientes integrados, valor: 59.0, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC macro del bloque, referencia todas las CNOT, valor: 61.4, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC entre semillas, gradientes integrados, valor: 55.5, desviacion: 8.0, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC entre semillas, GNNExplainer (3 semillas), valor: 56.5, desviacion: 8.2, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: AUROC entre semillas, oclusión, valor: 59.9, desviacion: 7.1, unidad: "%", archivo: results/dev/RESUMEN.md}
-      - {nombre: Umbral de Mahalanobis, valor: 17.9247, desviacion: 0.3048, unidad: distancia, archivo: results/dev/RESUMEN.md}
+      - {clave: dev_labelled_variants, nombre: "Variantes etiquetadas con clase (val de abierto)", valor: 533, unidad: variantes, archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_variants_right_all_seeds, nombre: "Bien clasificadas por las 10 semillas", valor: 529, unidad: variantes, archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_block_auroc_occlusion, nombre: "AUROC macro del bloque, oclusión", valor: 70.0, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation, destacada: true}
+      - {clave: dev_block_auroc_gnnexplainer, nombre: "AUROC macro del bloque, GNNExplainer", valor: 65.5, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_block_auroc_ig, nombre: "AUROC macro del bloque, gradientes integrados", valor: 59.0, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_block_auroc_all_cnot, nombre: "AUROC macro del bloque, referencia todas las CNOT", valor: 61.4, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_seed_auroc_ig, nombre: "AUROC entre semillas, gradientes integrados", valor: 55.5, desviacion: 8.0, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_seed_auroc_gnnexplainer, nombre: "AUROC entre semillas, GNNExplainer (3 semillas)", valor: 56.5, desviacion: 8.2, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_seed_auroc_occlusion, nombre: "AUROC entre semillas, oclusión", valor: 59.9, desviacion: 7.1, unidad: "%", archivo: results/dev/RESUMEN.md, procedencia: validation}
+      - {clave: dev_mahalanobis_threshold, nombre: "Umbral de Mahalanobis", valor: 17.9247, desviacion: 0.3048, unidad: distancia, archivo: results/dev/RESUMEN.md, procedencia: validation}
 
   - id: "17"
     grupo: verdict
@@ -254,27 +262,28 @@ fases:
     cierre: "2026-12-09"
     commit_cierre: 81bb19e        # el código evaluado, en los tres lanzamientos; etiqueta evaluacion-final-v1
     equipos: [m3pro, rtx3050]
-    horas_perdidas: 1.3           # dos fallos de segmentación (DECISIONES.md, 9-12)
+    horas_perdidas:               # la fase 17 no tiene compute_hours (sin experimentos)
+      - {equipo: rtx3050, horas: 1.3, en_compute_hours: false, causa: "Dos fallos de segmentación (9-12)"}
     # Sin experimentos de MLflow: sus runs solo cubren la subida final (horas en DECISIONES.md).
     # Cifras de results/final/RESUMEN.md (test; diferencias d̂ en puntos de F1 macro).
     metricas:
-      - {nombre: "C1 aleatorio, GNN − WL (no concluyente)", valor: -0.63, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
-      - {nombre: "C2 por_tamano, GNN − WL (no concluyente)", valor: 0.3, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
-      - {nombre: "C3 aleatorio, GNN − E7 (superior)", valor: 41.81, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
-      - {nombre: "S-a por_nivel, GNN − WL (inferior)", valor: -12.93, unidad: "puntos de F1", archivo: results/final/RESUMEN.md}
-      - {nombre: "F1 macro de algoritmo de la GNN, aleatorio", valor: 97.5, desviacion: 0.5, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "F1 macro de algoritmo de WL, aleatorio", valor: 98.2, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "F1 macro de algoritmo de la GNN, por_tamano", valor: 99.2, desviacion: 0.2, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "F1 macro de algoritmo de la GNN, por_nivel", valor: 25.2, desviacion: 3.4, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "σ combinada de la F1 de la GNN", valor: 1.53, unidad: "puntos", archivo: results/final/RESUMEN.md}
-      - {nombre: "AUROC de desconocidos, Mahalanobis", valor: 98.8, desviacion: 0.3, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "F1 «desconocido», Mahalanobis", valor: 86.4, desviacion: 0.8, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "Variantes etiquetadas con clase (test de aleatorio)", valor: 540, unidad: "variantes", archivo: results/final/RESUMEN.md}
-      - {nombre: "Variantes con bloque característico", valor: 306, unidad: "variantes", archivo: results/final/RESUMEN.md}
-      - {nombre: "AUROC macro del bloque, oclusión", valor: 70.6, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "AUROC macro del bloque, GNNExplainer", valor: 62.4, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "AUROC macro del bloque, gradientes integrados", valor: 57.7, unidad: "%", archivo: results/final/RESUMEN.md}
-      - {nombre: "AUROC macro del bloque, referencia todas las CNOT", valor: 61.7, unidad: "%", archivo: results/final/RESUMEN.md}
+      - {clave: final_c1_gnn_minus_wl_aleatorio, nombre: "C1 aleatorio, GNN − WL (no concluyente)", valor: -0.63, unidad: "puntos de F1", archivo: results/final/RESUMEN.md, procedencia: final, destacada: true}
+      - {clave: final_c2_gnn_minus_wl_by_size, nombre: "C2 por_tamano, GNN − WL (no concluyente)", valor: 0.3, unidad: "puntos de F1", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_c3_gnn_minus_e7_aleatorio, nombre: "C3 aleatorio, GNN − E7 (superior)", valor: 41.81, unidad: "puntos de F1", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_sa_gnn_minus_wl_by_level, nombre: "S-a por_nivel, GNN − WL (inferior)", valor: -12.93, unidad: "puntos de F1", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_gnn_alg_f1_aleatorio, nombre: "F1 macro de algoritmo de la GNN, aleatorio", valor: 97.5, desviacion: 0.5, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_wl_alg_f1_aleatorio, nombre: "F1 macro de algoritmo de WL, aleatorio", valor: 98.2, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_gnn_alg_f1_by_size, nombre: "F1 macro de algoritmo de la GNN, por_tamano", valor: 99.2, desviacion: 0.2, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_gnn_alg_f1_by_level, nombre: "F1 macro de algoritmo de la GNN, por_nivel", valor: 25.2, desviacion: 3.4, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_gnn_f1_pooled_sigma, nombre: "σ combinada de la F1 de la GNN", valor: 1.53, unidad: "puntos", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_unknown_auroc_mahalanobis, nombre: "AUROC de desconocidos, Mahalanobis", valor: 98.8, desviacion: 0.3, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_unknown_f1_mahalanobis, nombre: "F1 «desconocido», Mahalanobis", valor: 86.4, desviacion: 0.8, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_labelled_variants_test, nombre: "Variantes etiquetadas con clase (test de aleatorio)", valor: 540, unidad: "variantes", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_variants_with_block, nombre: "Variantes con bloque característico", valor: 306, unidad: "variantes", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_block_auroc_occlusion, nombre: "AUROC macro del bloque, oclusión", valor: 70.6, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_block_auroc_gnnexplainer, nombre: "AUROC macro del bloque, GNNExplainer", valor: 62.4, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_block_auroc_ig, nombre: "AUROC macro del bloque, gradientes integrados", valor: 57.7, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
+      - {clave: final_block_auroc_all_cnot, nombre: "AUROC macro del bloque, referencia todas las CNOT", valor: 61.7, unidad: "%", archivo: results/final/RESUMEN.md, procedencia: final}
 
   - id: "17b"
     grupo: verdict
@@ -289,19 +298,20 @@ fases:
     # Todas son de análisis posterior (sec. 7 del pre-registro): no sustituyen ninguna cifra
     # de la fase 17. El esquema 0.1.x no tiene un campo para marcarlo; va en el nombre.
     metricas:
-      - {nombre: "Análisis posterior C: aportación de ae a d̂ de C1", valor: -0.45, unidad: "puntos de F1", archivo: results/posterior/C/RESUMEN.md}
-      - {nombre: "Análisis posterior B: F1 macro de la GNN, por_nivel mapped", valor: 16.4, desviacion: 2.1, unidad: "%", archivo: results/posterior/B/RESUMEN.md}
-      - {nombre: "Análisis posterior B: F1 macro de la GNN, por_nivel nativegates", valor: 29.0, desviacion: 5.3, unidad: "%", archivo: results/posterior/B/RESUMEN.md}
-      - {nombre: "Análisis posterior B: F1 macro de WL, por_nivel mapped", valor: 27.5, unidad: "%", archivo: results/posterior/B/RESUMEN.md}
-      - {nombre: "Análisis posterior B: F1 macro de WL, por_nivel nativegates", valor: 40.6, unidad: "%", archivo: results/posterior/B/RESUMEN.md}
-      - {nombre: "Análisis posterior A: AUROC de desconocidos, Mahalanobis sobre WL", valor: 91.8, unidad: "%", archivo: results/posterior/A/RESUMEN.md}
-      - {nombre: "Análisis posterior A: AUROC de desconocidos, WL + PCA 128", valor: 73.4, unidad: "%", archivo: results/posterior/A/RESUMEN.md}
-      - {nombre: "Análisis posterior A: falsos aceptados, Mahalanobis sobre WL", valor: 54.1, unidad: "%", archivo: results/posterior/A/RESUMEN.md}
-      - {nombre: "Análisis posterior A: diferencia de AUROC GNN − WL", valor: 7.0, unidad: "puntos", archivo: results/posterior/A/RESUMEN.md}
+      - {clave: posterior_c_ae_contribution, nombre: "Aportación de ae a d̂ de C1", valor: -0.45, unidad: "puntos de F1", archivo: results/posterior/C/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_b_gnn_f1_mapped, nombre: "F1 macro de la GNN, por_nivel mapped", valor: 16.4, desviacion: 2.1, unidad: "%", archivo: results/posterior/B/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_b_gnn_f1_nativegates, nombre: "F1 macro de la GNN, por_nivel nativegates", valor: 29.0, desviacion: 5.3, unidad: "%", archivo: results/posterior/B/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_b_wl_f1_mapped, nombre: "F1 macro de WL, por_nivel mapped", valor: 27.5, unidad: "%", archivo: results/posterior/B/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_b_wl_f1_nativegates, nombre: "F1 macro de WL, por_nivel nativegates", valor: 40.6, unidad: "%", archivo: results/posterior/B/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_a_wl_auroc, nombre: "AUROC de desconocidos, Mahalanobis sobre WL", valor: 91.8, unidad: "%", archivo: results/posterior/A/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_a_wl_pca_auroc, nombre: "AUROC de desconocidos, WL + PCA 128", valor: 73.4, unidad: "%", archivo: results/posterior/A/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_a_wl_false_accepted, nombre: "Falsos aceptados, Mahalanobis sobre WL", valor: 54.1, unidad: "%", archivo: results/posterior/A/RESUMEN.md, procedencia: posterior}
+      - {clave: posterior_a_auroc_gnn_minus_wl, nombre: "Diferencia de AUROC GNN − WL", valor: 7.0, unidad: "puntos", archivo: results/posterior/A/RESUMEN.md, procedencia: posterior, destacada: true}
 
   - id: "18"
     grupo: sharing
     nombre: Publicación y artefactos para el proyecto visual
-    estado: pending
-    equipos: []
+    estado: running
+    inicio: 2026-12-10
+    equipos: [m3pro]
     metricas: []

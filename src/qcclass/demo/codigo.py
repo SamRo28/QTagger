@@ -1,4 +1,4 @@
-"""The explained code for QTaggerDemo (``codigo.json``, schema 0.1.2; ``qcclass exportar-codigo``).
+"""The explained code for QTaggerDemo (``codigo.json``, schema 0.2.0; ``qcclass exportar-codigo``).
 
 The package ``src/qcclass/`` is read with :mod:`ast`; no module of it is imported, so the
 export never runs the code it describes. What it writes:
@@ -22,10 +22,11 @@ export never runs the code it describes. What it writes:
   phase 1 created empty files); a later group whose hash differs changed it;
 * **hashes**: the whole code of functions and methods; the public part (names, signatures
   and base classes, no bodies) of packages, modules and classes;
-* **layout**: one position per package or module, kept in ``docs/codigo/disposicion.json``.
-  Only the modules that are not there yet are placed (seeded spring layout of the imports
-  plus a hub per cluster, around the fixed ones), so the map moves neither between phases
-  nor between exports;
+* **layout**: one frame per cluster (top-level subpackage) and one position per package or
+  module inside it, kept in ``docs/codigo/disposicion.json`` (version 2). Only the modules
+  that are not there yet are placed, inside their frame, so the map moves neither between
+  phases nor between exports; nodes of closed phases that the code no longer has are listed
+  in ``removed_nodes`` with the file where they lived;
 * **explanations** from ``docs/codigo/explicaciones.yaml`` (one per node id) and **tours**
   from ``docs/codigo/recorridos.yaml``, checked against the code they were written for (see
   :func:`load_explanations`). An explanation is ``fresh`` when its ``source_hash`` is the
@@ -60,7 +61,6 @@ LINES_KEY = ""  # in the per-blob cache of read_commit: number of lines of the f
 LAYOUT_SEED = 42
 LAYOUT_FILE = Path("docs") / "codigo" / "disposicion.json"
 LAYOUT_RANGE = (0.04, 0.96)
-CLUSTER_WEIGHT = 8.0  # pull of the cluster hub against 1.0 per import
 HASH_DIGITS = 16
 MEMBER_KINDS = ("class", "function", "method")
 CALLABLE_KINDS = ("class", "function", "method")
@@ -620,6 +620,9 @@ class PhaseHistory:
     changed: dict[str, list[str]]
     modules: set[str]  # packages and modules of any closed phase
     packages: set[str]
+    kinds: dict[str, str] = field(default_factory=dict)  # every node of any closed phase
+    last: dict[str, str] = field(default_factory=dict)  # last group (first phase) with it
+    after: dict[str, str | None] = field(default_factory=dict)  # the group after that one
 
 
 def _file_of(node_id: str, kinds: dict[str, str]) -> str:
@@ -705,7 +708,49 @@ def phase_history(root: Path, phases: list[tuple[str, str]]) -> PhaseHistory:
         previous = snap.nodes
     modules = {n for n, kind in kinds.items() if kind in ("package", "module")}
     packages = {n for n, kind in kinds.items() if kind == "package"}
-    return PhaseHistory(rows, {n: names[i] for n, i in born.items()}, changed, modules, packages)
+    last = {n: max(i for i, snap in enumerate(snapshots) if n in snap.nodes) for n in kinds}
+    return PhaseHistory(
+        rows,
+        {n: names[i] for n, i in born.items()},
+        changed,
+        modules,
+        packages,
+        kinds,
+        {n: names[i] for n, i in last.items()},
+        {n: names[i + 1] if i + 1 < len(names) else None for n, i in last.items()},
+    )
+
+
+def node_path(node_id: str, kinds: dict[str, str]) -> str:
+    """Repository path of the file of a node (``__init__.py`` for a package)."""
+    holder = _file_of(node_id, kinds)
+    parts = holder.split(".")
+    if kinds[holder] == "package":
+        return (SOURCE_DIR.parent / Path(*parts) / "__init__.py").as_posix()
+    return (SOURCE_DIR.parent / Path(*parts[:-1]) / f"{parts[-1]}.py").as_posix()
+
+
+def removed_nodes(
+    history: PhaseHistory, current: set[str], packages: set[str]
+) -> list[s.RemovedNode]:
+    """Nodes of a closed phase that the code no longer has (P14), with their file and the
+    first group of phases without them (``"actual"``: removed after the last closed phase)."""
+    rows = []
+    for node in sorted(set(history.kinds) - current):
+        if node not in history.born:
+            continue
+        rows.append(
+            s.RemovedNode(
+                id=node,
+                kind=history.kinds[node],  # type: ignore[arg-type]
+                path=node_path(node, history.kinds),
+                cluster=cluster_of(node, packages),
+                place=_file_of(node, history.kinds),
+                born_phase=history.born[node],
+                removed_in_phase=history.after[node] or "actual",
+            )
+        )
+    return rows
 
 
 # --------------------------------------------------------------------------------------------
@@ -713,33 +758,129 @@ def phase_history(root: Path, phases: list[tuple[str, str]]) -> PhaseHistory:
 # --------------------------------------------------------------------------------------------
 
 
-def _graph(modules: list[str], edges: list[tuple[str, str]], packages: set[str]) -> Any:
-    """Modules (no packages) with their imports (weight 1) and a hub per cluster."""
+LAYOUT_VERSION = 2  # frames per cluster (schema 0.2.0); version 1 had none and is not reused
+FRAME_GAP = 0.02  # between frames
+FRAME_PAD = 0.12  # share of a frame kept empty around its modules
+PACKAGE_DROP = 0.04  # a package sits at the top centre of its frame, this far below the edge
+
+
+@dataclass(frozen=True)
+class Frame:
+    """Box of a cluster in ``[0, 1]``."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+    def inner(self) -> tuple[float, float, float, float]:
+        dx, dy = (self.x1 - self.x0) * FRAME_PAD, (self.y1 - self.y0) * FRAME_PAD
+        return self.x0 + dx, self.y0 + dy + PACKAGE_DROP / 2, self.x1 - dx, self.y1 - dy
+
+
+def _clusters(modules: list[str], packages: set[str]) -> dict[str, list[str]]:
+    files: dict[str, list[str]] = {}
+    for m in sorted(modules):
+        if m not in packages:
+            files.setdefault(cluster_of(m, packages), []).append(m)
+    for package in sorted(packages & set(modules)):
+        files.setdefault(cluster_of(package, packages), [])
+    return files
+
+
+def _balanced_rows(names: list[str], size: dict[str, int], count: int) -> list[list[str]]:
+    """Cut ``names`` (in order) into ``count`` rows of similar total size."""
+    total, rows, row, done = sum(size.values()), [], [], 0
+    for i, name in enumerate(names):
+        row.append(name)
+        done += size[name]
+        left = len(names) - i - 1
+        rows_left = count - len(rows) - 1
+        if rows_left > 0 and (done >= total * (len(rows) + 1) / count or left == rows_left):
+            rows.append(row)
+            row = []
+    return [*rows, row] if row else rows
+
+
+def frames(
+    clusters: dict[str, list[str]], edges: list[tuple[str, str]], packages: set[str], seed: int
+) -> dict[str, Frame]:
+    """One box per cluster, without overlaps: the clusters, ordered by a seeded spring layout
+    of the imports between them, fill rows from top to bottom; a row's height and a box's
+    width follow their number of modules."""
     import networkx as nx
 
-    files = sorted(m for m in modules if m not in packages)
+    names = sorted(clusters)
     graph = nx.Graph()
-    graph.add_nodes_from(files)
-    for a, b in sorted(edges):
-        if a in graph and b in graph and a != b:
-            graph.add_edge(a, b, weight=1.0)
-    for module in files:
-        graph.add_edge(module, f"cluster:{cluster_of(module, packages)}", weight=CLUSTER_WEIGHT)
-    return graph
+    graph.add_nodes_from(names)
+    for a, b in edges:
+        ca, cb = cluster_of(a, packages), cluster_of(b, packages)
+        if ca != cb and ca in clusters and cb in clusters:
+            weight = graph.get_edge_data(ca, cb, {"weight": 0})["weight"] + 1
+            graph.add_edge(ca, cb, weight=weight)
+    position = nx.spring_layout(graph, seed=seed, weight="weight", iterations=500)
+    size = {n: max(1, len(clusters[n])) for n in names}
+    by_height = sorted(names, key=lambda n: (float(position[n][1]), n))
+    rows = _balanced_rows(by_height, size, max(1, round(len(names) ** 0.5)))
+    rows = [sorted(row, key=lambda n: (float(position[n][0]), n)) for row in rows]
+    low, span = LAYOUT_RANGE[0] - 0.02, (LAYOUT_RANGE[1] - LAYOUT_RANGE[0]) + 0.04
+    total = sum(size.values())
+    out, y = {}, low
+    for row in rows:
+        height = span * sum(size[n] for n in row) / total
+        x, width_total = low, sum(size[n] for n in row)
+        for name in row:
+            width = span * size[name] / width_total
+            out[name] = Frame(
+                round(x + FRAME_GAP / 2, 4),
+                round(y + FRAME_GAP / 2, 4),
+                round(x + width - FRAME_GAP / 2, 4),
+                round(y + height - FRAME_GAP / 2, 4),
+            )
+            x += width
+        y += height
+    return out
 
 
-def _centre(points: dict[str, Any], packages: set[str], package: str) -> Any:
+def _inside(
+    members: list[str],
+    edges: list[tuple[str, str]],
+    box: Frame,
+    seed: int,
+    fixed: dict[str, tuple[float, float]],
+) -> dict[str, tuple[float, float]]:
+    """Positions of ``members`` inside ``box`` (spring layout of their imports; the ``fixed``
+    ones stay, the others start at the centre of the box)."""
+    import networkx as nx
     import numpy as np
 
-    cluster = cluster_of(package, packages)
-    members = [
-        p for m, p in points.items() if m not in packages and cluster_of(m, packages) == cluster
-    ]
-    return np.mean(members, axis=0) if members else np.full(2, 0.5)
-
-
-def _clip(value: float) -> float:
-    return round(min(max(float(value), LAYOUT_RANGE[0]), LAYOUT_RANGE[1]), 4)
+    x0, y0, x1, y1 = box.inner()
+    todo = [m for m in members if m not in fixed]
+    if not todo:
+        return {m: fixed[m] for m in members}
+    graph = nx.Graph()
+    graph.add_nodes_from(members)
+    graph.add_edges_from((a, b) for a, b in edges if a in graph and b in graph and a != b)
+    centre = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
+    if len(members) == 1:
+        return {members[0]: (round(float(centre[0]), 4), round(float(centre[1]), 4))}
+    if fixed:
+        start = {m: np.asarray(fixed.get(m, centre), dtype=float) for m in members}
+        anchored = [m for m in members if m in fixed]
+        raw = nx.spring_layout(
+            graph, pos=start, fixed=anchored, seed=seed, iterations=500, k=0.5 / len(members)
+        )
+        points = {m: np.clip(raw[m], [x0, y0], [x1, y1]) for m in members}
+    else:
+        raw = nx.spring_layout(graph, seed=seed, iterations=500)
+        values = np.array([raw[m] for m in members])
+        lo, hi = values.min(axis=0), values.max(axis=0)
+        scale = np.where(hi - lo > 0, hi - lo, 1.0)
+        points = {
+            m: np.array([x0, y0]) + (raw[m] - lo) / scale * np.array([x1 - x0, y1 - y0])
+            for m in members
+        }
+    return {m: (round(float(p[0]), 4), round(float(p[1]), 4)) for m, p in points.items()}
 
 
 def layout(
@@ -748,48 +889,31 @@ def layout(
     packages: set[str],
     fixed: dict[str, tuple[float, float]] | None = None,
     seed: int = LAYOUT_SEED,
-) -> dict[str, tuple[float, float]]:
-    """Positions of the modules in ``[0.04, 0.96]``: a seeded spring layout of the imports
-    plus a hub per cluster, so the modules of a subpackage stay together; each package sits
-    at the centre of the modules of its cluster (``qcclass`` at that of ``core``).
+    fixed_frames: dict[str, Frame] | None = None,
+) -> tuple[dict[str, tuple[float, float]], dict[str, Frame]]:
+    """Positions of the packages and modules and the frame of every cluster (P14): the
+    frames first (:func:`frames`), then the modules of each cluster inside its frame; a
+    package sits at the top centre of its cluster's frame.
 
-    ``fixed``: positions already decided, kept as they are; only the other modules are placed
-    (each new one starts at the centre of its cluster). Without any, the layout is scaled to
-    fill the square.
+    ``fixed`` and ``fixed_frames``: positions and frames already decided, kept as they are;
+    only new modules are placed, inside their frame. A cluster without a frame makes every
+    frame be computed again (the whole map moves).
     """
-    import networkx as nx
-    import numpy as np
-
+    clusters = _clusters(modules, packages)
     fixed = {m: p for m, p in (fixed or {}).items() if m in modules}
-    graph = _graph(modules, edges, packages)
-    files = [m for m in modules if m not in packages]
-    if not fixed:
-        positions = nx.spring_layout(graph, seed=seed, weight="weight", iterations=500)
-        raw = {m: positions[m] for m in files}
-        low = np.min(list(raw.values()), axis=0)
-        high = np.max(list(raw.values()), axis=0)
-        span = np.where(high - low > 0, high - low, 1.0)
-        points = {m: LAYOUT_RANGE[0] + 0.92 * (p - low) / span for m, p in raw.items()}
-    else:
-        start = {m: np.asarray(p, dtype=float) for m, p in fixed.items()}
-        for hub in (n for n in graph if str(n).startswith("cluster:")):
-            members = [start[m] for m in graph.neighbors(hub) if m in start]
-            start[hub] = np.mean(members, axis=0) if members else np.full(2, 0.5)
-        for module in files:
-            if module not in start:
-                start[module] = start[f"cluster:{cluster_of(module, packages)}"]
-        anchored = [m for m in files if m in fixed]
-        positions = (
-            nx.spring_layout(
-                graph, pos=start, fixed=anchored, seed=seed, weight="weight", iterations=500
-            )
-            if anchored and len(anchored) < len(files)
-            else start
+    boxes = dict(fixed_frames or {})
+    if set(clusters) - set(boxes):
+        boxes, fixed = frames(clusters, edges, packages, seed), {}
+    points: dict[str, tuple[float, float]] = {}
+    for name, members in clusters.items():
+        points.update(_inside(members, edges, boxes[name], seed, fixed))
+    for package in sorted(packages & set(modules)):
+        box = boxes[cluster_of(package, packages)]
+        drop = min(PACKAGE_DROP, (box.y1 - box.y0) / 4)
+        points[package] = fixed.get(
+            package, (round((box.x0 + box.x1) / 2, 4), round(box.y0 + drop, 4))
         )
-        points = {m: (fixed[m] if m in fixed else positions[m]) for m in files}
-    for package in sorted(m for m in modules if m in packages):
-        points[package] = fixed[package] if package in fixed else _centre(points, packages, package)
-    return {m: (_clip(p[0]), _clip(p[1])) for m, p in sorted(points.items())}
+    return dict(sorted(points.items())), {n: boxes[n] for n in sorted(clusters)}
 
 
 def stable_layout(
@@ -798,21 +922,30 @@ def stable_layout(
     edges: list[tuple[str, str]],
     packages: set[str],
     save: bool,
-) -> dict[str, tuple[float, float]]:
-    """Positions kept in ``path`` (``docs/codigo/disposicion.json``) plus the new modules,
-    placed around them; with ``save``, the new positions are added to the file."""
+) -> tuple[dict[str, tuple[float, float]], dict[str, Frame]]:
+    """Positions and frames kept in ``path`` (``docs/codigo/disposicion.json``, version 2)
+    plus the new modules, placed inside their frames; with ``save``, the file is updated.
+    A file of another version is not reused."""
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if data.get("version") != LAYOUT_VERSION:
+        data = {}
     kept = {m: (float(x), float(y)) for m, (x, y) in data.get("positions", {}).items()}
-    points = layout(modules, edges, packages, fixed=kept)
-    if save and set(points) - set(kept):
-        merged = {**kept, **points}
-        text = json.dumps(
-            {"seed": LAYOUT_SEED, "positions": {m: list(merged[m]) for m in sorted(merged)}},
-            indent=1,
-        )
+    kept_frames = {n: Frame(*map(float, f)) for n, f in data.get("frames", {}).items()}
+    points, boxes = layout(modules, edges, packages, fixed=kept, fixed_frames=kept_frames)
+    same_frames = bool(kept_frames) and all(kept_frames.get(n) == b for n, b in boxes.items())
+    merged = {**kept, **points} if same_frames else points
+    content = {
+        "version": LAYOUT_VERSION,
+        "seed": LAYOUT_SEED,
+        "frames": {n: [b.x0, b.y0, b.x1, b.y1] for n, b in sorted({**kept_frames, **boxes}.items())}
+        if same_frames
+        else {n: [b.x0, b.y0, b.x1, b.y1] for n, b in sorted(boxes.items())},
+        "positions": {m: list(merged[m]) for m in sorted(merged)},
+    }
+    if save and content != data:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text + "\n", encoding="utf-8")
-    return points
+        path.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8")
+    return points, boxes
 
 
 # --------------------------------------------------------------------------------------------
@@ -833,7 +966,7 @@ class CodeVersion:
 
     name: str
     nodes: dict[str, ParsedNode]
-    decisions: int
+    decisions: set[str]
 
 
 @dataclass
@@ -861,7 +994,9 @@ def _model_for(node: ParsedNode | None, fields: dict[str, Any]) -> Any:
     return s.MemberExplanation(**fields) if node.public else s.PrivateExplanation(**fields)
 
 
-def _check(node_id: str, node: ParsedNode, explanation: Any, decisions: int, where: str) -> None:
+def _check(
+    node_id: str, node: ParsedNode, explanation: Any, decisions: set[str], where: str
+) -> None:
     """Checks of an explanation against the code it was written for."""
     import re
 
@@ -872,7 +1007,7 @@ def _check(node_id: str, node: ParsedNode, explanation: Any, decisions: int, whe
         if key.line > source_lines:
             raise ValueError(f"{node_id}: key line {key.line} beyond {source_lines} lines{where}")
     for decision in explanation.decision_ids:
-        if not 1 <= decision <= decisions:
+        if decision not in decisions:
             raise ValueError(f"{node_id}: no decision {decision}{where}")
     for target in explanation.see_also:
         if not re.match(s.SEE_ALSO_PATTERN, target):
@@ -889,7 +1024,7 @@ def _check(node_id: str, node: ParsedNode, explanation: Any, decisions: int, whe
 def load_explanations(
     root: Path,
     nodes: dict[str, ParsedNode],
-    decisions: int,
+    decisions: set[str],
     pending: CodeVersion | None = None,
 ) -> Explanations:
     """Explanations of ``docs/codigo/explicaciones.yaml``, checked against the code.
@@ -1028,9 +1163,11 @@ def build_code_export(
         pending = CodeVersion(
             pending_ref,
             {n.id: n for m in ref_modules.values() for n in m.nodes},
-            len(parse_decisions(log)),
+            {d.id for d in parse_decisions(log)},
         )
-    explanations = load_explanations(root, resolver.nodes, len(read_decisions(root)), pending)
+    explanations = load_explanations(
+        root, resolver.nodes, {d.id for d in read_decisions(root)}, pending
+    )
     tours = load_tours(root, resolver.nodes)
 
     packages = {mid for mid, m in modules.items() if m.is_package} | history.packages
@@ -1038,12 +1175,9 @@ def build_code_export(
     import_pairs = [(e.source, e.target) for e in edges if e.kind == "import"]
     import_pairs += [(m, m.rsplit(".", 1)[0]) for m in past_modules]  # near their package
     layout_path = root / LAYOUT_FILE
-    kept = (
-        set(json.loads(layout_path.read_text(encoding="utf-8")).get("positions", {}))
-        if layout_path.is_file()
-        else set()
-    )
-    points = stable_layout(
+    saved = json.loads(layout_path.read_text(encoding="utf-8")) if layout_path.is_file() else {}
+    kept = set(saved.get("positions", {})) if saved.get("version") == LAYOUT_VERSION else set()
+    points, boxes = stable_layout(
         layout_path, sorted(set(modules) | past_modules), import_pairs, packages, save_layout
     )
 
@@ -1089,6 +1223,12 @@ def build_code_export(
         cli_commands=commands,
         phases=history.phases,
         layout=[s.LayoutPoint(id=m, x=x, y=y) for m, (x, y) in points.items()],
+        layout_frames=[
+            s.LayoutFrame(cluster=n, x0=b.x0, y0=b.y0, x1=b.x1, y1=b.y1) for n, b in boxes.items()
+        ],
+        removed_nodes=removed_nodes(
+            history, {n.id for m in modules.values() for n in m.nodes}, packages
+        ),
         tours=tours,
     )
     return CodeExportResult(

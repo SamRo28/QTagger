@@ -1,4 +1,4 @@
-"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.1.2).
+"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.2.0).
 
 Three kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
 :func:`write_schemas`, ``qcclass esquema-demo``):
@@ -26,6 +26,22 @@ Versions: 0.1.0 (phase 11b); 0.1.1 adds, without changing anything else, ``id`` 
 decision and the ``phases`` section (:class:`PhaseInfo`, from ``docs/FASES.yaml``, the MLflow
 runs of each phase and the decision log); 0.1.2 adds the code file (``codigo.json``), a new
 file that changes nothing in the other two.
+
+0.2.0 (phase 18, the requests P1-P14 of the demo, ``PETICIONES_CONTRATO.md``):
+
+* ``schema_version`` is any ``0.2.x`` (pattern, P1); ``x-schema-version`` stays exact.
+* Circuit file: ``circuit.generation`` (P2), ``explanation_true_class`` (P3),
+  ``trace.stage_descriptions`` (P4) and ``provenance``.
+* Global file: ``levels_example`` (P5), ``training`` (P6-P9, P11), a typed
+  ``optuna_history`` (P10), stable decision ids ``D-<phase>-<nn>`` (P12), and per phase
+  ``lost_hours`` entries, ``metrics[].key``, ``metrics[].headline`` and
+  ``metrics[].provenance`` (P13).
+* Code file: decision ids as in the global file, ``removed_nodes`` and ``layout_frames``
+  (P14).
+* ``provenance`` of every figure: ``final`` (``qcclass evaluar-final``, phase 17),
+  ``posterior`` (``results/posterior/`` and the gallery exported with the post-hoc permit) or
+  ``validation`` (everything that is not test: search, cross-validation, noise repetitions,
+  dev). Sections without figures (decisions, classes, configuration) carry ``null``.
 """
 
 import json
@@ -34,7 +50,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "0.1.2"
+SCHEMA_VERSION = "0.2.0"
+VERSION_PATTERN = r"^0\.2\.\d+$"  # any compatible version validates (P1)
+DECISION_ID_PATTERN = r"^D-(\d+[a-z]?|M|G)-\d{2}$"  # docs/DECISIONES.md (P12)
 SCHEMA_DIR = Path("esquema") / "demo"
 CIRCUIT_SCHEMA_FILE = "circuito.schema.json"
 GLOBAL_SCHEMA_FILE = "global.schema.json"
@@ -45,6 +63,17 @@ TRACE_BYTE_ORDER = "little"
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+Provenance = Literal["final", "posterior", "validation"]
+PROVENANCE_TEXT = (
+    "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc "
+    "analyses and the gallery exported with the post-hoc permit) or validation (not test)."
+)
+
+
+def _version() -> Any:
+    return Field(SCHEMA_VERSION, pattern=VERSION_PATTERN)
 
 
 # --------------------------------------------------------------------------------------------
@@ -73,7 +102,7 @@ class Architecture(_Model):
 class Versions(_Model):
     """Versions behind an export."""
 
-    schema_version: str = SCHEMA_VERSION
+    schema_version: str = _version()
     qcclass_commit: str
     code_dirty: bool
     dataset: str
@@ -97,6 +126,7 @@ class ModelInfo(_Model):
     architecture: Architecture
     node_features: list[str]
     edge_features: list[str] = Field(description="Edge attributes the model reads.")
+    provenance: Provenance = Field(description=PROVENANCE_TEXT)
 
 
 class Selection(_Model):
@@ -109,6 +139,16 @@ class Selection(_Model):
 # --------------------------------------------------------------------------------------------
 # Circuit file
 # --------------------------------------------------------------------------------------------
+
+
+class Generation(_Model):
+    """How a circuit that is not in the dataset was generated (P2)."""
+
+    generator: str
+    num_qubits: int
+    depth: int
+    max_operands: int
+    seed: int
 
 
 class CircuitInfo(_Model):
@@ -126,6 +166,7 @@ class CircuitInfo(_Model):
     source: Literal["mqt", "propio", "generado"]
     cv_block: int | None = Field(description="Block of its group (null if generated).")
     canonical_variant: str
+    generation: Generation | None = Field(description="Null for the circuits of the dataset.")
 
 
 class Block(_Model):
@@ -240,6 +281,9 @@ class Trace(_Model):
     byte_order: Literal["little"] = TRACE_BYTE_ORDER
     tensors: list[TraceTensor]
     stages: list[str] = Field(description="Node stages in order: entrada, capa_1, ..., JK.")
+    stage_descriptions: dict[str, str] = Field(
+        description="Where each stage is taken in the model (P4), one entry per stage."
+    )
     coordinates_method: str
     coordinates: list[LayerCoordinates]
     attention: AttentionTrace | None
@@ -279,7 +323,7 @@ class BlockImportance(_Model):
 
 
 class Explanation(_Model):
-    """Importance of every gate for the predicted class."""
+    """Importance of every gate for one class (``target_class``)."""
 
     method: str
     target_class: str
@@ -317,8 +361,9 @@ class UnknownCheck(_Model):
 class CircuitExport(_Model):
     """One gallery circuit (``circuito.json``)."""
 
-    schema_version: Literal["0.1.2"] = SCHEMA_VERSION
+    schema_version: str = _version()
     provisional: bool
+    provenance: Provenance = Field(description=PROVENANCE_TEXT)
     slug: str
     selection: Selection
     model: ModelInfo
@@ -328,7 +373,10 @@ class CircuitExport(_Model):
     graph: Graph
     trace: Trace
     prediction: Prediction
-    explanation: Explanation
+    explanation: Explanation = Field(description="Towards the predicted class.")
+    explanation_true_class: Explanation | None = Field(
+        description="Towards the true class when the prediction is wrong (P3); null otherwise."
+    )
     unknown: UnknownCheck
 
 
@@ -343,6 +391,9 @@ class Section[T](_Model):
 
     status: Literal["available", "provisional", "pending"]
     note: str | None = None
+    provenance: Provenance | None = Field(
+        default=None, description=PROVENANCE_TEXT + " Null: a section without results."
+    )
     data: T | None = None
 
 
@@ -431,7 +482,10 @@ class TrainingCurve(_Model):
 class Decision(_Model):
     """A row of the decision log (docs/DECISIONES.md)."""
 
-    id: int = Field(description="Position of the row in the log (1 = first), in this export.")
+    id: str = Field(
+        pattern=DECISION_ID_PATTERN,
+        description="Stable id written in the log, D-<phase>-<nn> (G: general rows) (P12).",
+    )
     date: str
     phase: str
     decision: str
@@ -475,7 +529,10 @@ class GalleryEntry(_Model):
 class PhaseMetric(_Model):
     """A figure of a phase, copied from one of its reports."""
 
+    key: str = Field(pattern=r"^[a-z0-9_]+$", description="Stable key, for translations (P13).")
     name: str
+    headline: bool = Field(description="The main figure of its phase (at most one) (P13).")
+    provenance: Provenance = Field(description=PROVENANCE_TEXT)
     value: float
     std: float | None = None
     unit: str
@@ -483,6 +540,18 @@ class PhaseMetric(_Model):
 
 
 PHASE_GROUPS = ("data", "foundations", "network", "understanding", "verdict", "sharing")
+
+
+class LostHours(_Model):
+    """Hours of one machine lost to an incident or a discarded run (P13)."""
+
+    machine: str
+    hours: float
+    in_compute_hours: bool = Field(
+        description="True if these hours are also inside compute_hours (a run whose wall time "
+        "spans the stop); false if compute_hours leaves them out."
+    )
+    cause: str
 
 
 class PhaseInfo(_Model):
@@ -496,18 +565,208 @@ class PhaseInfo(_Model):
     closed: str | None = Field(description="Date of its closing commit (git).")
     closing_commit: str | None
     machines: list[str]
-    lost_hours: float | None = None
+    lost_hours: list[LostHours]
     metrics: list[PhaseMetric]
     compute_hours: dict[str, float] | None = Field(
-        description="Hours of its MLflow runs per machine; null if not recorded."
+        description="Hours of its MLflow runs per machine, without the discarded runs (tag "
+        "descartado=true, counted in lost_hours); null if not recorded."
     )
-    decision_ids: list[int] = Field(description="ids of its rows in the decisions section.")
+    decision_ids: list[str] = Field(description="ids of its rows in the decisions section.")
+
+
+class LevelView(_Model):
+    """One circuit of the example group at one level, flattened (F2) and drawn."""
+
+    level: Literal["alg", "indep", "nativegates", "mapped"]
+    id: str
+    num_qubits: int
+    num_gates: int
+    depth: int
+    gate_counts: dict[str, int]
+    canonical: CanonicalCircuit = Field(description="Its F2 view (block null: no F1 blocks).")
+
+
+class LevelsExample(_Model):
+    """A group of train in its four levels, to animate how a circuit changes (P5)."""
+
+    group_id: str
+    algorithm: str
+    class_label: str | None
+    family: str | None
+    split: Literal["train"]
+    selection: str
+    levels: list[LevelView] = Field(min_length=4, max_length=4)
+
+
+class Objective(_Model):
+    metric: str
+    aggregation: str
+    secondary: list[str]
+
+
+class Sampler(_Model):
+    name: Literal["TPE"]
+    n_startup_trials: int
+    constant_liar: bool
+    seeded_per_worker: bool
+    seed: int
+
+
+class Pruner(_Model):
+    name: Literal["median"]
+    after_complete_trials: int
+    checkpoints: str
+
+
+class SearchLimits(_Model):
+    max_trials: int
+    time_limit_hours: float
+    skip_if_cannot_finish: bool
+    forecast_overhead: float
+
+
+class Worker(_Model):
+    machine: str
+    device: str
+    precision: str
+
+
+class SearchSettings(_Model):
+    """Configuration of the hyperparameter search (P6)."""
+
+    study: str
+    protocol: str
+    objective: Objective
+    sampler: Sampler
+    pruner: Pruner
+    limits: SearchLimits
+    workers: list[Worker]
+    started_at: str = Field(description="Start of its first trial (ISO 8601).")
+    deadline: str = Field(description="started_at plus time_limit_hours (ISO 8601).")
+
+
+class SpaceParameter(_Model):
+    """A searched hyperparameter (P7): ``values`` for a choice, ``low``/``high`` for a range."""
+
+    name: str
+    kind: Literal["choice", "int_range", "float_range"]
+    log: bool
+    values: list[Any] | None = None
+    low: float | None = None
+    high: float | None = None
+
+
+class Schedule(_Model):
+    type: Literal["cosine"]
+    warmup_fraction: float
+    per: Literal["step"]
+
+
+class EdgeSettings(_Model):
+    both_directions: bool
+    direction_attribute: bool
+
+
+class FixedTraining(_Model):
+    """What every trial shares (P8)."""
+
+    optimizer: Literal["AdamW"]
+    schedule: Schedule
+    node_budget: int
+    microbatching: bool
+    class_weights: bool
+    label_smoothing: float
+    precision: str
+    residual: bool
+    normalization: Literal["batch"]
+    jumping_knowledge: bool
+    attention_heads: int
+    edges: EdgeSettings
+    loss: str
+    evaluate_every_epochs: int
+
+
+class CrossValidationBlock(_Model):
+    block: int
+    groups: int
+    circuits: int
+
+
+class CrossValidation(_Model):
+    """The blocks of the cross-validation of the search (P9)."""
+
+    n_blocks: int
+    stratified_by: str
+    grouped_by: str
+    seeds_per_block: int
+    blocks: list[CrossValidationBlock]
+
+
+class AfterSearch(_Model):
+    """What was done after the search, read from the results (P11)."""
+
+    final_seeds: list[int]
+    final_training: dict[str, str] = Field(description="Data of the final GNN per protocol.")
+    test_evaluations: int
+    ablations: list[str]
+
+
+class Machine(_Model):
+    """A machine of the project by its alias, with no address, user or path (P11)."""
+
+    id: str
+    name: str
+    memory_gb: float
+    gpu_memory_gb: float | None
+    device_used: str
+    role: str
+
+
+class TrainingInfo(_Model):
+    """How QTagger learns: search, space, fixed settings, blocks, plan after it, machines."""
+
+    search: SearchSettings
+    space: list[SpaceParameter]
+    fixed: FixedTraining
+    cross_validation: CrossValidation
+    after_search: AfterSearch
+    machines: list[Machine]
+
+
+class IntermediateValue(_Model):
+    step: int
+    value: float
+
+
+class OptunaTrial(_Model):
+    """A trial of the search (P10).
+
+    ``intermediate``: steps 0-100 are the percentage of block 0 trained (its validation F1
+    every few epochs, for the pruner); step ``1000 + b`` is the running mean after block
+    ``b``. ``block_values``: the five blocks, null where it did not get.
+    """
+
+    number: int
+    state: Literal["complete", "pruned", "failed", "running"]
+    fail_reason: Literal["techo_tiempo", "divergencia", "error"] | None
+    machine: str | None
+    started_at: str | None
+    finished_at: str | None
+    hours: float | None
+    params: dict[str, Any]
+    value: float | None = Field(description="Algorithm macro F1, mean of the blocks.")
+    value_family: float | None
+    block_values: list[float | None] = Field(min_length=5, max_length=5)
+    intermediate: list[IntermediateValue]
+    duplicate_of: int | None
+    requeued_from: int | None
+    best_so_far: float | None
 
 
 class GlobalExport(_Model):
     """Global views (``global.json``)."""
 
-    schema_version: Literal["0.1.2"] = SCHEMA_VERSION
+    schema_version: str = _version()
     provisional: bool
     generated_at: str
     versions: Versions
@@ -520,16 +779,18 @@ class GlobalExport(_Model):
     confusion: Section[Confusions]
     baseline_ladder: Section[list[BaselineRow]]
     training_curves: Section[list[TrainingCurve]]
-    optuna_history: Section[list[dict[str, Any]]]
+    optuna_history: Section[list[OptunaTrial]]
     ablations: Section[list[dict[str, Any]]]
     decisions: Section[list[Decision]]
     dataset: Section[DatasetStats]
     measurements: Section[list[MachineMeasurement]]
     phases: Section[list[PhaseInfo]]
+    levels_example: Section[LevelsExample]
+    training: Section[TrainingInfo]
 
 
 # --------------------------------------------------------------------------------------------
-# Code file (codigo.json, schema 0.1.2)
+# Code file (codigo.json, since schema 0.1.2; frames and removed nodes since 0.2.0)
 # --------------------------------------------------------------------------------------------
 
 CODE_NODE_KINDS = ("package", "module", "class", "function", "method")
@@ -579,7 +840,7 @@ class MemberExplanation(_Model):
     inputs: list[ExplainedInput]
     output: str
     why: str
-    decision_ids: list[int]
+    decision_ids: list[str] = Field(description="Stable ids (D-<phase>-<nn>) of decisions.")
     key_lines: list[KeyLine] = Field(min_length=2, max_length=4)
     see_also: list[str] = Field(default_factory=list)
     source_hash: str
@@ -689,6 +950,32 @@ class LayoutPoint(_Model):
     y: float
 
 
+class LayoutFrame(_Model):
+    """The frame of a top-level package (cluster) on the map: its modules lie inside (P14)."""
+
+    cluster: str
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+
+class RemovedNode(_Model):
+    """A node of a closed phase that the code no longer has (P14).
+
+    ``place``: the package or module of ``layout`` where to draw it (itself if it was a
+    package or module, else the file that held it).
+    """
+
+    id: str
+    kind: Literal["package", "module", "class", "function", "method"]
+    path: str
+    cluster: str
+    place: str
+    born_phase: str
+    removed_in_phase: str = Field(description="First group of phases without it.")
+
+
 class ExplanationTotals(_Model):
     """Explanations by state."""
 
@@ -729,7 +1016,7 @@ class Tour(_Model):
 class CodeExport(_Model):
     """The explained code (``codigo.json``)."""
 
-    schema_version: Literal["0.1.2"] = SCHEMA_VERSION
+    schema_version: str = _version()
     generated_at: str
     qcclass_commit: str
     code_dirty: bool
@@ -741,6 +1028,8 @@ class CodeExport(_Model):
     cli_commands: list[CliCommand]
     phases: list[PhaseCode]
     layout: list[LayoutPoint]
+    layout_frames: list[LayoutFrame]
+    removed_nodes: list[RemovedNode]
     tours: list[Tour]
 
 

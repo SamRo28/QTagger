@@ -2,7 +2,9 @@
 
 A row is a table line that starts with a date: ``| 2026-11-23 | phase | decision | reason |
 alternative |``. An escaped ``\\|`` is part of the text, not a cell separator. The id of a
-decision is the position of its row in the log, counted from 1.
+decision is written at the start of its decision cell, ```D-<phase>-<nn>``` (schema 0.2.0,
+P12 of the demo; :func:`add_ids` wrote those of the rows that existed): it never moves when
+rows are inserted, and the exported text of the decision leaves it out.
 
 Kept apart from :mod:`qcclass.demo.exportar` so that ``qcclass exportar-codigo`` reads the log
 without loading the libraries of the demo export.
@@ -67,18 +69,27 @@ def strip_ids(text: str) -> str:
 
 
 def parse_decisions(text: str) -> list[s.Decision]:
-    """Every decision of the text of a decision log, in its order."""
+    """Every decision of the text of a decision log, in its order.
+
+    Raises:
+        ValueError: if a row has no id or repeats one.
+    """
     rows: list[s.Decision] = []
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         if match := DECISION_ROW.match(line):
             cells = [c.strip().replace("\\|", "|") for c in PIPE.split(match.group(2))]
             if len(cells) >= 4:
+                prefix = ID_PREFIX.match(cells[1] + " ")
+                if not prefix or not DECISION_ID.fullmatch(prefix.group(1)):
+                    raise ValueError(f"line {number}: decision row without its id (D-<fase>-<nn>)")
+                if any(r.id == prefix.group(1) for r in rows):
+                    raise ValueError(f"line {number}: repeated decision id {prefix.group(1)}")
                 rows.append(
                     s.Decision(
-                        id=len(rows) + 1,
+                        id=prefix.group(1),
                         date=match.group(1),
                         phase=cells[0],
-                        decision=cells[1],
+                        decision=cells[1][prefix.end() :].strip(),
                         reason=cells[2],
                         alternative=" | ".join(cells[3:]),
                     )

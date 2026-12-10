@@ -46,6 +46,7 @@ from qcclass.demo.modelo import (
     integrated_gradients,
     load_trained,
     run_traced,
+    stage_descriptions,
     summaries,
 )
 from qcclass.demo.trazas import aligned_pca, write_binary
@@ -108,6 +109,15 @@ class DemoExportConfig:
     raw: dict[str, Any] = field(default_factory=dict)
     optuna_history: Path | None = None
     phases: Path | None = None
+    provenance: str = "validation"
+    search_config: Path | None = None
+    final_models_config: Path | None = None
+    evaluated_models: Path | None = None
+    ablation_runs: Path | None = None
+    access_log: Path | None = None
+    levels_variant: str = "c0"
+    levels_max_qubits: int = 6
+    machines: list[dict[str, Any]] = field(default_factory=list)
 
 
 def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
@@ -122,8 +132,14 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
         random = gallery.get("aleatorio") or {}
         limits = data.get("limites") or {}
         directory = model.get("directorio")
-        history = (data.get("globales") or {}).get("historial_optuna")
-        phases = (data.get("globales") or {}).get("fases")
+        sources = data.get("globales") or {}
+        history = sources.get("historial_optuna")
+        phases = sources.get("fases")
+        levels = data.get("niveles") or {}
+
+        def source(key: str) -> Path | None:
+            return root / str(sources[key]) if sources.get(key) else None
+
         return DemoExportConfig(
             name=str(data["nombre"]),
             seed=int(data["semilla"]),
@@ -154,6 +170,15 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
             raw=data,
             optuna_history=root / str(history) if history else None,
             phases=root / str(phases) if phases else None,
+            provenance=str(data.get("procedencia", "validation")),
+            search_config=source("busqueda"),
+            final_models_config=source("modelos_finales"),
+            evaluated_models=source("modelos_evaluados"),
+            ablation_runs=source("ablaciones"),
+            access_log=source("accesos_test"),
+            levels_variant=str(levels.get("variante", "c0")),
+            levels_max_qubits=int(levels.get("max_cubits", 6)),
+            machines=[dict(e) for e in data.get("equipos") or []],
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise ConfigError(f"{Path(path).name}: {exc}") from exc
@@ -240,6 +265,7 @@ class Choice:
     reason: str
     row: dict[str, Any] | None  # metadata row (None for the generated circuit)
     original: QuantumCircuit
+    generation: s.Generation | None = None  # how the generated circuit was made (P2)
 
 
 def _candidates(
@@ -384,7 +410,14 @@ def choose_gallery(
         f"random circuit generated now (qiskit random_circuit, {demo.random_qubits} qubits, "
         f"depth {demo.random_depth}, seed {seed}); not part of the dataset"
     )
-    chosen.append(Choice(f"unknown_{GENERATED}", "unknown", reason, None, generated))
+    generation = s.Generation(
+        generator="qiskit.circuit.random.random_circuit",
+        num_qubits=demo.random_qubits,
+        depth=demo.random_depth,
+        max_operands=demo.random_max_operands,
+        seed=seed,
+    )
+    chosen.append(Choice(f"unknown_{GENERATED}", "unknown", reason, None, generated, generation))
     criteria.append(f"Unknown: a {reason}.")
     return chosen, criteria
 
@@ -532,24 +565,29 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         algorithm=_head(context.classes, p_alg, true_class),
         family=_head(context.families, p_fam, true_family),
     )
-    target = int(np.argmax(p_alg))
-    importance, error = integrated_gradients(trained, graph, target, steps=demo.ig_steps)
-    per_block = pd.Series(importance).groupby(expanded.block_of_gate).sum()
-    explanation = s.Explanation(
-        method="integrated_gradients",
-        target_class=context.classes[target],
-        steps=demo.ig_steps,
-        baseline="zeros (every node attribute set to 0; edges unchanged)",
-        num_models=1,
-        gates=s.Importance(mean=[round(float(v), 6) for v in importance], std=None),
-        blocks=[
-            s.BlockImportance(
-                block=int(b), name=expanded.instructions[b][0], mean=float(v), std=None
-            )
-            for b, v in per_block.items()
-        ],
-        completeness_error=round(error, 6),
-    )
+
+    def explain(target: int) -> s.Explanation:
+        importance, error = integrated_gradients(trained, graph, target, steps=demo.ig_steps)
+        per_block = pd.Series(importance).groupby(expanded.block_of_gate).sum()
+        return s.Explanation(
+            method="integrated_gradients",
+            target_class=context.classes[target],
+            steps=demo.ig_steps,
+            baseline="zeros (every node attribute set to 0; edges unchanged)",
+            num_models=1,
+            gates=s.Importance(mean=[round(float(v), 6) for v in importance], std=None),
+            blocks=[
+                s.BlockImportance(
+                    block=int(b), name=expanded.instructions[b][0], mean=float(v), std=None
+                )
+                for b, v in per_block.items()
+            ],
+            completeness_error=round(error, 6),
+        )
+
+    explanation = explain(int(np.argmax(p_alg)))
+    wrong = prediction.algorithm.correct is False
+    explanation_true = explain(context.classes.index(true_class)) if wrong else None
     summary = traces["resumen"]
     distances = context.detector.distances(summary)[0]
     nearest = int(np.argmin(distances))
@@ -583,9 +621,11 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         source=row["origen"] if row else "generado",
         cv_block=context.blocks.get(row["group_id"]) if row else None,
         canonical_variant=LABELLED_VARIANT if row else "por_bloques",
+        generation=choice.generation,
     )
     export = s.CircuitExport(
         provisional=True,
+        provenance=demo.provenance,  # type: ignore[arg-type]
         slug=choice.slug,
         selection=s.Selection(role=choice.role, reason=choice.reason),
         model=context.model_info,
@@ -613,12 +653,14 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
             binary=BINARY_FILE,
             tensors=index,
             stages=list(stages),
+            stage_descriptions=stage_descriptions(trained.config, list(stages)),
             coordinates_method="pca_2d_per_stage_aligned_with_previous_by_orthogonal_procrustes",
             coordinates=coordinates,
             attention=attention,
         ),
         prediction=prediction,
         explanation=explanation,
+        explanation_true_class=explanation_true,
         unknown=unknown,
     )
     write_text_atomic(export.model_dump_json(), directory / CIRCUIT_FILE)
@@ -661,6 +703,7 @@ def model_info(trained: TrainedModel, demo: DemoExportConfig) -> s.ModelInfo:
         ),
         node_features=list(NODE_FEATURES),
         edge_features=list(MODEL_EDGE_FEATURES),
+        provenance=demo.provenance,  # type: ignore[arg-type]
     )
 
 
@@ -721,50 +764,31 @@ def _baseline(config: DatasetConfig) -> s.Section:
     return s.Section(
         status="available",
         note="Phase 10, cross-validation over train + val of 'aleatorio' (never test)",
+        provenance="validation",
         data=rows,
     )
 
 
-def _optuna_history(path: Path | None) -> s.Section:
-    """Every trial of the phase 12 search, from ``historial.csv`` of its report
-    (``qcclass informe-busqueda-gnn``); pending without it."""
+def _optuna_history(path: Path | None, study: Any | None) -> s.Section:
+    """Every trial of the phase 12 search (P10): ``historial.csv`` of its report (``qcclass
+    informe-busqueda-gnn``) and the intermediate values of ``study`` (the Optuna study, read
+    only); pending without the report.
+
+    Raises:
+        ValueError: with the report but no study (the intermediate values are required).
+    """
+    from qcclass.demo.secciones import intermediate_values, optuna_trials
+
     if path is None or not path.is_file():
         return s.Section(status="pending", note="no report of the phase 12 search here")
-    table = pd.read_csv(path)
-
-    def value(cell: Any) -> Any:
-        return None if pd.isna(cell) else cell.item() if hasattr(cell, "item") else cell
-
-    rows = []
-    for row in table.to_dict("records"):
-        params = {
-            k.removeprefix("param_"): value(v) for k, v in row.items() if k.startswith("param_")
-        }
-        blocks = row.get("f1_bloques")
-        rows.append(
-            {
-                "trial": int(row["intento"]),
-                "state": str(row["estado"]).lower(),
-                "machine": value(row.get("equipo")),
-                "params": params,
-                "algorithm_macro_f1": value(row.get("f1_algoritmo")),
-                "algorithm_macro_f1_block_std": value(row.get("f1_algoritmo_desviacion")),
-                "family_macro_f1": value(row.get("f1_familia")),
-                "block_f1": json.loads(blocks) if isinstance(blocks, str) and blocks else [],
-                "pruned_at_step": value(row.get("paso_recorte")),
-                "started": value(row.get("inicio")),
-                "ended": value(row.get("fin")),
-                "hours": value(row.get("horas")),
-                "reason": value(row.get("motivo")) or None,
-                "repeats_trial": value(row.get("repite_intento")),
-                "best_so_far": value(row.get("mejor_hasta_ahora")),
-            }
-        )
+    if study is None:
+        raise ValueError("the Optuna history needs the study (intermediate values)")
     note = (
         "phase 12 search: 5-block cross-validation over train + val of 'aleatorio' (never test); "
         "value = mean algorithm macro F1"
     )
-    return s.Section(status="available", note=note, data=rows)
+    trials = optuna_trials(path, intermediate_values(study))
+    return s.Section(status="available", note=note, provenance="validation", data=trials)
 
 
 def _decisions(root: Path) -> s.Section:
@@ -819,7 +843,7 @@ def _measurements(config: DatasetConfig) -> s.Section:
             )
         )
     note = "phase M: reference GNN, training only (results/medicion)"
-    return s.Section(status="available", note=note, data=rows)
+    return s.Section(status="available", note=note, provenance="validation", data=rows)
 
 
 def _confusions(view: PoolView, demo: DemoExportConfig) -> s.Confusions:
@@ -885,6 +909,61 @@ def _phases(demo: DemoExportConfig, root: Path, decisions: s.Section, client: An
     return phases_section(load_phases(demo.phases, root), decisions.data or [], client)
 
 
+def _levels(config: DatasetConfig, splits: SplitsConfig, demo: DemoExportConfig) -> s.Section:
+    """P5: a train group in its four levels (no figures, so no provenance)."""
+    from qcclass.demo.secciones import levels_example
+
+    data = levels_example(
+        config,
+        splits,
+        variant=demo.levels_variant,
+        max_qubits=demo.levels_max_qubits,
+        span=demo.span,
+        experiment=demo.name,
+    )
+    return s.Section(status="available", note="train split of 'aleatorio'", data=data)
+
+
+def _training(
+    config: DatasetConfig, demo: DemoExportConfig, view: PoolView, optuna: s.Section
+) -> s.Section:
+    """P6-P9, P11: how QTagger learns (configuration and what was done; no figures)."""
+    from qcclass.demo import secciones
+    from qcclass.entrenamiento.busqueda_gnn import load_search_config
+    from qcclass.entrenamiento.modelos_finales import load_final_config
+
+    needed = (
+        demo.search_config,
+        demo.final_models_config,
+        demo.evaluated_models,
+        demo.ablation_runs,
+        demo.access_log,
+    )
+    if any(p is None or not p.is_file() for p in needed) or optuna.data is None:
+        return s.Section(status="pending", note="sources of the training section missing here")
+    search = load_search_config(demo.search_config)  # type: ignore[arg-type]
+    final = load_final_config(demo.final_models_config, config.rutas.raiz)  # type: ignore[arg-type]
+    fleet = secciones.machines(demo.machines)
+    fixed = secciones.fixed_training(search)
+    data = s.TrainingInfo(
+        search=secciones.search_settings(
+            search, optuna.data, secciones.workers(optuna.data, fleet, fixed.precision)
+        ),
+        space=secciones.search_space(search),
+        fixed=fixed,
+        cross_validation=secciones.cross_validation(view.pool.rows),
+        after_search=secciones.after_search(
+            demo.evaluated_models,  # type: ignore[arg-type]
+            final.train_only,
+            demo.ablation_runs,  # type: ignore[arg-type]
+            demo.access_log,  # type: ignore[arg-type]
+        ),
+        machines=fleet,
+    )
+    note = "configurations of phases 12 and 15, results of phases 13 and 17, access log"
+    return s.Section(status="available", note=note, data=data)
+
+
 def export_demo(
     config: DatasetConfig,
     splits: SplitsConfig,
@@ -892,9 +971,11 @@ def export_demo(
     *,
     provisional: bool,
     mlflow_client: Any | None = None,
+    optuna_study: Any | None = None,
 ) -> ExportReport:
     """Run the export (see the module docstring); ``mlflow_client`` (read only) gives the
-    compute hours of the phases."""
+    compute hours of the phases, ``optuna_study`` (read only) the intermediate values of the
+    search."""
     if not provisional:
         raise ValueError("only the provisional export exists before phase 18 (--provisional)")
     if demo.phases is not None:  # check docs/FASES.yaml before the long part
@@ -963,6 +1044,7 @@ def export_demo(
     )
     git = git_state(config.rutas.raiz)
     classes_info, families_info = _classes(config, view.pool)
+    optuna = _optuna_history(demo.optuna_history, optuna_study)
     provisional_note = "provisional: phase 11 reference model on one block"
     decisions = _decisions(config.rutas.raiz)
     global_export = s.GlobalExport(
@@ -980,20 +1062,33 @@ def export_demo(
         families=families_info,
         gallery=gallery,
         selection_criteria=criteria,
-        reference_map=s.Section(status="provisional", note=provisional_note, data=reference_map),
+        reference_map=s.Section(
+            status="provisional",
+            note=provisional_note,
+            provenance=demo.provenance,  # type: ignore[arg-type]
+            data=reference_map,
+        ),
         confusion=s.Section(
-            status="provisional", note=provisional_note, data=_confusions(view, demo)
+            status="provisional",
+            note=provisional_note,
+            provenance=demo.provenance,  # type: ignore[arg-type]
+            data=_confusions(view, demo),
         ),
         baseline_ladder=_baseline(config),
         training_curves=s.Section(
-            status="provisional", note=provisional_note, data=_training_curve(trained)
+            status="provisional",
+            note=provisional_note,
+            provenance=demo.provenance,  # type: ignore[arg-type]
+            data=_training_curve(trained),
         ),
-        optuna_history=_optuna_history(demo.optuna_history),
+        optuna_history=optuna,
         ablations=s.Section(status="pending", note="phase 13"),
         decisions=decisions,
         dataset=_dataset(config, stamp),
         measurements=_measurements(config),
         phases=_phases(demo, config.rutas.raiz, decisions, mlflow_client),
+        levels_example=_levels(config, splits, demo),
+        training=_training(config, demo, view, optuna),
     )
     write_text_atomic(global_export.model_dump_json(), output / GLOBAL_FILE)
     files, over = check_sizes(output, demo)

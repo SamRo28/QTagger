@@ -154,3 +154,27 @@ def summaries(
         torch.cat(algorithm).numpy(),
         torch.cat(family).numpy(),
     )
+
+
+def stage_descriptions(config: Any, stages: list[str]) -> dict[str, str]:
+    """Where every stage of the traces is taken in ``CircuitGNN.forward`` (P4 of the demo),
+    for a model with ``config`` (``GNNConfig``)."""
+    conv = {"gine": "GINEConv", "gatv2": "GATv2Conv"}[config.tipo_capa]
+    virtual = " plus the virtual-node vector of its graph" if config.nodo_virtual else ""
+    text = {
+        "atributos_entrada": "node attributes as the model reads them (input of the network)",
+        "entrada": "Linear(node attributes -> dim), before any message passing; no activation",
+        "jumping_knowledge": (
+            "Linear(concatenation of capa_1 ... capa_K -> dim) per node, before pooling"
+        ),
+    }
+    for k in range(1, config.capas + 1):
+        text[f"capa_{k}"] = (
+            f"output of block {k} after the residual: h_{k} = h_in + "
+            f"Dropout(ReLU(BatchNorm({conv}(h_in, edges)))), where h_in is "
+            f"{'entrada' if k == 1 else f'capa_{k - 1}'}{virtual}; in evaluation dropout is "
+            "off and BatchNorm uses its running statistics"
+        )
+    if missing := [st for st in stages if st not in text]:
+        raise ValueError(f"no description for stages {missing}")
+    return {st: text[st] for st in stages}

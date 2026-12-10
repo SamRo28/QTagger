@@ -47,7 +47,7 @@ qcclass.circuitos._write_atomic:
   title: Write a file all at once
 qcclass.circuitos.active_qubits:
   decision_ids:
-  - 11
+  - D-3-06
   inputs:
   - name: circuit
     text: The circuit to inspect.
@@ -134,7 +134,7 @@ qcclass.circuitos.is_dynamic:
   why: Final measurements are normal and are removed first, so only measurements in the middle count.
 qcclass.circuitos.make_exportable:
   decision_ids:
-  - 10
+  - D-3-05
   inputs:
   - name: circuit
     text: The circuit to export.
@@ -159,7 +159,7 @@ qcclass.circuitos.make_exportable:
     wrapping them keeps the circuit and the block name intact.
 qcclass.circuitos.make_qpy_safe:
   decision_ids:
-  - 27
+  - D-5-08
   inputs:
   - name: circuit
     text: The circuit to protect.
@@ -184,7 +184,7 @@ qcclass.circuitos.make_qpy_safe:
     their name and blocks.
 qcclass.circuitos.qpy_bytes:
   decision_ids:
-  - 27
+  - D-5-08
   inputs:
   - name: circuit
     text: The circuit to save.
@@ -251,7 +251,7 @@ qcclass.circuitos.read_qpy:
   why: Every file of the dataset holds one circuit, so anything else means a broken file.
 qcclass.circuitos.write_circuit:
   decision_ids:
-  - 12
+  - D-3-07
   inputs:
   - name: circuit
     text: The circuit to save.
@@ -301,7 +301,7 @@ qcclass.circuitos.write_qasm:
   why: OpenQASM 3 can be read by people and by other tools.
 qcclass.circuitos.write_qpy:
   decision_ids:
-  - 12
+  - D-3-07
   inputs:
   - name: circuit
     text: The circuit to save.
@@ -384,7 +384,7 @@ qcclass.cli._split_list:
   title: Split a comma list
 qcclass.cli.ablaciones_gnn:
   decision_ids:
-  - 177
+  - D-12-43
   inputs:
   - name: config
     text: Dataset settings file.
@@ -422,8 +422,8 @@ qcclass.cli.ablaciones_gnn:
   why: Resumable and never touches the test set.
 qcclass.cli.buscar_gnn:
   decision_ids:
-  - 113
-  - 125
+  - D-12-02
+  - D-12-14
   inputs:
   - name: config
     text: Dataset settings file.
@@ -453,7 +453,7 @@ qcclass.cli.buscar_gnn:
   why: Each computer runs this command to join the same search.
 qcclass.cli.calibrar_gnn:
   decision_ids:
-  - 121
+  - D-12-10
   inputs:
   - name: config
     text: Dataset settings file.
@@ -481,7 +481,7 @@ qcclass.cli.calibrar_gnn:
   why: Each worker of the search needs its own models.
 qcclass.cli.calidad:
   decision_ids:
-  - 55
+  - D-8-01
   inputs:
   - name: config
     text: Dataset settings file.
@@ -505,7 +505,7 @@ qcclass.cli.calidad:
   why: A broken dataset must stop the pipeline.
 qcclass.cli.comprobar_precision_mixta:
   decision_ids:
-  - 112
+  - D-11-08
   inputs:
   - name: config
     text: Dataset settings file.
@@ -560,7 +560,7 @@ qcclass.cli.deduplicar:
   why: Copies would leak between training and test.
 qcclass.cli.diagnosticos_linea_base:
   decision_ids:
-  - 103
+  - D-10-15
   inputs:
   - name: config
     text: Dataset settings file.
@@ -633,7 +633,7 @@ qcclass.cli.entrenar_gnn:
   why: Launching it again continues where it stopped.
 qcclass.cli.esquema_demo:
   decision_ids:
-  - 136
+  - D-11b-01
   inputs:
   - name: config
     text: Dataset settings file.
@@ -654,8 +654,8 @@ qcclass.cli.esquema_demo:
   why: QTaggerDemo generates its types from them.
 qcclass.cli.exportar_codigo:
   decision_ids:
-  - 150
-  - 157
+  - D-11b-15
+  - D-11b-22
   inputs:
   - name: config
     text: Dataset settings file.
@@ -685,8 +685,8 @@ qcclass.cli.exportar_codigo:
   why: Run at every phase close to report fresh, stale and missing explanations.
 qcclass.cli.exportar_demo:
   decision_ids:
-  - 136
-  - 147
+  - D-11b-01
+  - D-11b-12
   inputs:
   - name: config
     text: Dataset settings file.
@@ -780,7 +780,7 @@ qcclass.cli.generar:
   why: Wrong choices are reported as bad options before anything runs.
 qcclass.cli.informe_ablaciones_gnn:
   decision_ids:
-  - 176
+  - D-12-42
   inputs:
   - name: config
     text: Dataset settings file.
@@ -837,7 +837,7 @@ qcclass.cli.informe_busqueda_gnn:
   why: It only reads, so it can run while nothing else changes the study.
 qcclass.cli.linea_base:
   decision_ids:
-  - 98
+  - D-10-11
   inputs:
   - name: config
     text: Dataset settings file.
@@ -898,7 +898,7 @@ qcclass.cli.main:
   why: Qiskit logs every compiler pass, which would drown the useful messages.
 qcclass.cli.medir:
   decision_ids:
-  - 68
+  - D-M-07
   inputs:
   - name: config
     text: Dataset settings file.
@@ -1050,7 +1050,7 @@ qcclass.cli.particiones:
   why: Splits are kept unless forced, so experiments always use the same sets.
 qcclass.cli.ping:
   decision_ids:
-  - 172
+  - D-12-38
   inputs:
   - name: config
     text: Dataset settings file.
@@ -1071,7 +1071,7 @@ qcclass.cli.ping:
   why: A wrong address is found in seconds instead of after hours.
 qcclass.cli.prueba_servidores:
   decision_ids:
-  - 87
+  - D-9-15
   inputs:
   - name: config
     text: Dataset settings file.
@@ -1095,7 +1095,7 @@ qcclass.cli.prueba_servidores:
   why: Proves the computers share the same storage.
 qcclass.cli.servidores:
   decision_ids:
-  - 78
+  - D-9-06
   inputs:
   - name: accion
     text: arrancar or parar or estado.
@@ -1118,7 +1118,7 @@ qcclass.cli.servidores:
   why: One command manages the processes the other computers depend on.
 qcclass.cli.todo:
   decision_ids:
-  - 55
+  - D-8-01
   inputs:
   - name: config
     text: Dataset settings file.
@@ -1144,7 +1144,7 @@ qcclass.cli.todo:
   why: Every step is incremental, so the whole pipeline can be rerun safely.
 qcclass.cli.verificar:
   decision_ids:
-  - 87
+  - D-9-15
   inputs:
   - name: config
     text: Dataset settings file.
@@ -1167,7 +1167,7 @@ qcclass.cli.verificar:
   why: Each machine checks it has the same data before working.
 qcclass.cli.versionar:
   decision_ids:
-  - 59
+  - D-G-01
   inputs:
   - name: config
     text: Dataset settings file.
@@ -1199,8 +1199,8 @@ qcclass.config:
     type or inconsistent, before anything runs.
 qcclass.config.BalancingConfig:
   decision_ids:
-  - 47
-  - 52
+  - D-7-04
+  - D-7-09
   inputs:
   - name: modo
     text: muestreo, ponderacion or combinado.
@@ -1222,7 +1222,7 @@ qcclass.config.BalancingConfig:
   why: Some classes have many more circuits than others; balancing stops the model from favouring them.
 qcclass.config.BootstrapConfig:
   decision_ids:
-  - 82
+  - D-9-10
   inputs:
   - name: remuestreos
     text: Number of resamples.
@@ -1407,9 +1407,9 @@ qcclass.config.EvaluationConfig:
   why: Every model is scored with the same settings.
 qcclass.config.LabelsConfig:
   decision_ids:
-  - 28
-  - 30
-  - 43
+  - D-5-09
+  - D-5-11
+  - D-6-08
   inputs:
   - name: fusiones
     text: Algorithms merged into another one.
@@ -1435,7 +1435,7 @@ qcclass.config.LabelsConfig:
     when labels are given.
 qcclass.config.LevelSplitConfig:
   decision_ids:
-  - 35
+  - D-7-01
   inputs:
   - name: train
     text: Training levels.
@@ -1455,7 +1455,7 @@ qcclass.config.LevelSplitConfig:
   why: The reader refuses a level that appears in both lists.
 qcclass.config.MappedConfig:
   decision_ids:
-  - 4
+  - D-2-01
   inputs:
   - name: dispositivo
     text: Name of the device in MQT Bench.
@@ -1473,7 +1473,7 @@ qcclass.config.MappedConfig:
   why: The name is checked against the installed MQT Bench before use.
 qcclass.config.NativeGatesConfig:
   decision_ids:
-  - 4
+  - D-2-01
   inputs:
   - name: gateset
     text: Name of the gate set in MQT Bench.
@@ -1548,7 +1548,7 @@ qcclass.config.PathsConfig:
   why: Every step reads its locations from here, so no path is typed by hand in the code.
 qcclass.config.RandomSplitConfig:
   decision_ids:
-  - 46
+  - D-7-03
   inputs:
   - name: train
     text: Training share.
@@ -1589,8 +1589,8 @@ qcclass.config.SizeRange:
   why: It is frozen, so nothing can change the range once it is read.
 qcclass.config.SplitsConfig:
   decision_ids:
-  - 14
-  - 13
+  - D-3-09
+  - D-3-08
   inputs:
   - name: semilla
     text: Seed of the splits.
@@ -1725,7 +1725,7 @@ qcclass.config._warn_unknown_keys:
   title: Warn about unknown keys
 qcclass.config.load_dataset_config:
   decision_ids:
-  - 5
+  - D-2-02
   inputs:
   - name: path
     text: The dataset.yaml file.
@@ -1831,7 +1831,7 @@ qcclass.data.calidad:
     one about the whole dataset and its consistency with the files on disk.
 qcclass.data.calidad.ClassProposal:
   decision_ids:
-  - 26
+  - D-5-07
   inputs:
   - name: label
     text: The label.
@@ -1897,7 +1897,7 @@ qcclass.data.calidad.CoherenceCheck.ok:
   why: A simple yes or no for the report and for the command line.
 qcclass.data.calidad.DatasetReport:
   decision_ids:
-  - 55
+  - D-8-01
   inputs:
   - name: path
     text: The report.
@@ -1972,7 +1972,7 @@ qcclass.data.calidad._relative_files:
   title: List files of a folder
 qcclass.data.calidad.coherence_checks:
   decision_ids:
-  - 56
+  - D-8-02
   inputs:
   - name: config
     text: The dataset settings.
@@ -2026,7 +2026,7 @@ qcclass.data.calidad.counts_before_after:
   why: Shows how much each label, family or level loses to copies.
 qcclass.data.calidad.identical_base_shares:
   decision_ids:
-  - 31
+  - D-5-12
   inputs:
   - name: canonical
     text: The canonical rows.
@@ -2069,8 +2069,8 @@ qcclass.data.calidad.labels:
   why: Family-only circuits have an empty class but still need a label for counting.
 qcclass.data.calidad.propose_classes:
   decision_ids:
-  - 26
-  - 31
+  - D-5-07
+  - D-5-12
   inputs:
   - name: config
     text: The dataset settings.
@@ -2187,8 +2187,8 @@ qcclass.data.calidad.usable_per_label_and_level:
     go together.
 qcclass.data.calidad.write_dataset_report:
   decision_ids:
-  - 55
-  - 56
+  - D-8-01
+  - D-8-02
   inputs:
   - name: config
     text: The dataset settings.
@@ -2218,7 +2218,7 @@ qcclass.data.calidad.write_dataset_report:
     sound.
 qcclass.data.calidad.write_deduplication_report:
   decision_ids:
-  - 26
+  - D-5-07
   inputs:
   - name: config
     text: The dataset settings.
@@ -2325,8 +2325,8 @@ qcclass.data.deduplicar.conflicts_path:
   why: Conflicts are listed so a person can check them.
 qcclass.data.deduplicar.deduplicate:
   decision_ids:
-  - 24
-  - 32
+  - D-5-05
+  - D-5-13
   inputs:
   - name: config
     text: The dataset settings.
@@ -2425,9 +2425,9 @@ qcclass.data.deduplicar.gate_graph:
     same structure.
 qcclass.data.deduplicar.mark_duplicates:
   decision_ids:
-  - 24
-  - 25
-  - 32
+  - D-5-05
+  - D-5-06
+  - D-5-13
   inputs:
   - name: canonical
     text: The canonical circuits with labels and fingerprints.
@@ -2456,7 +2456,7 @@ qcclass.data.deduplicar.mark_duplicates:
     involved.
 qcclass.data.deduplicar.merged_labels:
   decision_ids:
-  - 28
+  - D-5-09
   inputs:
   - name: config
     text: The dataset settings.
@@ -2500,7 +2500,7 @@ qcclass.data.deduplicar.normalized_qasm:
   why: Two circuits that differ only in comments or spacing are the same circuit.
 qcclass.data.deduplicar.structural_fingerprint:
   decision_ids:
-  - 24
+  - D-5-05
   inputs:
   - name: circuit
     text: The circuit.
@@ -2522,7 +2522,7 @@ qcclass.data.deduplicar.structural_fingerprint:
   why: It is stored and reported, but it never excludes a circuit on its own; only exact copies are excluded.
 qcclass.data.deduplicar.text_fingerprint:
   decision_ids:
-  - 24
+  - D-5-05
   inputs:
   - name: text
     text: The OpenQASM text.
@@ -2691,7 +2691,7 @@ qcclass.data.generar_mqt._write_level:
   title: Build and save one level
 qcclass.data.generar_mqt.base_seed:
   decision_ids:
-  - 6
+  - D-3-01
   inputs:
   - name: config
     text: The dataset settings.
@@ -2837,7 +2837,7 @@ qcclass.data.generar_mqt.existing_circuit_ids:
   why: Generation is incremental; recorded circuits with files on disk are not built again.
 qcclass.data.generar_mqt.generatable_algorithms:
   decision_ids:
-  - 15
+  - D-3-10
   inputs:
   - name: config
     text: The dataset settings.
@@ -2861,7 +2861,7 @@ qcclass.data.generar_mqt.generatable_algorithms:
   why: Negative controls and reserved algorithms are generated too, but they are not classes.
 qcclass.data.generar_mqt.generate:
   decision_ids:
-  - 16
+  - D-3-11
   inputs:
   - name: config
     text: The dataset settings.
@@ -2996,7 +2996,7 @@ qcclass.data.generar_mqt.relative_to_root:
   why: The same dataset is used on three computers with different folders.
 qcclass.data.generar_mqt.run_task:
   decision_ids:
-  - 9
+  - D-3-04
   inputs:
   - name: task
     text: The job.
@@ -3233,7 +3233,7 @@ qcclass.data.normalizar.normalize:
   why: It is incremental, so it can be rerun after new circuits are generated.
 qcclass.data.normalizar.normalize_raw:
   decision_ids:
-  - 12
+  - D-3-07
   inputs:
   - name: item
     text: The raw circuit and its pending variants.
@@ -3260,7 +3260,7 @@ qcclass.data.normalizar.normalize_raw:
   why: One broken circuit must not stop thousands of others.
 qcclass.data.normalizar.remove_idle_qubits:
   decision_ids:
-  - 22
+  - D-5-03
   inputs:
   - name: circuit
     text: The circuit.
@@ -3330,7 +3330,7 @@ qcclass.data.normalizar.to_canonical:
     the model compares algorithms, not gate sets.
 qcclass.data.normalizar.variant_indices:
   decision_ids:
-  - 20
+  - D-5-01
   inputs:
   - name: config
     text: The dataset settings.
@@ -3378,8 +3378,8 @@ qcclass.data.oraculos.InvalidSizeError:
   why: An impossible size is logged as such and does not stop the larger sizes.
 qcclass.data.oraculos.OracleCircuit:
   decision_ids:
-  - 17
-  - 49
+  - D-4-01
+  - D-7-06
   inputs:
   - name: circuit
     text: The circuit.
@@ -3552,7 +3552,7 @@ qcclass.data.oraculos._with_measured_register:
   title: Empty circuit with outputs
 qcclass.data.oraculos.bernstein_vazirani:
   decision_ids:
-  - 17
+  - D-4-01
   inputs:
   - name: n
     text: Total number of qubits.
@@ -3580,8 +3580,8 @@ qcclass.data.oraculos.bernstein_vazirani:
   why: Each secret gives a different oracle of the same size.
 qcclass.data.oraculos.construction_plan:
   decision_ids:
-  - 19
-  - 34
+  - D-4-03
+  - D-4-05
   inputs:
   - name: config
     text: The dataset settings.
@@ -3612,8 +3612,8 @@ qcclass.data.oraculos.construction_plan:
     away.
 qcclass.data.oraculos.deutsch_jozsa:
   decision_ids:
-  - 17
-  - 33
+  - D-4-01
+  - D-4-04
   inputs:
   - name: n
     text: Total number of qubits.
@@ -3700,9 +3700,9 @@ qcclass.data.oraculos.generate_oracles:
   why: Like the MQT Bench generator it is incremental and keeps a log of failures.
 qcclass.data.oraculos.grover:
   decision_ids:
-  - 17
-  - 19
-  - 34
+  - D-4-01
+  - D-4-03
+  - D-4-05
   inputs:
   - name: n
     text: Total number of qubits.
@@ -3733,8 +3733,8 @@ qcclass.data.oraculos.grover:
   why: Different marked states and constructions give many Grover circuits per size.
 qcclass.data.oraculos.grover_constructions:
   decision_ids:
-  - 19
-  - 34
+  - D-4-03
+  - D-4-05
   inputs:
   - name: n
     text: The size.
@@ -3801,8 +3801,8 @@ qcclass.data.oraculos.grover_width:
   why: The same size can come from different search widths depending on the construction.
 qcclass.data.oraculos.mcx_ancillas:
   decision_ids:
-  - 19
-  - 34
+  - D-4-03
+  - D-4-05
   inputs:
   - name: construction
     text: The construction (v-chain or m15 or b95).
@@ -3901,7 +3901,7 @@ qcclass.data.oraculos.run_oracle_task:
   why: Oracles grow with the size, so once none fits the larger ones will not either.
 qcclass.data.oraculos.select_oracle_algorithms:
   decision_ids:
-  - 58
+  - D-8-04
   inputs:
   - name: config
     text: The dataset settings.
@@ -3925,7 +3925,7 @@ qcclass.data.oraculos.select_oracle_algorithms:
   why: Only oracles of algorithms that the model learns are worth generating.
 qcclass.data.oraculos.simon:
   decision_ids:
-  - 17
+  - D-4-01
   inputs:
   - name: n
     text: Total number of qubits (even).
@@ -4085,7 +4085,7 @@ qcclass.data.particiones.balance_path:
   why: Training reads the weights from this file.
 qcclass.data.particiones.below_minimum:
   decision_ids:
-  - 13
+  - D-3-08
   inputs:
   - name: table
     text: The split table.
@@ -4152,7 +4152,7 @@ qcclass.data.particiones.blocks_path:
   why: Every model uses the same blocks, so their scores are comparable.
 qcclass.data.particiones.build_protocol:
   decision_ids:
-  - 50
+  - D-7-07
   inputs:
   - name: rows
     text: The candidate rows.
@@ -4185,8 +4185,8 @@ qcclass.data.particiones.build_protocol:
     random protocol.
 qcclass.data.particiones.candidate_rows:
   decision_ids:
-  - 45
-  - 50
+  - D-7-02
+  - D-7-07
   inputs:
   - name: config
     text: The dataset settings.
@@ -4215,8 +4215,8 @@ qcclass.data.particiones.candidate_rows:
   why: Unknown circuits never go into training; they only appear as unknown in the open protocol.
 qcclass.data.particiones.cap_train_groups:
   decision_ids:
-  - 16
-  - 47
+  - D-3-11
+  - D-7-04
   inputs:
   - name: rows
     text: The rows.
@@ -4249,7 +4249,7 @@ qcclass.data.particiones.cap_train_groups:
   why: Validation and test stay complete; only training is balanced, and nothing is deleted.
 qcclass.data.particiones.class_weights:
   decision_ids:
-  - 52
+  - D-7-09
   inputs:
   - name: rows
     text: The rows.
@@ -4274,7 +4274,7 @@ qcclass.data.particiones.class_weights:
   why: Rare classes count more in the loss, so the model does not ignore them.
 qcclass.data.particiones.create_blocks:
   decision_ids:
-  - 74
+  - D-9-02
   inputs:
   - name: config
     text: The dataset settings.
@@ -4303,7 +4303,7 @@ qcclass.data.particiones.create_blocks:
   why: The blocks must not change between experiments.
 qcclass.data.particiones.create_splits:
   decision_ids:
-  - 55
+  - D-8-01
   inputs:
   - name: config
     text: The dataset settings.
@@ -4338,7 +4338,7 @@ qcclass.data.particiones.create_splits:
   why: Splits are made once and then kept, so every experiment uses the same sets.
 qcclass.data.particiones.cv_blocks:
   decision_ids:
-  - 73
+  - D-9-01
   inputs:
   - name: rows
     text: The candidate rows.
@@ -4368,8 +4368,8 @@ qcclass.data.particiones.cv_blocks:
   why: Each block is held out once, so every circuit gets one prediction from a model that never saw it.
 qcclass.data.particiones.logical_sizes:
   decision_ids:
-  - 54
-  - 83
+  - D-7-11
+  - D-9-11
   inputs:
   - name: metadata
     text: The metadata table.
@@ -4393,8 +4393,8 @@ qcclass.data.particiones.logical_sizes:
   why: Size-based splits must not depend on how a circuit was routed on a device.
 qcclass.data.particiones.resolve_cap:
   decision_ids:
-  - 47
-  - 52
+  - D-7-04
+  - D-7-09
   inputs:
   - name: splits
     text: The split settings.
@@ -4442,7 +4442,7 @@ qcclass.data.particiones.set_summary:
   why: Shows the real proportions after balancing.
 qcclass.data.particiones.size_cuts:
   decision_ids:
-  - 51
+  - D-7-08
   inputs:
   - name: sizes
     text: The sizes.
@@ -4511,7 +4511,7 @@ qcclass.data.particiones.split_path:
   why: One file per protocol.
 qcclass.data.particiones.stratified_assignment:
   decision_ids:
-  - 46
+  - D-7-03
   inputs:
   - name: rows
     text: The rows.
@@ -4618,7 +4618,7 @@ qcclass.demo.codigo.CodeExportResult:
   why: The command line reports them.
 qcclass.demo.codigo.CodeVersion:
   decision_ids:
-  - 157
+  - D-11b-22
   inputs:
   - name: name
     text: Version name.
@@ -4640,7 +4640,7 @@ qcclass.demo.codigo.CodeVersion:
   why: Explanations of a branch are checked against that branch's code and log.
 qcclass.demo.codigo.Explanations:
   decision_ids:
-  - 157
+  - D-11b-22
   inputs:
   - name: by_node
     text: Explanations in the tree.
@@ -4763,7 +4763,7 @@ qcclass.demo.codigo.PhaseHistory:
   why: The code page replays the project phase by phase.
 qcclass.demo.codigo.Resolver:
   decision_ids:
-  - 152
+  - D-11b-17
   inputs:
   - name: modules
     text: The parsed modules.
@@ -4946,18 +4946,10 @@ qcclass.demo.codigo._blobs:
   plain: The blob ids and paths of the package's Python files at a git ref.
   source_hash: 98d457ee82fb8731
   title: Files at a ref
-qcclass.demo.codigo._centre:
-  plain: Mean position of a subpackage's modules.
-  source_hash: 69d8707acd7250cd
-  title: Centre of a subpackage
 qcclass.demo.codigo._check:
   plain: Checks key lines decisions links steps and inputs of a public explanation.
   source_hash: ea110ecf14303e77
   title: Check against the code
-qcclass.demo.codigo._clip:
-  plain: Clamps a coordinate into the map's range.
-  source_hash: a8b65f1a76ce2a72
-  title: Keep inside the map
 qcclass.demo.codigo._contents:
   plain: Reads many files from git at once with cat-file.
   source_hash: 254b44b909b53066
@@ -4978,10 +4970,6 @@ qcclass.demo.codigo._git_state:
   plain: The current commit and whether tracked files changed.
   source_hash: e3db19e213cf6c85
   title: Commit and dirty flag
-qcclass.demo.codigo._graph:
-  plain: Modules with their imports and a hub per subpackage.
-  source_hash: d5bdaa329cbd25c0
-  title: Graph of modules
 qcclass.demo.codigo._header:
   plain: A class's or function's decorators and signature one per line.
   source_hash: 9eff1c1fb59aa749
@@ -5028,9 +5016,9 @@ qcclass.demo.codigo._totals:
   title: Totals
 qcclass.demo.codigo.build_code_export:
   decision_ids:
-  - 150
-  - 156
-  - 157
+  - D-11b-15
+  - D-11b-21
+  - D-11b-22
   inputs:
   - name: root
     text: The project folder.
@@ -5065,7 +5053,7 @@ qcclass.demo.codigo.build_code_export:
   why: No module of the package is imported, so the export never runs the code it describes.
 qcclass.demo.codigo.cli_commands:
   decision_ids:
-  - 152
+  - D-11b-17
   inputs:
   - name: module
     text: The entry module.
@@ -5112,7 +5100,7 @@ qcclass.demo.codigo.cluster_of:
   why: The map groups modules by subpackage.
 qcclass.demo.codigo.edges_of:
   decision_ids:
-  - 152
+  - D-11b-17
   inputs:
   - name: modules
     text: The parsed modules.
@@ -5180,7 +5168,7 @@ qcclass.demo.codigo.external_imports:
   why: Shows on the map which libraries each module relies on.
 qcclass.demo.codigo.is_private:
   decision_ids:
-  - 150
+  - D-11b-15
   inputs:
   - name: name
     text: The name.
@@ -5201,8 +5189,8 @@ qcclass.demo.codigo.is_private:
   why: Private pieces get a one-line explanation.
 qcclass.demo.codigo.layout:
   decision_ids:
-  - 154
-  - 156
+  - D-11b-19
+  - D-11b-21
   inputs:
   - name: modules
     text: The modules.
@@ -5238,8 +5226,8 @@ qcclass.demo.codigo.layout:
   why: A spring layout keeps related modules together; the seed makes it repeatable.
 qcclass.demo.codigo.load_explanations:
   decision_ids:
-  - 155
-  - 157
+  - D-11b-20
+  - D-11b-22
   inputs:
   - name: root
     text: The project folder.
@@ -5273,7 +5261,7 @@ qcclass.demo.codigo.load_explanations:
   why: Each explanation must be checkable against the code it was written for.
 qcclass.demo.codigo.load_tours:
   decision_ids:
-  - 155
+  - D-11b-20
   inputs:
   - name: root
     text: The project folder.
@@ -5317,7 +5305,7 @@ qcclass.demo.codigo.module_id:
   why: Every piece of the code is named by its dotted path.
 qcclass.demo.codigo.normalise:
   decision_ids:
-  - 151
+  - D-11b-16
   inputs:
   - name: text
     text: The code.
@@ -5338,7 +5326,7 @@ qcclass.demo.codigo.normalise:
   why: Moving a method inside a class or adding a blank line should not count as a change.
 qcclass.demo.codigo.parse_module:
   decision_ids:
-  - 150
+  - D-11b-15
   inputs:
   - name: relative
     text: Path under src.
@@ -5364,8 +5352,8 @@ qcclass.demo.codigo.parse_module:
   why: Reading with ast never runs the code it describes.
 qcclass.demo.codigo.phase_history:
   decision_ids:
-  - 153
-  - 156
+  - D-11b-18
+  - D-11b-21
   inputs:
   - name: root
     text: The project folder.
@@ -5396,7 +5384,7 @@ qcclass.demo.codigo.phase_history:
   why: The skeleton of phase 1 created empty files, so a file's appearance is not its birth.
 qcclass.demo.codigo.public_part:
   decision_ids:
-  - 156
+  - D-11b-21
   inputs:
   - name: node
     text: The module or class.
@@ -5419,7 +5407,7 @@ qcclass.demo.codigo.public_part:
   why: A change inside a function does not make the explanation of its module or class stale.
 qcclass.demo.codigo.read_commit:
   decision_ids:
-  - 153
+  - D-11b-18
   inputs:
   - name: root
     text: The project folder.
@@ -5444,7 +5432,7 @@ qcclass.demo.codigo.read_commit:
   why: Most files do not change between phases, so each is parsed once.
 qcclass.demo.codigo.read_ref:
   decision_ids:
-  - 157
+  - D-11b-22
   inputs:
   - name: root
     text: The project folder.
@@ -5487,7 +5475,7 @@ qcclass.demo.codigo.read_tree:
   why: The current code is what the export describes.
 qcclass.demo.codigo.source_hash:
   decision_ids:
-  - 151
+  - D-11b-16
   inputs:
   - name: text
     text: The code.
@@ -5509,7 +5497,7 @@ qcclass.demo.codigo.source_hash:
   why: An explanation stores this fingerprint; if the code changes, the explanation becomes stale.
 qcclass.demo.codigo.stable_layout:
   decision_ids:
-  - 156
+  - D-11b-21
   inputs:
   - name: path
     text: The positions file.
@@ -5540,7 +5528,7 @@ qcclass.demo.codigo.stable_layout:
   why: The map does not move between phases nor between exports.
 qcclass.demo.codigo.status:
   decision_ids:
-  - 155
+  - D-11b-20
   inputs:
   - name: node
     text: The piece.
@@ -5590,7 +5578,7 @@ qcclass.demo.decisiones:
   summary: Reads the project's decision log (docs/DECISIONES.md) into numbered decisions for the demo.
 qcclass.demo.decisiones.parse_decisions:
   decision_ids:
-  - 145
+  - D-11b-10
   inputs:
   - name: text
     text: The log's text.
@@ -5642,7 +5630,7 @@ qcclass.demo.desconocidos:
     is from every known class and flags it as unknown when it is too far from all of them.
 qcclass.demo.desconocidos.Mahalanobis:
   decision_ids:
-  - 142
+  - D-11b-07
   inputs:
   - name: classes
     text: Class names.
@@ -5692,7 +5680,7 @@ qcclass.demo.desconocidos.Mahalanobis.fit:
   analogy: Like learning where each neighbourhood of a city is, then deciding how far from every neighbourhood
     counts as out of town.
   decision_ids:
-  - 142
+  - D-11b-07
   inputs:
   - name: vectors
     text: Training vectors.
@@ -5800,7 +5788,7 @@ qcclass.demo.disposicion.block_extents:
   why: The demo draws a box around each block's gates.
 qcclass.demo.disposicion.blocks_of:
   decision_ids:
-  - 138
+  - D-11b-03
   inputs:
   - name: original
     text: The original circuit.
@@ -5847,7 +5835,7 @@ qcclass.demo.disposicion.check_same_gates:
   why: The drawing must show exactly the gates the model read.
 qcclass.demo.disposicion.columns:
   decision_ids:
-  - 139
+  - D-11b-04
   inputs:
   - name: qubit_sets
     text: Qubits of each gate.
@@ -5922,7 +5910,7 @@ qcclass.demo.esquema.AttentionTrace:
   why: Empty for a model without attention.
 qcclass.demo.esquema.BaselineRow:
   decision_ids:
-  - 98
+  - D-10-11
   inputs:
   - name: rung
     text: Rung.
@@ -6081,7 +6069,7 @@ qcclass.demo.esquema.CanonicalGate:
   why: The same index links the flattened gate to its graph node.
 qcclass.demo.esquema.CircuitExport:
   decision_ids:
-  - 136
+  - D-11b-01
   inputs:
   - name: schema_version
     text: Schema version.
@@ -6230,7 +6218,7 @@ qcclass.demo.esquema.CliCommand:
   why: Links the command line to the code.
 qcclass.demo.esquema.CodeEdge:
   decision_ids:
-  - 152
+  - D-11b-17
   inputs:
   - name: source
     text: From.
@@ -6255,8 +6243,8 @@ qcclass.demo.esquema.CodeEdge:
   why: Calls are found by name without running the code, so some are missed.
 qcclass.demo.esquema.CodeExport:
   decision_ids:
-  - 149
-  - 150
+  - D-11b-14
+  - D-11b-15
   inputs:
   - name: schema_version
     text: Schema version.
@@ -6300,9 +6288,9 @@ qcclass.demo.esquema.CodeExport:
   why: One file feeds the code page.
 qcclass.demo.esquema.CodeNode:
   decision_ids:
-  - 150
-  - 151
-  - 156
+  - D-11b-15
+  - D-11b-16
+  - D-11b-21
   inputs:
   - name: id
     text: Dotted name.
@@ -6465,7 +6453,7 @@ qcclass.demo.esquema.DatasetStats:
   why: Only counts; no circuit of test is shown.
 qcclass.demo.esquema.Decision:
   decision_ids:
-  - 145
+  - D-11b-10
   inputs:
   - name: id
     text: Position in the log.
@@ -6536,7 +6524,7 @@ qcclass.demo.esquema.ExplainedInput:
   why: Inputs are checked against the function's parameters.
 qcclass.demo.esquema.Explanation:
   decision_ids:
-  - 141
+  - D-11b-06
   inputs:
   - name: method
     text: Method.
@@ -6640,8 +6628,8 @@ qcclass.demo.esquema.GalleryEntry:
   why: The gallery lists them.
 qcclass.demo.esquema.GlobalExport:
   decision_ids:
-  - 136
-  - 144
+  - D-11b-01
+  - D-11b-09
   inputs:
   - name: schema_version
     text: Schema version.
@@ -6825,7 +6813,7 @@ qcclass.demo.esquema.KeyLine:
   why: Points the reader to the lines that matter.
 qcclass.demo.esquema.LayerCoordinates:
   decision_ids:
-  - 140
+  - D-11b-05
   inputs:
   - name: name
     text: Stage.
@@ -6874,7 +6862,7 @@ qcclass.demo.esquema.LayerDescription:
   why: The architecture page draws the network from these rows.
 qcclass.demo.esquema.LayoutPoint:
   decision_ids:
-  - 156
+  - D-11b-21
   inputs:
   - name: id
     text: Module.
@@ -6950,7 +6938,7 @@ qcclass.demo.esquema.MapPoint:
   why: Dots on the reference map.
 qcclass.demo.esquema.MemberExplanation:
   decision_ids:
-  - 155
+  - D-11b-20
   inputs:
   - name: title
     text: Title.
@@ -6990,7 +6978,7 @@ qcclass.demo.esquema.MemberExplanation:
   why: Written for someone without technical training; each claim can be checked in the code.
 qcclass.demo.esquema.ModelInfo:
   decision_ids:
-  - 137
+  - D-11b-02
   inputs:
   - name: name
     text: Name.
@@ -7033,7 +7021,7 @@ qcclass.demo.esquema.ModelInfo:
   why: The demo shows which model it explains and how good it is.
 qcclass.demo.esquema.ModuleExplanation:
   decision_ids:
-  - 156
+  - D-11b-21
   inputs:
   - name: summary
     text: Summary.
@@ -7081,7 +7069,7 @@ qcclass.demo.esquema.OriginalCircuit:
   why: The laboratory starts from it.
 qcclass.demo.esquema.PhaseCode:
   decision_ids:
-  - 156
+  - D-11b-21
   inputs:
   - name: phases
     text: Phases.
@@ -7113,7 +7101,7 @@ qcclass.demo.esquema.PhaseCode:
   why: The code page replays how the code grew phase by phase.
 qcclass.demo.esquema.PhaseInfo:
   decision_ids:
-  - 144
+  - D-11b-09
   inputs:
   - name: id
     text: Id.
@@ -7155,7 +7143,7 @@ qcclass.demo.esquema.PhaseInfo:
   why: The phases page shows the project's history.
 qcclass.demo.esquema.PhaseMetric:
   decision_ids:
-  - 146
+  - D-11b-11
   inputs:
   - name: name
     text: Name.
@@ -7439,7 +7427,7 @@ qcclass.demo.esquema.TrainingPoint:
   why: Points of a training curve.
 qcclass.demo.esquema.UnknownCheck:
   decision_ids:
-  - 142
+  - D-11b-07
   inputs:
   - name: method
     text: Method.
@@ -7475,7 +7463,7 @@ qcclass.demo.esquema.UnknownCheck:
   why: The last scene decides whether a circuit belongs to any known class.
 qcclass.demo.esquema.Versions:
   decision_ids:
-  - 143
+  - D-11b-08
   inputs:
   - name: schema_version
     text: Schema version.
@@ -7508,7 +7496,7 @@ qcclass.demo.esquema._Model:
   title: Base of every record
 qcclass.demo.esquema.json_schema:
   decision_ids:
-  - 136
+  - D-11b-01
   inputs:
   - name: model
     text: The record type.
@@ -7837,7 +7825,7 @@ qcclass.demo.exportar.check_sizes:
   why: The website loads these files; the limits are a guide, not an error.
 qcclass.demo.exportar.choose_gallery:
   decision_ids:
-  - 138
+  - D-11b-03
   inputs:
   - name: config
     text: The dataset settings.
@@ -7872,11 +7860,11 @@ qcclass.demo.exportar.choose_gallery:
     never saw.
 qcclass.demo.exportar.export_circuit:
   decision_ids:
-  - 138
-  - 139
-  - 140
-  - 141
-  - 142
+  - D-11b-03
+  - D-11b-04
+  - D-11b-05
+  - D-11b-06
+  - D-11b-07
   inputs:
   - name: choice
     text: The circuit.
@@ -7910,8 +7898,8 @@ qcclass.demo.exportar.export_circuit:
   why: One file holds everything the twelve scenes of the laboratory show.
 qcclass.demo.exportar.export_demo:
   decision_ids:
-  - 136
-  - 143
+  - D-11b-01
+  - D-11b-08
   inputs:
   - name: config
     text: The dataset settings.
@@ -7948,7 +7936,7 @@ qcclass.demo.exportar.export_demo:
   why: Only training and validation are read; test and the unknown set never are.
 qcclass.demo.exportar.find_run:
   decision_ids:
-  - 137
+  - D-11b-02
   inputs:
   - name: config
     text: The dataset settings.
@@ -8103,7 +8091,7 @@ qcclass.demo.fases._written_forms:
   title: Ways a number is written
 qcclass.demo.fases.compute_hours:
   decision_ids:
-  - 147
+  - D-11b-12
   inputs:
   - name: client
     text: MLflow client.
@@ -8127,7 +8115,7 @@ qcclass.demo.fases.compute_hours:
   why: Shows on the phases page how much computing each phase took.
 qcclass.demo.fases.load_phases:
   decision_ids:
-  - 146
+  - D-11b-11
   inputs:
   - name: path
     text: The phases file.
@@ -8176,7 +8164,7 @@ qcclass.demo.fases.phase_of:
   why: A cell like 12 (anotado en la 10) belongs to phase 12.
 qcclass.demo.fases.phases_section:
   decision_ids:
-  - 144
+  - D-11b-09
   inputs:
   - name: entries
     text: The phases.
@@ -8204,7 +8192,7 @@ qcclass.demo.fases.phases_section:
   why: The demo's phases page reads it.
 qcclass.demo.fases.run_hours:
   decision_ids:
-  - 147
+  - D-11b-12
   inputs:
   - name: run
     text: The MLflow run.
@@ -8307,7 +8295,7 @@ qcclass.demo.modelo.integrated_gradients:
   analogy: Like turning up the lights in a room little by little and noting which objects each step of
     light reveals.
   decision_ids:
-  - 141
+  - D-11b-06
   inputs:
   - name: trained
     text: The model.
@@ -8342,7 +8330,7 @@ qcclass.demo.modelo.integrated_gradients:
     are.
 qcclass.demo.modelo.load_trained:
   decision_ids:
-  - 137
+  - D-11b-02
   inputs:
   - name: directory
     text: The run folder.
@@ -8431,7 +8419,7 @@ qcclass.demo.trazas._project:
   title: 2D projection of one stage
 qcclass.demo.trazas.aligned_pca:
   decision_ids:
-  - 140
+  - D-11b-05
   inputs:
   - name: stages
     text: Vectors per stage.
@@ -8515,8 +8503,8 @@ qcclass.entrenamiento.ablaciones:
     seeds, and reads each difference with a rule fixed before seeing any result.
 qcclass.entrenamiento.ablaciones.AblationConfig:
   decision_ids:
-  - 168
-  - 171
+  - D-12-34
+  - D-12-37
   inputs:
   - name: name
     text: Name.
@@ -8625,7 +8613,7 @@ qcclass.entrenamiento.ablaciones.Job:
   why: The phase is a list of these runs.
 qcclass.entrenamiento.ablaciones.Variant:
   decision_ids:
-  - 167
+  - D-12-33
   inputs:
   - name: name
     text: Name.
@@ -8647,7 +8635,7 @@ qcclass.entrenamiento.ablaciones.Variant:
   why: Every ablation is the best configuration with a few settings changed and nothing retuned.
 qcclass.entrenamiento.ablaciones.Variant.family_interpretable:
   decision_ids:
-  - 173
+  - D-12-39
   inputs: []
   key_lines:
   - line: 1
@@ -8674,7 +8662,7 @@ qcclass.entrenamiento.ablaciones._train:
   title: Train one run
 qcclass.entrenamiento.ablaciones.cv_jobs:
   decision_ids:
-  - 177
+  - D-12-43
   inputs:
   - name: config
     text: The settings.
@@ -8698,8 +8686,8 @@ qcclass.entrenamiento.ablaciones.cv_jobs:
   why: The complete model's noise must be known before reading the ablations.
 qcclass.entrenamiento.ablaciones.cv_reading:
   decision_ids:
-  - 167
-  - 168
+  - D-12-33
+  - D-12-34
   inputs:
   - name: config
     text: The settings.
@@ -8725,7 +8713,7 @@ qcclass.entrenamiento.ablaciones.cv_reading:
   why: Ablations still waiting for extra seeds are left out until finished.
 qcclass.entrenamiento.ablaciones.delta_sd:
   decision_ids:
-  - 168
+  - D-12-34
   inputs:
   - name: sigma
     text: Training noise.
@@ -8752,8 +8740,8 @@ qcclass.entrenamiento.ablaciones.delta_sd:
   why: More seeds and more blocks make a difference more certain.
 qcclass.entrenamiento.ablaciones.doubtful_jobs:
   decision_ids:
-  - 168
-  - 171
+  - D-12-34
+  - D-12-37
   inputs:
   - name: config
     text: The settings.
@@ -8806,8 +8794,8 @@ qcclass.entrenamiento.ablaciones.estimate_hours:
   why: The plan was approved only after seeing this estimate.
 qcclass.entrenamiento.ablaciones.fixed_jobs:
   decision_ids:
-  - 170
-  - 175
+  - D-12-36
+  - D-12-41
   inputs:
   - name: config
     text: The settings.
@@ -8853,8 +8841,8 @@ qcclass.entrenamiento.ablaciones.load_ablation_config:
   why: A variant identical to the base would waste hours of GPU.
 qcclass.entrenamiento.ablaciones.pooled_sd:
   decision_ids:
-  - 168
-  - 170
+  - D-12-34
+  - D-12-36
   inputs:
   - name: groups
     text: Lists of scores.
@@ -8896,7 +8884,7 @@ qcclass.entrenamiento.ablaciones.probe_jobs:
   why: Short runs measure the time before launching the phase.
 qcclass.entrenamiento.ablaciones.read_ablation:
   decision_ids:
-  - 168
+  - D-12-34
   inputs:
   - name: ablation
     text: Ablation scores per block.
@@ -8929,7 +8917,7 @@ qcclass.entrenamiento.ablaciones.read_ablation:
   why: Comparing block by block removes the differences between blocks.
 qcclass.entrenamiento.ablaciones.reading:
   decision_ids:
-  - 168
+  - D-12-34
   inputs:
   - name: delta
     text: The difference.
@@ -8957,7 +8945,7 @@ qcclass.entrenamiento.ablaciones.reading:
   why: Fixing the rule before the results avoids choosing it to fit them.
 qcclass.entrenamiento.ablaciones.reference_f1:
   decision_ids:
-  - 167
+  - D-12-33
   inputs:
   - name: client
     text: MLflow client.
@@ -8983,7 +8971,7 @@ qcclass.entrenamiento.ablaciones.reference_f1:
   why: The search trial is seed 1 of the complete model and is never retrained.
 qcclass.entrenamiento.ablaciones.run_ablations:
   decision_ids:
-  - 177
+  - D-12-43
   inputs:
   - name: config
     text: The settings.
@@ -9050,7 +9038,7 @@ qcclass.entrenamiento.bloques:
     as the splits; also loads a fixed-set protocol as one block.
 qcclass.entrenamiento.bloques.CrossValidationPool:
   decision_ids:
-  - 89
+  - D-10-02
   inputs:
   - name: rows
     text: The circuits.
@@ -9120,7 +9108,7 @@ qcclass.entrenamiento.bloques._with_targets:
   title: Add the codes
 qcclass.entrenamiento.bloques.fold_training:
   decision_ids:
-  - 89
+  - D-10-02
   inputs:
   - name: pool
     text: The circuits.
@@ -9174,7 +9162,7 @@ qcclass.entrenamiento.bloques.head_index:
   why: Family-only circuits have no algorithm class.
 qcclass.entrenamiento.bloques.load_pool:
   decision_ids:
-  - 89
+  - D-10-02
   inputs:
   - name: config
     text: The dataset settings.
@@ -9203,7 +9191,7 @@ qcclass.entrenamiento.bloques.load_pool:
   why: Reading through the guarded door checks the dataset version and never touches test.
 qcclass.entrenamiento.bloques.load_split_fold:
   decision_ids:
-  - 175
+  - D-12-41
   inputs:
   - name: config
     text: The dataset settings.
@@ -9269,7 +9257,7 @@ qcclass.entrenamiento.busqueda_gnn:
     and a time ceiling.
 qcclass.entrenamiento.busqueda_gnn.CeilingGuard:
   decision_ids:
-  - 169
+  - D-12-35
   inputs:
   - name: resamples
     text: Draws allowed after a skip.
@@ -9329,8 +9317,8 @@ qcclass.entrenamiento.busqueda_gnn.CeilingGuard.should_stop:
   why: A worker that keeps drawing too-long trials should give way.
 qcclass.entrenamiento.busqueda_gnn.CeilingSkip:
   decision_ids:
-  - 127
-  - 169
+  - D-12-16
+  - D-12-35
   inputs: []
   key_lines:
   - line: 1
@@ -9347,9 +9335,9 @@ qcclass.entrenamiento.busqueda_gnn.CeilingSkip:
   why: Starting a trial that cannot finish would waste hours.
 qcclass.entrenamiento.busqueda_gnn.SearchConfig:
   decision_ids:
-  - 113
-  - 123
-  - 124
+  - D-12-02
+  - D-12-12
+  - D-12-13
   inputs:
   - name: name
     text: Study name.
@@ -9454,7 +9442,7 @@ qcclass.entrenamiento.busqueda_gnn._trial_run:
   title: MLflow run of a trial
 qcclass.entrenamiento.busqueda_gnn.block_step:
   decision_ids:
-  - 114
+  - D-12-03
   inputs:
   - name: block
     text: Block.
@@ -9475,7 +9463,7 @@ qcclass.entrenamiento.busqueda_gnn.block_step:
   why: These steps never collide with the 0 to 100 steps of block 0.
 qcclass.entrenamiento.busqueda_gnn.elapsed_hours:
   decision_ids:
-  - 124
+  - D-12-13
   inputs:
   - name: study
     text: The study.
@@ -9564,11 +9552,11 @@ qcclass.entrenamiento.busqueda_gnn.load_search_config:
   why: A search of days must not fail on a typo after hours.
 qcclass.entrenamiento.busqueda_gnn.make_objective:
   decision_ids:
-  - 100
-  - 114
-  - 115
-  - 127
-  - 132
+  - D-12-01
+  - D-12-03
+  - D-12-04
+  - D-12-16
+  - D-12-21
   inputs:
   - name: ctx
     text: The search context.
@@ -9599,7 +9587,7 @@ qcclass.entrenamiento.busqueda_gnn.make_objective:
   why: Repeats cost nothing, and a diverged trial is marked as failed with its reason.
 qcclass.entrenamiento.busqueda_gnn.progress_step:
   decision_ids:
-  - 114
+  - D-12-03
   inputs:
   - name: epoch
     text: Epoch.
@@ -9622,10 +9610,10 @@ qcclass.entrenamiento.busqueda_gnn.progress_step:
   why: Trials with 50 or 100 epochs are compared at the same point of their schedule.
 qcclass.entrenamiento.busqueda_gnn.run_search:
   decision_ids:
-  - 113
-  - 124
-  - 125
-  - 128
+  - D-12-02
+  - D-12-13
+  - D-12-14
+  - D-12-17
   inputs:
   - name: config
     text: The dataset settings.
@@ -9667,8 +9655,8 @@ qcclass.entrenamiento.busqueda_gnn.run_search:
   why: Two computers search together; constant liar keeps them from proposing the same trial.
 qcclass.entrenamiento.busqueda_gnn.sampler_seed:
   decision_ids:
-  - 165
-  - 170
+  - D-12-31
+  - D-12-36
   inputs:
   - name: seed
     text: Seed.
@@ -9835,7 +9823,7 @@ qcclass.entrenamiento.calibracion._sync:
   title: Wait for the GPU
 qcclass.entrenamiento.calibracion.measure_memory:
   decision_ids:
-  - 120
+  - D-12-09
   inputs:
   - name: cal
     text: The calibration.
@@ -9862,8 +9850,8 @@ qcclass.entrenamiento.calibracion.measure_memory:
   why: The warm-up creates the optimiser states, which belong to the base memory, not to the nodes.
 qcclass.entrenamiento.calibracion.measure_time:
   decision_ids:
-  - 121
-  - 126
+  - D-12-10
+  - D-12-15
   inputs:
   - name: cal
     text: The calibration.
@@ -9898,9 +9886,9 @@ qcclass.entrenamiento.calibracion.measure_time:
   why: The hours per trial decided which settings fit in the search's time limit.
 qcclass.entrenamiento.calibracion.run_calibration:
   decision_ids:
-  - 121
-  - 126
-  - 135
+  - D-12-10
+  - D-12-15
+  - D-12-24
   inputs:
   - name: config
     text: The dataset settings.
@@ -10046,7 +10034,7 @@ qcclass.entrenamiento.gnn.PoolGraphs.get:
   why: Each graph is prepared when a batch needs it.
 qcclass.entrenamiento.gnn.TrainingDiverged:
   decision_ids:
-  - 132
+  - D-12-21
   inputs: []
   key_lines:
   - line: 1
@@ -10062,8 +10050,8 @@ qcclass.entrenamiento.gnn.TrainingDiverged:
   why: Once the loss is NaN nothing useful can follow, so the run stops.
 qcclass.entrenamiento.gnn.TrainingSettings:
   decision_ids:
-  - 111
-  - 122
+  - D-11-07
+  - D-12-11
   inputs:
   - name: epocas
     text: Epochs.
@@ -10176,7 +10164,7 @@ qcclass.entrenamiento.gnn._weights:
   title: Class weights as a tensor
 qcclass.entrenamiento.gnn.complete_model_settings:
   decision_ids:
-  - 122
+  - D-12-11
   inputs:
   - name: model
     text: The model settings.
@@ -10198,7 +10186,7 @@ qcclass.entrenamiento.gnn.complete_model_settings:
   why: Two runs that differ only in written-out defaults get the same identity.
 qcclass.entrenamiento.gnn.hyperparameter_fingerprint:
   decision_ids:
-  - 108
+  - D-11-04
   inputs:
   - name: params
     text: The settings.
@@ -10219,7 +10207,7 @@ qcclass.entrenamiento.gnn.hyperparameter_fingerprint:
   why: Equal settings always give the same folder, so an interrupted run finds its checkpoints.
 qcclass.entrenamiento.gnn.learning_rate_factor:
   decision_ids:
-  - 111
+  - D-11-07
   inputs:
   - name: progress
     text: Epochs done (fractional).
@@ -10245,8 +10233,8 @@ qcclass.entrenamiento.gnn.learning_rate_factor:
   why: A gentle start avoids early instability; the cosine lets the model settle.
 qcclass.entrenamiento.gnn.mixed_precision:
   decision_ids:
-  - 131
-  - 134
+  - D-12-20
+  - D-12-23
   inputs:
   - name: training
     text: The training settings.
@@ -10365,7 +10353,7 @@ qcclass.entrenamiento.gnn.run_directory:
   why: Each block of each configuration has its own checkpoints.
 qcclass.entrenamiento.gnn.run_identity:
   decision_ids:
-  - 122
+  - D-12-11
   inputs:
   - name: model
     text: The model settings.
@@ -10398,10 +10386,10 @@ qcclass.entrenamiento.gnn.train_block:
   analogy: Like studying a textbook chapter by chapter with a practice test now and then, and a bookmark
     that survives a power cut.
   decision_ids:
-  - 108
-  - 111
-  - 122
-  - 132
+  - D-11-04
+  - D-11-07
+  - D-12-11
+  - D-12-21
   inputs:
   - name: pool
     text: The circuits.
@@ -10461,7 +10449,7 @@ qcclass.entrenamiento.gnn.train_block:
   why: Batches follow the gate-graph sizes even for the qubit graph, so every variant sees the same batches.
 qcclass.entrenamiento.gnn.training_code_version:
   decision_ids:
-  - 122
+  - D-12-11
   inputs: []
   key_lines:
   - line: 3
@@ -10521,8 +10509,8 @@ qcclass.entrenamiento.gnn_experimento.GNNExperiment:
   why: One file describes one experiment, as the project rules require.
 qcclass.entrenamiento.gnn_experimento.check_mixed_precision:
   decision_ids:
-  - 112
-  - 134
+  - D-11-08
+  - D-12-23
   inputs:
   - name: config
     text: The dataset settings.
@@ -10557,7 +10545,7 @@ qcclass.entrenamiento.gnn_experimento.check_mixed_precision:
   why: Mixed precision is faster but is only kept if it does not change the score beyond the tolerance.
 qcclass.entrenamiento.gnn_experimento.configure_cpu_threads:
   decision_ids:
-  - 125
+  - D-12-14
   inputs:
   - name: device
     text: The device.
@@ -10636,7 +10624,7 @@ qcclass.entrenamiento.gnn_experimento.loading_workers:
   why: Each machine tunes it to its processor.
 qcclass.entrenamiento.gnn_experimento.min_micro_nodes:
   decision_ids:
-  - 119
+  - D-12-08
   inputs:
   - name: data
     text: The file contents.
@@ -10657,8 +10645,8 @@ qcclass.entrenamiento.gnn_experimento.min_micro_nodes:
   why: 20,000 is above the largest graph (19,937 nodes), so every graph fits in a piece.
 qcclass.entrenamiento.gnn_experimento.train_one_block:
   decision_ids:
-  - 175
-  - 178
+  - D-12-41
+  - D-12-44
   inputs:
   - name: config
     text: The dataset settings.
@@ -10794,8 +10782,8 @@ qcclass.entrenamiento.informe_ablaciones.collect_runs:
   why: A relaunched run replaces the earlier one.
 qcclass.entrenamiento.informe_ablaciones.cv_table:
   decision_ids:
-  - 168
-  - 173
+  - D-12-34
+  - D-12-39
   inputs:
   - name: config
     text: The settings.
@@ -10828,7 +10816,7 @@ qcclass.entrenamiento.informe_ablaciones.cv_table:
   why: Unfinished ablations show pendiente.
 qcclass.entrenamiento.informe_ablaciones.fixed_table:
   decision_ids:
-  - 170
+  - D-12-36
   inputs:
   - name: config
     text: The settings.
@@ -10885,7 +10873,7 @@ qcclass.entrenamiento.informe_ablaciones.head_f1:
   why: Every F1 is recomputed from the predictions, never copied from logs.
 qcclass.entrenamiento.informe_ablaciones.paired:
   decision_ids:
-  - 176
+  - D-12-42
   inputs:
   - name: first
     text: First predictions.
@@ -10917,7 +10905,7 @@ qcclass.entrenamiento.informe_ablaciones.paired:
   why: It shows the uncertainty due to the data, while the seeds show training noise.
 qcclass.entrenamiento.informe_ablaciones.reference_runs:
   decision_ids:
-  - 167
+  - D-12-33
   inputs:
   - name: oof
     text: The reference predictions.
@@ -10962,7 +10950,7 @@ qcclass.entrenamiento.informe_ablaciones.runs_table:
   why: Saved as ejecuciones.csv.
 qcclass.entrenamiento.informe_ablaciones.summary_markdown:
   decision_ids:
-  - 168
+  - D-12-34
   inputs:
   - name: config
     text: The settings.
@@ -11068,8 +11056,8 @@ qcclass.entrenamiento.informe_busqueda.best_predictions:
   why: The trial may have run on the other machine.
 qcclass.entrenamiento.informe_busqueda.build_report:
   decision_ids:
-  - 158
-  - 159
+  - D-11b-23
+  - D-12-25
   inputs:
   - name: config
     text: The dataset settings.
@@ -11115,7 +11103,7 @@ qcclass.entrenamiento.informe_busqueda.build_report:
   why: It only reads; the study and runs stay as they were.
 qcclass.entrenamiento.informe_busqueda.compare_with_baseline:
   decision_ids:
-  - 162
+  - D-12-28
   inputs:
   - name: gnn
     text: The network's predictions.
@@ -11171,7 +11159,7 @@ qcclass.entrenamiento.informe_busqueda.comparison_rows:
   why: Saved as CSV for the demo.
 qcclass.entrenamiento.informe_busqueda.contingency:
   decision_ids:
-  - 161
+  - D-12-27
   inputs:
   - name: report
     text: The evaluation.
@@ -11216,7 +11204,7 @@ qcclass.entrenamiento.informe_busqueda.describe:
   why: Easier to read than a list of settings.
 qcclass.entrenamiento.informe_busqueda.importances:
   decision_ids:
-  - 163
+  - D-12-29
   inputs:
   - name: trials
     text: The trials.
@@ -11261,7 +11249,7 @@ qcclass.entrenamiento.informe_busqueda.machine_table:
   why: Two machines searched together.
 qcclass.entrenamiento.informe_busqueda.measured_times:
   decision_ids:
-  - 171
+  - D-12-37
   inputs:
   - name: trials
     text: The trials.
@@ -11310,7 +11298,7 @@ qcclass.entrenamiento.informe_busqueda.parallel_table:
   why: Alphabetical columns do not depend on the sampling order.
 qcclass.entrenamiento.informe_busqueda.plateau:
   decision_ids:
-  - 160
+  - D-12-26
   inputs:
   - name: history
     text: The history.
@@ -11332,8 +11320,8 @@ qcclass.entrenamiento.informe_busqueda.plateau:
   why: Many configurations are statistically as good as the best one.
 qcclass.entrenamiento.informe_busqueda.repeat_runs:
   decision_ids:
-  - 176
-  - 177
+  - D-12-42
+  - D-12-43
   inputs:
   - name: client
     text: MLflow client.
@@ -11366,7 +11354,7 @@ qcclass.entrenamiento.informe_busqueda.repeat_runs:
   why: Identical runs that differ measure the GPU's nondeterminism.
 qcclass.entrenamiento.informe_busqueda.repeat_tables:
   decision_ids:
-  - 177
+  - D-12-43
   inputs:
   - name: entries
     text: The runs.
@@ -11412,7 +11400,7 @@ qcclass.entrenamiento.informe_busqueda.runs_by_fingerprint:
   why: A requeued trial keeps the run of the trial it repeats.
 qcclass.entrenamiento.informe_busqueda.search_time_estimates:
   decision_ids:
-  - 171
+  - D-12-37
   inputs:
   - name: times
     text: The times table.
@@ -11457,7 +11445,7 @@ qcclass.entrenamiento.informe_busqueda.summary_markdown:
   why: Like the other result summaries it is in Spanish.
 qcclass.entrenamiento.informe_busqueda.time_model_check:
   decision_ids:
-  - 171
+  - D-12-37
   inputs:
   - name: times
     text: The times table.
@@ -11485,7 +11473,7 @@ qcclass.entrenamiento.informe_busqueda.time_model_check:
   why: Shows how far the forecasts were off.
 qcclass.entrenamiento.informe_busqueda.trial_history:
   decision_ids:
-  - 174
+  - D-12-40
   inputs:
   - name: study
     text: The study.
@@ -11555,7 +11543,7 @@ qcclass.entrenamiento.informe_busqueda.write_figures:
   why: Pictures make the search easy to read.
 qcclass.entrenamiento.informe_busqueda.write_outputs:
   decision_ids:
-  - 175
+  - D-12-41
   inputs:
   - name: directory
     text: The folder.
@@ -11607,8 +11595,8 @@ qcclass.entrenamiento.microlotes:
     so each optimiser step still sees the whole batch; if memory runs out it retries with smaller pieces.
 qcclass.entrenamiento.microlotes.AccumulatingStep:
   decision_ids:
-  - 118
-  - 119
+  - D-12-07
+  - D-12-08
   inputs:
   - name: model
     text: The model.
@@ -11728,7 +11716,7 @@ qcclass.entrenamiento.microlotes.StepResult:
   why: The number of pieces shows when memory was tight.
 qcclass.entrenamiento.microlotes.split_batch:
   decision_ids:
-  - 118
+  - D-12-07
   inputs:
   - name: batch
     text: The batch.
@@ -11760,8 +11748,8 @@ qcclass.entrenamiento.puntos_guardado:
 qcclass.entrenamiento.puntos_guardado.CheckpointManager:
   analogy: Like a video game's save points, so a crash does not send you back to the start.
   decision_ids:
-  - 84
-  - 168
+  - D-9-12
+  - D-12-34
   inputs:
   - name: directory
     text: The folder.
@@ -11821,7 +11809,7 @@ qcclass.entrenamiento.puntos_guardado.CheckpointManager.epochs:
   why: Used to find the latest and to remove old ones.
 qcclass.entrenamiento.puntos_guardado.CheckpointManager.load_latest:
   decision_ids:
-  - 168
+  - D-12-34
   inputs:
   - name: map_location
     text: Where to load tensors.
@@ -11868,8 +11856,8 @@ qcclass.entrenamiento.puntos_guardado.CheckpointManager.path:
   why: Four digits keep the files in order.
 qcclass.entrenamiento.puntos_guardado.CheckpointManager.save:
   decision_ids:
-  - 168
-  - 176
+  - D-12-34
+  - D-12-42
   inputs:
   - name: epoch
     text: The epoch.
@@ -11945,7 +11933,7 @@ qcclass.entrenamiento.reproducibilidad.rng_state:
   why: Plain data can be loaded safely from a checkpoint.
 qcclass.entrenamiento.reproducibilidad.set_global_seeds:
   decision_ids:
-  - 179
+  - D-12-45
   inputs:
   - name: seed
     text: The seed.
@@ -12021,7 +12009,7 @@ qcclass.evaluacion.bootstrap.bootstrap_intervals:
   analogy: Like asking how a class average would change if a different set of pupils had sat the exam,
     many times over.
   decision_ids:
-  - 82
+  - D-9-10
   inputs:
   - name: counts
     text: Counts per group.
@@ -12055,7 +12043,7 @@ qcclass.evaluacion.bootstrap.bootstrap_intervals:
   why: A score without an interval does not say whether a difference is real.
 qcclass.evaluacion.bootstrap.group_counts:
   decision_ids:
-  - 82
+  - D-9-10
   inputs:
   - name: y_true
     text: True classes.
@@ -12374,7 +12362,7 @@ qcclass.evaluacion.metricas.per_class:
   why: An average can hide one class that is always confused.
 qcclass.evaluacion.metricas.scores_from_confusion:
   decision_ids:
-  - 81
+  - D-9-09
   inputs:
   - name: matrices
     text: One table or a stack of tables.
@@ -12431,7 +12419,7 @@ qcclass.evaluacion.predicciones:
     and joins the predictions of all cross-validation blocks.
 qcclass.evaluacion.predicciones.aggregate_out_of_fold:
   decision_ids:
-  - 89
+  - D-10-02
   inputs:
   - name: tables
     text: One table per block.
@@ -12454,7 +12442,7 @@ qcclass.evaluacion.predicciones.aggregate_out_of_fold:
   why: Each circuit then has exactly one prediction from a model that never saw it.
 qcclass.evaluacion.predicciones.attach_metadata:
   decision_ids:
-  - 83
+  - D-9-11
   inputs:
   - name: table
     text: The prediction table.
@@ -12523,8 +12511,8 @@ qcclass.evaluacion.predicciones.head_arrays:
   why: The metrics and the bootstrap work on plain arrays.
 qcclass.evaluacion.predicciones.head_rows:
   decision_ids:
-  - 44
-  - 45
+  - D-6-09
+  - D-7-02
   inputs:
   - name: table
     text: The prediction table.
@@ -12640,7 +12628,7 @@ qcclass.formatos.caracteristicas._graph_features:
   title: Numbers about the interaction graph
 qcclass.formatos.caracteristicas.features:
   decision_ids:
-  - 98
+  - D-10-11
   inputs:
   - name: gates
     text: The gates.
@@ -12697,8 +12685,8 @@ qcclass.formatos.comun.GateRecord:
   why: Every format starts from this plain description instead of Qiskit's objects.
 qcclass.formatos.comun.LabelVocabulary:
   decision_ids:
-  - 41
-  - 44
+  - D-6-06
+  - D-6-09
   inputs:
   - name: classes
     text: Trainable class labels.
@@ -12802,7 +12790,7 @@ qcclass.formatos.comun.LabelVocabulary.from_json:
   why: Every step uses the same numbering written once to disk.
 qcclass.formatos.comun.LabelVocabulary.targets:
   decision_ids:
-  - 44
+  - D-6-09
   inputs:
   - name: row
     text: The metadata row.
@@ -12846,7 +12834,7 @@ qcclass.formatos.comun.asap_layers:
   why: Layers measure depth and give each gate its position in time.
 qcclass.formatos.comun.gate_sequence:
   decision_ids:
-  - 36
+  - D-6-01
   inputs:
   - name: circuit
     text: The canonical circuit.
@@ -12921,7 +12909,7 @@ qcclass.formatos.comun.label_vocabulary:
   why: Classes come from the data after merges, so a merged algorithm has no number of its own.
 qcclass.formatos.comun.wrap_angle:
   decision_ids:
-  - 39
+  - D-6-04
   inputs:
   - name: angle
     text: The angle.
@@ -13096,8 +13084,8 @@ qcclass.formatos.construir.build_formats:
   why: Formats are rebuilt completely on every run, so they always match the current dataset.
 qcclass.formatos.construir.build_labelled_variants:
   decision_ids:
-  - 40
-  - 45
+  - D-6-05
+  - D-7-02
   inputs:
   - name: config
     text: The dataset settings.
@@ -13206,7 +13194,7 @@ qcclass.formatos.etiquetas_puerta:
     came from.
 qcclass.formatos.etiquetas_puerta.LabelledCircuit:
   decision_ids:
-  - 40
+  - D-6-05
   inputs:
   - name: circuit
     text: The flattened circuit.
@@ -13230,8 +13218,8 @@ qcclass.formatos.etiquetas_puerta.LabelledCircuit:
     gates.
 qcclass.formatos.etiquetas_puerta.labelled_canonical:
   decision_ids:
-  - 40
-  - 138
+  - D-6-05
+  - D-11b-03
   inputs:
   - name: algorithmic
     text: The algorithmic circuit.
@@ -13299,7 +13287,7 @@ qcclass.formatos.grafo_dag:
     next gate on each qubit.
 qcclass.formatos.grafo_dag.IndexedGraphDataset:
   decision_ids:
-  - 38
+  - D-6-03
   inputs:
   - name: directory
     text: The graph folder.
@@ -13398,8 +13386,8 @@ qcclass.formatos.grafo_dag._roles:
 qcclass.formatos.grafo_dag.dag_graph:
   analogy: Like a family tree of the gates, where each gate points to the gates that must wait for it.
   decision_ids:
-  - 36
-  - 37
+  - D-6-01
+  - D-6-02
   inputs:
   - name: gates
     text: The gates.
@@ -13430,7 +13418,7 @@ qcclass.formatos.grafo_dag.dag_graph:
     the node.
 qcclass.formatos.grafo_dag.load_graph:
   decision_ids:
-  - 38
+  - D-6-03
   inputs:
   - name: path
     text: The file.
@@ -13451,7 +13439,7 @@ qcclass.formatos.grafo_dag.load_graph:
   why: Safe loading refuses files that try to run code.
 qcclass.formatos.grafo_dag.save_graph:
   decision_ids:
-  - 38
+  - D-6-03
   inputs:
   - name: graph
     text: The graph.
@@ -13484,7 +13472,7 @@ qcclass.formatos.tokens._angle_text:
   title: Angle as text
 qcclass.formatos.tokens.token:
   decision_ids:
-  - 39
+  - D-6-04
   inputs:
   - name: gate
     text: The gate.
@@ -13599,8 +13587,8 @@ qcclass.lineabase.caracteristicas.WLFeatures.matrix:
   why: h is a hyperparameter of the search.
 qcclass.lineabase.caracteristicas.WLSettings:
   decision_ids:
-  - 90
-  - 91
+  - D-10-03
+  - D-10-04
   inputs:
   - name: h_max
     text: Maximum rounds.
@@ -13738,7 +13726,7 @@ qcclass.lineabase.caracteristicas.initial_label_name:
   why: Used to name important features in the reports.
 qcclass.lineabase.caracteristicas.initial_labels:
   decision_ids:
-  - 90
+  - D-10-03
   inputs:
   - name: x
     text: The gate numbers.
@@ -13765,8 +13753,8 @@ qcclass.lineabase.caracteristicas.initial_labels:
   why: Exact angles would make almost every rz unique; the grid keeps the common ones.
 qcclass.lineabase.caracteristicas.wl_features:
   decision_ids:
-  - 90
-  - 91
+  - D-10-03
+  - D-10-04
   inputs:
   - name: config
     text: The dataset settings.
@@ -13800,7 +13788,7 @@ qcclass.lineabase.caracteristicas.wl_label_sequence:
   analogy: Like describing a person by their job, then by their job and their neighbours' jobs, then by
     that and their neighbours' descriptions.
   decision_ids:
-  - 90
+  - D-10-03
   inputs:
   - name: x
     text: The gate numbers.
@@ -13863,8 +13851,8 @@ qcclass.lineabase.clasificadores._log1p:
   title: Log of 1 plus x
 qcclass.lineabase.clasificadores.build:
   decision_ids:
-  - 92
-  - 94
+  - D-10-05
+  - D-10-07
   inputs:
   - name: classifier
     text: The classifier.
@@ -13945,7 +13933,7 @@ qcclass.lineabase.clasificadores.full_probabilities:
   why: A block's training part can lack a rare class; the table must still have every column.
 qcclass.lineabase.clasificadores.prepare:
   decision_ids:
-  - 92
+  - D-10-05
   inputs:
   - name: features
     text: The feature matrix.
@@ -13985,7 +13973,7 @@ qcclass.lineabase.configuracion:
     draws hyperparameters from a search space with Optuna.
 qcclass.lineabase.configuracion.BaselineConfig:
   decision_ids:
-  - 93
+  - D-10-06
   inputs:
   - name: name
     text: Name.
@@ -14028,7 +14016,7 @@ qcclass.lineabase.configuracion.BaselineConfig:
   why: One file describes every study of the baseline.
 qcclass.lineabase.configuracion.BaselineConfig.revision:
   decision_ids:
-  - 101
+  - D-10-13
   inputs:
   - name: rung
     text: Rung.
@@ -14103,7 +14091,7 @@ qcclass.lineabase.configuracion.BaselineConfig.study_name:
   why: Each study is stored in Optuna under its own name.
 qcclass.lineabase.configuracion.Rung:
   decision_ids:
-  - 98
+  - D-10-11
   inputs:
   - name: name
     text: Rung name.
@@ -14273,7 +14261,7 @@ qcclass.lineabase.diagnosticos.DiagnosticsConfig:
   why: One file fixes every diagnostic before running it.
 qcclass.lineabase.diagnosticos.ShuffledLabelAlarm:
   decision_ids:
-  - 103
+  - D-10-15
   inputs: []
   key_lines:
   - line: 1
@@ -14389,7 +14377,7 @@ qcclass.lineabase.diagnosticos.confused_pairs:
   why: Shows which algorithms look alike to the baseline.
 qcclass.lineabase.diagnosticos.edge_values:
   decision_ids:
-  - 101
+  - D-10-13
   inputs:
   - name: baseline
     text: The baseline settings.
@@ -14500,8 +14488,8 @@ qcclass.lineabase.diagnosticos.per_class_intervals:
   why: A class's F1 on a small subset can vary a lot.
 qcclass.lineabase.diagnosticos.range_review:
   decision_ids:
-  - 101
-  - 102
+  - D-10-13
+  - D-10-14
   inputs:
   - name: ctx
     text: The study context.
@@ -14553,7 +14541,7 @@ qcclass.lineabase.diagnosticos.report_markdown:
   why: A person reads the diagnostics; programs read the JSON.
 qcclass.lineabase.diagnosticos.run_diagnostics:
   decision_ids:
-  - 103
+  - D-10-15
   inputs:
   - name: ctx
     text: The study context.
@@ -14583,7 +14571,7 @@ qcclass.lineabase.diagnosticos.run_diagnostics:
   why: The files are written before the alarm, so the evidence is kept.
 qcclass.lineabase.diagnosticos.shuffled_labels:
   decision_ids:
-  - 103
+  - D-10-15
   inputs:
   - name: ctx
     text: The study context.
@@ -14639,7 +14627,7 @@ qcclass.lineabase.diagnosticos.twin_flags:
   why: A twin of another class cannot be told apart by WL at that depth.
 qcclass.lineabase.diagnosticos.twins:
   decision_ids:
-  - 103
+  - D-10-15
   inputs:
   - name: ctx
     text: The study context.
@@ -14785,7 +14773,7 @@ qcclass.lineabase.ejecutar.output_dir:
   why: All baseline files live together.
 qcclass.lineabase.ejecutar.run_baseline:
   decision_ids:
-  - 98
+  - D-10-11
   inputs:
   - name: config
     text: The dataset settings.
@@ -15032,7 +15020,7 @@ qcclass.lineabase.estudio._trial_seconds:
   title: Time spent on trials
 qcclass.lineabase.estudio.fit_block:
   decision_ids:
-  - 89
+  - D-10-02
   inputs:
   - name: ctx
     text: The study context.
@@ -15101,8 +15089,8 @@ qcclass.lineabase.estudio.out_of_fold:
   why: Every circuit gets one prediction from a model that never saw its group.
 qcclass.lineabase.estudio.run_study:
   decision_ids:
-  - 95
-  - 97
+  - D-10-08
+  - D-10-10
   inputs:
   - name: ctx
     text: The study context.
@@ -15161,7 +15149,7 @@ qcclass.lineabase.resumen._permuted:
   title: Shuffle one column
 qcclass.lineabase.resumen.collect_results:
   decision_ids:
-  - 101
+  - D-10-13
   inputs:
   - name: output
     text: The baseline folder.
@@ -15185,7 +15173,7 @@ qcclass.lineabase.resumen.collect_results:
   why: Revised studies replace the original ones in the summary.
 qcclass.lineabase.resumen.finalists:
   decision_ids:
-  - 98
+  - D-10-11
   inputs:
   - name: table
     text: The table of studies.
@@ -15207,7 +15195,7 @@ qcclass.lineabase.resumen.finalists:
 qcclass.lineabase.resumen.permutation_importance:
   analogy: Like hiding one clue at a time and seeing how much worse a detective does.
   decision_ids:
-  - 96
+  - D-10-09
   inputs:
   - name: ctx
     text: The study context.
@@ -15239,8 +15227,8 @@ qcclass.lineabase.resumen.permutation_importance:
     columns are tried.
 qcclass.lineabase.resumen.write_summary:
   decision_ids:
-  - 97
-  - 98
+  - D-10-10
+  - D-10-11
   inputs:
   - name: output
     text: The baseline folder.
@@ -15389,7 +15377,7 @@ qcclass.medicion.medir:
     and projects the hours of full trainings and of a hyperparameter search.
 qcclass.medicion.medir.GpuMemory:
   decision_ids:
-  - 67
+  - D-M-06
   inputs:
   - name: device
     text: The device.
@@ -15627,8 +15615,8 @@ qcclass.medicion.medir._mps_fallback_ops:
   title: Operations sent to the processor
 qcclass.medicion.medir.budget_sweep:
   decision_ids:
-  - 69
-  - 70
+  - D-M-08
+  - D-M-09
   inputs:
   - name: training
     text: The training set.
@@ -15705,7 +15693,7 @@ qcclass.medicion.medir.is_out_of_memory:
   why: Out-of-memory errors are recorded as results; other errors still stop the run.
 qcclass.medicion.medir.load_training_set:
   decision_ids:
-  - 62
+  - D-M-01
   inputs:
   - name: config
     text: The dataset settings.
@@ -15732,7 +15720,7 @@ qcclass.medicion.medir.load_training_set:
   why: Measuring never reads validation or test data.
 qcclass.medicion.medir.make_loader:
   decision_ids:
-  - 64
+  - D-M-03
   inputs:
   - name: training
     text: The training set.
@@ -15789,7 +15777,7 @@ qcclass.medicion.medir.output_path:
   why: One file per machine, device and precision.
 qcclass.medicion.medir.projection:
   decision_ids:
-  - 180
+  - D-12-46
   inputs:
   - name: epochs
     text: The epoch results.
@@ -15834,7 +15822,7 @@ qcclass.medicion.medir.release_memory:
   why: After an error or between budgets, the next try starts with free memory.
 qcclass.medicion.medir.run_epochs:
   decision_ids:
-  - 66
+  - D-M-05
   inputs:
   - name: trainer
     text: The trainer.
@@ -15865,8 +15853,8 @@ qcclass.medicion.medir.run_epochs:
   why: Starting the helper processes takes time that a real training also pays.
 qcclass.medicion.medir.run_measurement:
   decision_ids:
-  - 62
-  - 72
+  - D-M-01
+  - D-M-11
   inputs:
   - name: config
     text: The dataset settings.
@@ -15902,7 +15890,7 @@ qcclass.medicion.medir.run_measurement:
   why: These measurements decided the batch size and the time budget of the search.
 qcclass.medicion.medir.startup_memory:
   decision_ids:
-  - 71
+  - D-M-10
   inputs:
   - name: device
     text: The device.
@@ -15924,7 +15912,7 @@ qcclass.medicion.medir.startup_memory:
   why: The memory left for batches decides the largest node budget a GPU can take.
 qcclass.medicion.medir.synchronize:
   decision_ids:
-  - 66
+  - D-M-05
   inputs:
   - name: device
     text: The device.
@@ -15945,7 +15933,7 @@ qcclass.medicion.medir.synchronize:
   why: GPUs run work in the background; without waiting, a step would look instant.
 qcclass.medicion.medir.timed_loop:
   decision_ids:
-  - 66
+  - D-M-05
   inputs:
   - name: trainer
     text: The trainer.
@@ -16405,7 +16393,7 @@ qcclass.modelos.aristas:
     the gate graph, removes parts of it for the ablations, and scales the qubit graph.
 qcclass.modelos.aristas.EdgeTransform:
   decision_ids:
-  - 109
+  - D-11-05
   inputs:
   - name: variant
     text: The variant.
@@ -16425,7 +16413,7 @@ qcclass.modelos.aristas.EdgeTransform:
 qcclass.modelos.aristas.EdgeTransform.__call__:
   analogy: Like turning one-way streets into two-way streets with signs that say which way is forward.
   decision_ids:
-  - 109
+  - D-11-05
   inputs:
   - name: data
     text: The graph.
@@ -16494,7 +16482,7 @@ qcclass.modelos.aristas.EdgeTransform.__repr__:
   why: Readable in logs.
 qcclass.modelos.aristas.EdgeVariant:
   decision_ids:
-  - 109
+  - D-11-05
   inputs:
   - name: reverse
     text: Backward arrows.
@@ -16541,7 +16529,7 @@ qcclass.modelos.aristas.GraphInput:
   why: The network sizes its input layer from these widths.
 qcclass.modelos.aristas.QubitTransform:
   decision_ids:
-  - 174
+  - D-12-40
   inputs: []
   key_lines:
   - line: 1
@@ -16559,7 +16547,7 @@ qcclass.modelos.aristas.QubitTransform:
     well.
 qcclass.modelos.aristas.QubitTransform.__call__:
   decision_ids:
-  - 174
+  - D-12-40
   inputs:
   - name: data
     text: The graph.
@@ -16600,7 +16588,7 @@ qcclass.modelos.aristas.QubitTransform.__repr__:
   why: Readable in logs.
 qcclass.modelos.aristas.graph_input:
   decision_ids:
-  - 174
+  - D-12-40
   inputs:
   - name: graph
     text: dag or cubits.
@@ -16635,8 +16623,8 @@ qcclass.modelos.gnn.CircuitGNN:
   analogy: Like people in a queue who each whisper to their neighbours a few times; afterwards everyone
     knows something about the whole queue.
   decision_ids:
-  - 110
-  - 159
+  - D-11-06
+  - D-12-25
   inputs:
   - name: config
     text: The settings.
@@ -16748,7 +16736,7 @@ qcclass.modelos.gnn.CircuitGNN.forward:
   why: The traces are what the demo animates, scene by scene.
 qcclass.modelos.gnn.GNNConfig:
   decision_ids:
-  - 110
+  - D-11-06
   inputs:
   - name: node_dim
     text: Node width.
@@ -16870,7 +16858,7 @@ qcclass.modelos.gnn.GNNOutput:
   why: The traces feed explanations, unknown detection and the demo.
 qcclass.modelos.gnn.LossSums:
   decision_ids:
-  - 118
+  - D-12-07
   inputs:
   - name: algoritmo
     text: Algorithm loss sum.
@@ -16894,7 +16882,7 @@ qcclass.modelos.gnn.LossSums:
   why: Keeping sums lets pieces of a batch add up to the whole batch's loss.
 qcclass.modelos.gnn.MultiTaskLoss:
   decision_ids:
-  - 111
+  - D-11-07
   inputs:
   - name: algorithm_weights
     text: Class weights.
@@ -16987,7 +16975,7 @@ qcclass.modelos.gnn.MultiTaskLoss.forward:
   why: Used for evaluation and when a batch is not split.
 qcclass.modelos.gnn.MultiTaskLoss.from_sums:
   decision_ids:
-  - 118
+  - D-12-07
   inputs:
   - name: sums
     text: A piece's sums.
@@ -17012,7 +17000,7 @@ qcclass.modelos.gnn.MultiTaskLoss.from_sums:
   why: Accumulating these shares gives the same gradient as the whole batch at once.
 qcclass.modelos.gnn.MultiTaskLoss.sums:
   decision_ids:
-  - 118
+  - D-12-07
   inputs:
   - name: output
     text: The network's output.
@@ -17069,7 +17057,7 @@ qcclass.modelos.lotes:
     instead of loading every graph.
 qcclass.modelos.lotes.NodeBudgetBatchSampler:
   decision_ids:
-  - 64
+  - D-M-03
   inputs:
   - name: sizes
     text: Graph sizes.
@@ -17181,7 +17169,7 @@ qcclass.modelos.lotes.NodeBudgetBatchSampler.batches:
   why: The order of epoch e depends only on the seed and e, so a resumed training sees the same batches.
 qcclass.modelos.lotes.budget_batches:
   decision_ids:
-  - 64
+  - D-M-03
   inputs:
   - name: sizes
     text: Graph sizes.
@@ -17208,7 +17196,7 @@ qcclass.modelos.lotes.budget_batches:
   why: A budget of nodes keeps memory steady even though graphs range from tiny to huge.
 qcclass.modelos.lotes.graph_sizes:
   decision_ids:
-  - 63
+  - D-M-02
   inputs:
   - name: directory
     text: The graph folder.
@@ -17239,7 +17227,7 @@ qcclass.modelos.memoria:
     and picks the largest piece of a batch that fits.
 qcclass.modelos.memoria.MemoryModel:
   decision_ids:
-  - 120
+  - D-12-09
   inputs:
   - name: machine
     text: The machine.
@@ -17313,8 +17301,8 @@ qcclass.modelos.memoria.MemoryModel.load:
   why: Coefficients only make sense with the same features.
 qcclass.modelos.memoria.MemoryModel.micro_nodes:
   decision_ids:
-  - 118
-  - 119
+  - D-12-07
+  - D-12-08
   inputs:
   - name: model
     text: The model settings.
@@ -17406,7 +17394,7 @@ qcclass.modelos.memoria.MemoryModel.save:
   why: Feature names let a later load detect a change.
 qcclass.modelos.memoria.features:
   decision_ids:
-  - 120
+  - D-12-09
   inputs:
   - name: model
     text: The model settings.
@@ -17428,8 +17416,8 @@ qcclass.modelos.memoria.features:
   why: Memory per node grows roughly with these quantities.
 qcclass.modelos.memoria.initial_micro_nodes:
   decision_ids:
-  - 119
-  - 120
+  - D-12-08
+  - D-12-09
   inputs:
   - name: results
     text: The results folder.
@@ -17593,7 +17581,7 @@ qcclass.modelos.referencia.MultiTaskLoss.__init__:
   why: Buffers move to the GPU together with the module.
 qcclass.modelos.referencia.MultiTaskLoss.forward:
   decision_ids:
-  - 65
+  - D-M-04
   inputs:
   - name: logits
     text: Class and family scores.
@@ -17622,7 +17610,7 @@ qcclass.modelos.referencia.MultiTaskLoss.forward:
   why: Unknown circuits must never be trained on; finding one means a bug upstream.
 qcclass.modelos.referencia.ReferenceGNN:
   decision_ids:
-  - 62
+  - D-M-01
   inputs:
   - name: node_dim
     text: Node width.
@@ -17709,7 +17697,7 @@ qcclass.modelos.referencia._mlp:
   title: Small two-layer network
 qcclass.modelos.referencia.class_weight_tensors:
   decision_ids:
-  - 52
+  - D-7-09
   inputs:
   - name: balance_file
     text: The balancing file.
@@ -17759,9 +17747,9 @@ qcclass.modelos.tiempo:
     times measured in the search.
 qcclass.modelos.tiempo.TimeModel:
   decision_ids:
-  - 121
-  - 127
-  - 171
+  - D-12-10
+  - D-12-16
+  - D-12-37
   inputs:
   - name: coefficients
     text: Coefficients.
@@ -17824,7 +17812,7 @@ qcclass.modelos.tiempo.TimeModel.fit:
   why: Logarithms turn the growth with width and layers into straight lines.
 qcclass.modelos.tiempo.TimeModel.load:
   decision_ids:
-  - 171
+  - D-12-37
   inputs:
   - name: results
     text: The results folder.
@@ -17848,7 +17836,7 @@ qcclass.modelos.tiempo.TimeModel.load:
   why: Search times corrected the under-prediction of GATv2 on the rtx3050.
 qcclass.modelos.tiempo.TimeModel.trial_hours:
   decision_ids:
-  - 127
+  - D-12-16
   inputs:
   - name: model
     text: The model settings.
@@ -17933,7 +17921,7 @@ qcclass.seguimiento.entorno:
     and from an unversioned .env file.
 qcclass.seguimiento.entorno.ServerConnectionError:
   decision_ids:
-  - 79
+  - D-9-07
   inputs: []
   key_lines:
   - line: 1
@@ -17971,7 +17959,7 @@ qcclass.seguimiento.entorno.int_setting:
   why: Ports and waiting times must be numbers.
 qcclass.seguimiento.entorno.load_env:
   decision_ids:
-  - 79
+  - D-9-07
   inputs:
   - name: root
     text: The project root.
@@ -18120,7 +18108,7 @@ qcclass.seguimiento.mlflow_cliente.flatten:
   why: MLflow parameters are flat text.
 qcclass.seguimiento.mlflow_cliente.git_state:
   decision_ids:
-  - 86
+  - D-9-14
   inputs:
   - name: root
     text: The repository.
@@ -18142,7 +18130,7 @@ qcclass.seguimiento.mlflow_cliente.git_state:
   why: Results and logs are untracked and do not change the code, so they do not make it dirty.
 qcclass.seguimiento.mlflow_cliente.tracked_run:
   decision_ids:
-  - 106
+  - D-11-02
   inputs:
   - name: experiment
     text: MLflow experiment.
@@ -18178,7 +18166,7 @@ qcclass.seguimiento.mlflow_cliente.tracked_run:
   why: Logs are queued on disk and sent with retries, so a short server cut loses nothing.
 qcclass.seguimiento.mlflow_cliente.tracking_uri:
   decision_ids:
-  - 77
+  - D-9-05
   inputs: []
   key_lines:
   - line: 7
@@ -18197,7 +18185,7 @@ qcclass.seguimiento.mlflow_cliente.tracking_uri:
   why: Logging to a local file would scatter results across computers.
 qcclass.seguimiento.mlflow_cliente.wait_for_mlflow:
   decision_ids:
-  - 105
+  - D-11-01
   inputs:
   - name: uri
     text: The address.
@@ -18224,7 +18212,7 @@ qcclass.seguimiento.optuna_cliente:
     by an interrupted process and keeps intermediate values while the server is down.
 qcclass.seguimiento.optuna_cliente.BufferedReports:
   decision_ids:
-  - 107
+  - D-11-03
   inputs:
   - name: trial
     text: The trial.
@@ -18331,7 +18319,7 @@ qcclass.seguimiento.optuna_cliente.BufferedReports.should_prune:
   why: Pruning on incomplete information could stop a good trial.
 qcclass.seguimiento.optuna_cliente.connect:
   decision_ids:
-  - 107
+  - D-11-03
   inputs:
   - name: uri
     text: The address (or the variable).
@@ -18360,9 +18348,9 @@ qcclass.seguimiento.optuna_cliente.connect:
   why: A quick status check (qcclass ping) must answer at once, while a search waits for the server.
 qcclass.seguimiento.optuna_cliente.fail_stale_trials:
   decision_ids:
-  - 76
-  - 88
-  - 107
+  - D-9-04
+  - D-10-01
+  - D-11-03
   inputs:
   - name: study
     text: The study.
@@ -18396,7 +18384,7 @@ qcclass.seguimiento.optuna_cliente.fail_stale_trials:
   why: The gRPC proxy has no heartbeat, so an interrupted trial would stay running forever.
 qcclass.seguimiento.optuna_cliente.make_storage:
   decision_ids:
-  - 75
+  - D-9-03
   inputs:
   - name: uri
     text: The address.
@@ -18485,8 +18473,8 @@ qcclass.seguimiento.procedencia.Provenance:
   why: Any result can be traced back to its data, code and hardware.
 qcclass.seguimiento.procedencia.start_provenance:
   decision_ids:
-  - 61
-  - 86
+  - D-G-03
+  - D-9-14
   inputs:
   - name: config
     text: The dataset settings.
@@ -18521,7 +18509,7 @@ qcclass.seguimiento.proxy_optuna:
     can take part in one hyperparameter search.
 qcclass.seguimiento.proxy_optuna.main:
   decision_ids:
-  - 75
+  - D-9-03
   inputs: []
   key_lines:
   - line: 11
@@ -18580,7 +18568,7 @@ qcclass.seguimiento.prueba._objective:
   title: Trivial objective
 qcclass.seguimiento.prueba.run_server_test:
   decision_ids:
-  - 87
+  - D-9-15
   inputs:
   - name: config
     text: The dataset settings.
@@ -18615,7 +18603,7 @@ qcclass.seguimiento.registro:
 qcclass.seguimiento.registro.ResilientRun:
   analogy: Like an outbox that holds letters until the post office opens.
   decision_ids:
-  - 106
+  - D-11-02
   inputs:
   - name: experiment
     text: MLflow experiment.
@@ -18941,7 +18929,7 @@ qcclass.seguimiento.reintentos:
     waiting 1, 2, 4... seconds up to a limit, and wraps the Optuna storage so every call is retried.
 qcclass.seguimiento.reintentos.Backoff:
   decision_ids:
-  - 105
+  - D-11-01
   inputs:
   - name: inicial
     text: First wait (seconds).
@@ -19052,7 +19040,7 @@ qcclass.seguimiento.reintentos.is_transient:
   why: Only these errors are worth retrying; any other error is a real bug and stops at once.
 qcclass.seguimiento.reintentos.retry:
   decision_ids:
-  - 105
+  - D-11-01
   inputs:
   - name: call
     text: The call.
@@ -19089,7 +19077,7 @@ qcclass.seguimiento.servidores:
     computer, as background processes that survive closing the terminal.
 qcclass.seguimiento.servidores.ServerSettings:
   decision_ids:
-  - 78
+  - D-9-06
   inputs:
   - name: directory
     text: The servers' folder.
@@ -19223,7 +19211,7 @@ qcclass.seguimiento.servidores._wait_ready:
   title: Wait until both answer
 qcclass.seguimiento.servidores.commands:
   decision_ids:
-  - 77
+  - D-9-05
   inputs:
   - name: settings
     text: The server settings.
@@ -19267,7 +19255,7 @@ qcclass.seguimiento.servidores.running_pid:
   why: Starting twice would launch a second copy of a server.
 qcclass.seguimiento.servidores.start:
   decision_ids:
-  - 78
+  - D-9-06
   inputs:
   - name: settings
     text: The server settings.
@@ -19341,7 +19329,7 @@ qcclass.semillas.derive_seed:
   analogy: Like a recipe that always gives the same cake from the same ingredients, while a different
     ingredient gives a completely different cake.
   decision_ids:
-  - 130
+  - D-12-19
   inputs:
   - name: base_seed
     text: The project's main seed.
@@ -19375,8 +19363,8 @@ qcclass.versionado:
     unknown circuits until the final evaluation.
 qcclass.versionado.DatasetVersion:
   decision_ids:
-  - 59
-  - 61
+  - D-G-01
+  - D-G-03
   inputs:
   - name: nombre
     text: Version name.
@@ -19405,7 +19393,7 @@ qcclass.versionado.DatasetVersion:
   why: Results store the version name and fingerprint, so anyone can tell which data produced them.
 qcclass.versionado.FinalEvaluationPermit:
   decision_ids:
-  - 80
+  - D-9-08
   inputs:
   - name: command
     text: The command that asked.
@@ -19426,8 +19414,8 @@ qcclass.versionado.FinalEvaluationPermit:
   why: A permit made anywhere else lacks the private token and is refused.
 qcclass.versionado.LockedTestSetError:
   decision_ids:
-  - 60
-  - 80
+  - D-G-02
+  - D-9-08
   inputs: []
   key_lines:
   - line: 1
@@ -19491,7 +19479,7 @@ qcclass.versionado.access_log_path:
   why: Every look at the test set leaves a trace.
 qcclass.versionado.begin_experiment:
   decision_ids:
-  - 61
+  - D-G-03
   inputs:
   - name: config
     text: The dataset settings.
@@ -19557,7 +19545,7 @@ qcclass.versionado.file_sha256:
   why: Reading in pieces works for large files without loading them whole.
 qcclass.versionado.final_evaluation_permit:
   decision_ids:
-  - 80
+  - D-9-08
   inputs:
   - name: config
     text: The dataset settings.
@@ -19622,8 +19610,8 @@ qcclass.versionado.library_differences:
   why: A different library version is worth a warning.
 qcclass.versionado.library_versions:
   decision_ids:
-  - 61
-  - 74
+  - D-G-03
+  - D-9-02
   inputs: []
   key_lines:
   - line: 4
@@ -19691,8 +19679,8 @@ qcclass.versionado.read_version:
   why: Without a version nothing can be checked.
 qcclass.versionado.split_ids:
   decision_ids:
-  - 60
-  - 80
+  - D-G-02
+  - D-9-08
   inputs:
   - name: config
     text: The dataset settings.
@@ -19788,7 +19776,7 @@ qcclass.versionado.versioned_files:
   why: These files define which circuits exist, which set each belongs to and what each label means.
 qcclass.versionado.write_version:
   decision_ids:
-  - 59
+  - D-G-01
   inputs:
   - name: config
     text: The dataset settings.

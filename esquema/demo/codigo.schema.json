@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.1.2/codigo.schema.json",
-  "x-schema-version": "0.1.2",
+  "$id": "qtagger/demo/0.2.0/codigo.schema.json",
+  "x-schema-version": "0.2.0",
   "$defs": {
     "CliCommand": {
       "additionalProperties": false,
@@ -361,6 +361,41 @@
       "title": "KeyLine",
       "type": "object"
     },
+    "LayoutFrame": {
+      "additionalProperties": false,
+      "description": "The frame of a top-level package (cluster) on the map: its modules lie inside (P14).",
+      "properties": {
+        "cluster": {
+          "title": "Cluster",
+          "type": "string"
+        },
+        "x0": {
+          "title": "X0",
+          "type": "number"
+        },
+        "y0": {
+          "title": "Y0",
+          "type": "number"
+        },
+        "x1": {
+          "title": "X1",
+          "type": "number"
+        },
+        "y1": {
+          "title": "Y1",
+          "type": "number"
+        }
+      },
+      "required": [
+        "cluster",
+        "x0",
+        "y0",
+        "x1",
+        "y1"
+      ],
+      "title": "LayoutFrame",
+      "type": "object"
+    },
     "LayoutPoint": {
       "additionalProperties": false,
       "description": "Fixed position of a package or module on the map, in ``[0, 1]`` (``y`` downwards).\n\nKept in ``docs/codigo/disposicion.json``: each export only places the modules that are\nnot there yet, so the map does not move between phases nor between exports.",
@@ -434,8 +469,9 @@
           "type": "string"
         },
         "decision_ids": {
+          "description": "Stable ids (D-<phase>-<nn>) of decisions.",
           "items": {
-            "type": "integer"
+            "type": "string"
           },
           "title": "Decision Ids",
           "type": "array"
@@ -588,6 +624,59 @@
       "title": "PrivateExplanation",
       "type": "object"
     },
+    "RemovedNode": {
+      "additionalProperties": false,
+      "description": "A node of a closed phase that the code no longer has (P14).\n\n``place``: the package or module of ``layout`` where to draw it (itself if it was a\npackage or module, else the file that held it).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "package",
+            "module",
+            "class",
+            "function",
+            "method"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "cluster": {
+          "title": "Cluster",
+          "type": "string"
+        },
+        "place": {
+          "title": "Place",
+          "type": "string"
+        },
+        "born_phase": {
+          "title": "Born Phase",
+          "type": "string"
+        },
+        "removed_in_phase": {
+          "description": "First group of phases without it.",
+          "title": "Removed In Phase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path",
+        "cluster",
+        "place",
+        "born_phase",
+        "removed_in_phase"
+      ],
+      "title": "RemovedNode",
+      "type": "object"
+    },
     "Tour": {
       "additionalProperties": false,
       "description": "A guided tour through the code.",
@@ -647,8 +736,8 @@
   "description": "The explained code (``codigo.json``).",
   "properties": {
     "schema_version": {
-      "const": "0.1.2",
-      "default": "0.1.2",
+      "default": "0.2.0",
+      "pattern": "^0\\.2\\.\\d+$",
       "title": "Schema Version",
       "type": "string"
     },
@@ -710,6 +799,20 @@
       "title": "Layout",
       "type": "array"
     },
+    "layout_frames": {
+      "items": {
+        "$ref": "#/$defs/LayoutFrame"
+      },
+      "title": "Layout Frames",
+      "type": "array"
+    },
+    "removed_nodes": {
+      "items": {
+        "$ref": "#/$defs/RemovedNode"
+      },
+      "title": "Removed Nodes",
+      "type": "array"
+    },
     "tours": {
       "items": {
         "$ref": "#/$defs/Tour"
@@ -730,6 +833,8 @@
     "cli_commands",
     "phases",
     "layout",
+    "layout_frames",
+    "removed_nodes",
     "tours"
   ],
   "title": "CodeExport",

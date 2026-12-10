@@ -43,12 +43,30 @@ explicacion:
 desconocidos:
   aceptacion: 0.95                     # threshold: accepts 95 % of the known held-out circuits
 
+procedencia: validation                # of the model, gallery and sections of this export
+                                       # (schema 0.2.0): the provisional model never saw test
+
 globales:                              # sections of the global file filled from reports
   historial_optuna: results/busqueda_gnn/gnn_aleatorio_v1/historial.csv   # phase 12 report
-                                       # (qcclass informe-busqueda-gnn); the search space and
-                                       # the fixed settings wait for schema 0.2.0
-  fases: docs/FASES.yaml               # phases of the project (schema 0.1.1); the compute
-                                       # hours are read from MLflow (read only)
+                                       # (qcclass informe-busqueda-gnn); intermediate values
+                                       # from the Optuna storage (read only)
+  fases: docs/FASES.yaml               # phases of the project; the compute hours are read
+                                       # from MLflow (read only)
+  busqueda: configs/experimentos/gnn_busqueda.yaml          # P6-P8: search and fixed settings
+  modelos_finales: configs/experimentos/modelos_finales.yaml  # P11: solo_train
+  modelos_evaluados: results/final/modelos.json            # P11: GNN seeds and protocols read
+                                       # by the final evaluation (phase 17)
+  ablaciones: results/ablaciones/gnn_ablaciones/ejecuciones.csv   # P11: ablations run
+  accesos_test: results/accesos_test.log                   # P11: final evaluations of test
+
+niveles:                               # P5: a train group of aleatorio in its four levels
+  variante: c0                         # compiler variant of the four circuits
+  max_cubits: 6                        # the one with the fewest mapped gates
+
+equipos:                               # P11, by alias only (no address, user or path)
+  - {id: m3pro, memoria_gb: 18, memoria_gpu_gb: null, dispositivo: cpu, papel: "development, baselines, WL and analyses; origin of the data"}
+  - {id: rtx3050, memoria_gb: 11, memoria_gpu_gb: 4, dispositivo: cuda, papel: "main GNN machine: search, ablations and final models"}
+  - {id: m1pro, memoria_gb: 16, memoria_gpu_gb: null, dispositivo: cpu, papel: "MLflow and Optuna servers; second worker of the search"}
 
 limites:                               # guide per circuit (a warning above them)
   json_mb: 2

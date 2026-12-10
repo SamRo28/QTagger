@@ -1,21 +1,26 @@
-"""Phases of the project for QTaggerDemo (``phases`` of ``global.json``, schema 0.1.1).
+"""Phases of the project for QTaggerDemo (``phases`` of ``global.json``, schema 0.2.0).
 
 The source is ``docs/FASES.yaml`` (maintained by hand: every phase closing commit updates it,
 ``PLAN_Modelos.md``, phase 11b). Each entry has ``id``, ``grupo``, ``nombre``, ``estado``,
 ``inicio``, ``cierre``, ``commit_cierre`` (dates and commits from the git history),
-``equipos``, optional ``horas_perdidas``, ``metricas`` and ``experimentos_mlflow`` (the MLflow
+``equipos``, optional ``horas_perdidas`` (entries ``equipo``, ``horas``, ``en_compute_hours``,
+``causa``), ``metricas`` (``clave``, ``nombre``, ``valor``, ``desviacion``, ``unidad``,
+``archivo``, ``procedencia``, ``destacada``) and ``experimentos_mlflow`` (the MLflow
 experiments whose runs belong to the phase). :func:`load_phases` checks the file: the phases
-in the plan's order, their group, the dates and commit their status needs, and that every
-metric figure (value and deviation) is written as it is in its source file, which must be a
-report or a ``RESUMEN.md`` of the repository.
+in the plan's order, their group, the dates and commit their status needs, unique metric
+keys, at most one headline per phase, and that every metric figure (value and deviation) is
+written as it is in its source file, which must be a report or a ``RESUMEN.md`` of the
+repository.
 
 Added at export time:
 
 * ``compute_hours`` per machine (tag ``equipo``): the sum of the durations of the finished
-  runs of the phase's experiments (running ones left out). The duration of a run is its own
-  ``segundos_totales`` when it logged it (training time, without the time stopped before a
-  resumption: in the phase 13 runner a relaunch closes the finished runs again and moves
-  their end time), otherwise end minus start; ``null`` when the phase has no experiment;
+  runs of the phase's experiments (running ones left out). A run tagged ``descartado=true``
+  is not counted there: its hours become a ``lost_hours`` entry of its machine. The
+  duration of a run is its own ``segundos_totales`` when it logged it (training time,
+  without the time stopped before a resumption: in the phase 13 runner a relaunch closes
+  the finished runs again and moves their end time), otherwise end minus start; ``null``
+  when the phase has no experiment;
 * ``decision_ids``: the ids of the decisions section whose phase is the phase (the first
   token of the phase cell, so ``12 (anotado en la 10)`` belongs to 12).
 """
@@ -98,6 +103,43 @@ def _check_metric(metric: s.PhaseMetric, root: Path, phase: str) -> None:
             raise ValueError(f"phase {phase}, {metric.name}: {number} is not in {metric.source}")
 
 
+def _phase_info(raw: dict[str, Any], phase: str, status: str) -> s.PhaseInfo:
+    return s.PhaseInfo(
+        id=phase,
+        group=raw["grupo"],
+        name=str(raw["nombre"]),
+        status=status,
+        started=_text(raw.get("inicio")),
+        closed=_text(raw.get("cierre")),
+        closing_commit=_text(raw.get("commit_cierre")),
+        machines=[str(m) for m in raw.get("equipos") or []],
+        lost_hours=[
+            s.LostHours(
+                machine=str(h["equipo"]),
+                hours=float(h["horas"]),
+                in_compute_hours=bool(h["en_compute_hours"]),
+                cause=str(h["causa"]),
+            )
+            for h in raw.get("horas_perdidas") or []
+        ],
+        metrics=[
+            s.PhaseMetric(
+                key=str(m["clave"]),
+                name=str(m["nombre"]),
+                headline=bool(m.get("destacada", False)),
+                provenance=m["procedencia"],
+                value=m["valor"],
+                std=m.get("desviacion"),
+                unit=str(m["unidad"]),
+                source=str(m["archivo"]),
+            )
+            for m in raw.get("metricas") or []
+        ],
+        compute_hours=None,
+        decision_ids=[],
+    )
+
+
 def load_phases(path: Path, root: Path) -> list[PhaseEntry]:
     """Read and check ``docs/FASES.yaml`` (see the module docstring).
 
@@ -106,32 +148,14 @@ def load_phases(path: Path, root: Path) -> list[PhaseEntry]:
     """
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     entries = []
+    keys: set[str] = set()
     for raw in data["fases"]:
         phase = str(raw["id"])
         status = str(raw["estado"])
-        info = s.PhaseInfo(
-            id=phase,
-            group=raw["grupo"],
-            name=str(raw["nombre"]),
-            status=status,
-            started=_text(raw.get("inicio")),
-            closed=_text(raw.get("cierre")),
-            closing_commit=_text(raw.get("commit_cierre")),
-            machines=[str(m) for m in raw.get("equipos") or []],
-            lost_hours=raw.get("horas_perdidas"),
-            metrics=[
-                s.PhaseMetric(
-                    name=str(m["nombre"]),
-                    value=m["valor"],
-                    std=m.get("desviacion"),
-                    unit=str(m["unidad"]),
-                    source=str(m["archivo"]),
-                )
-                for m in raw.get("metricas") or []
-            ],
-            compute_hours=None,
-            decision_ids=[],
-        )
+        try:
+            info = _phase_info(raw, phase, status)
+        except KeyError as exc:
+            raise ValueError(f"phase {phase}: missing key {exc}") from exc
         if GROUPS.get(phase) != info.group:
             raise ValueError(
                 f"phase {phase}: group {info.group}, the plan says {GROUPS.get(phase)}"
@@ -142,7 +166,12 @@ def load_phases(path: Path, root: Path) -> list[PhaseEntry]:
             raise ValueError(f"phase {phase}: a running phase has inicio and no cierre")
         if status == "pending" and (info.started or info.closed or info.metrics):
             raise ValueError(f"phase {phase}: a pending phase has no dates nor metrics")
+        if sum(m.headline for m in info.metrics) > 1:
+            raise ValueError(f"phase {phase}: more than one headline metric")
         for metric in info.metrics:
+            if metric.key in keys:
+                raise ValueError(f"phase {phase}: metric key {metric.key} repeated")
+            keys.add(metric.key)
             _check_metric(metric, root, phase)
         experiments = tuple(str(e) for e in raw.get("experimentos_mlflow") or ())
         entries.append(PhaseEntry(info, experiments))
@@ -164,8 +193,15 @@ def run_hours(run: Any) -> float | None:
     return (run.info.end_time - run.info.start_time) / 3.6e6
 
 
-def compute_hours(client: Any, experiments: tuple[str, ...]) -> dict[str, float] | None:
-    """Hours per machine of the runs of ``experiments`` (``None`` without experiments)."""
+DISCARDED_TAG = "descartado"
+DISCARD_REASON_TAG = "motivo_descarte"
+
+
+def compute_hours(
+    client: Any, experiments: tuple[str, ...], discarded: list[s.LostHours] | None = None
+) -> dict[str, float] | None:
+    """Hours per machine of the runs of ``experiments`` (``None`` without experiments); the
+    runs tagged ``descartado=true`` are left out and appended to ``discarded``."""
     if not experiments:
         return None
     hours: dict[str, float] = {}
@@ -178,6 +214,18 @@ def compute_hours(client: Any, experiments: tuple[str, ...]) -> dict[str, float]
             if value is None:
                 continue
             machine = run.data.tags.get("equipo", UNKNOWN_MACHINE)
+            if run.data.tags.get(DISCARDED_TAG) == "true":
+                if discarded is not None:
+                    reason = run.data.tags.get(DISCARD_REASON_TAG, "")
+                    discarded.append(
+                        s.LostHours(
+                            machine=machine,
+                            hours=round(value, 3),
+                            in_compute_hours=False,
+                            cause=f"discarded MLflow run {run.info.run_id[:8]}: {reason}".strip(),
+                        )
+                    )
+                continue
             hours[machine] = hours.get(machine, 0.0) + value
     return {m: round(h, 2) for m, h in sorted(hours.items())}
 
@@ -194,17 +242,20 @@ def phases_section(
     rows = []
     for entry in entries:
         ids = [d.id for d in decisions if phase_of(d.phase) == entry.info.id]
+        discarded: list[s.LostHours] = []
+        hours = compute_hours(client, entry.experiments, discarded)
         rows.append(
             entry.info.model_copy(
                 update={
-                    "compute_hours": compute_hours(client, entry.experiments),
+                    "compute_hours": hours,
+                    "lost_hours": [*entry.info.lost_hours, *discarded],
                     "decision_ids": ids,
                 }
             )
         )
     note = (
         "docs/FASES.yaml; compute_hours from the MLflow runs of each phase (segundos_totales "
-        "when logged, otherwise end - start; running runs left out)"
+        "when logged, otherwise end - start; running and discarded runs left out)"
     )
     return s.Section(status="available", note=note, data=rows)
 

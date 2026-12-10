@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.1.2/circuito.schema.json",
-  "x-schema-version": "0.1.2",
+  "$id": "qtagger/demo/0.2.0/circuito.schema.json",
+  "x-schema-version": "0.2.0",
   "$defs": {
     "Architecture": {
       "additionalProperties": false,
@@ -367,6 +367,17 @@
         "canonical_variant": {
           "title": "Canonical Variant",
           "type": "string"
+        },
+        "generation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for the circuits of the dataset."
         }
       },
       "required": [
@@ -381,7 +392,8 @@
         "num_gates",
         "source",
         "cv_block",
-        "canonical_variant"
+        "canonical_variant",
+        "generation"
       ],
       "title": "CircuitInfo",
       "type": "object"
@@ -446,7 +458,7 @@
     },
     "Explanation": {
       "additionalProperties": false,
-      "description": "Importance of every gate for the predicted class.",
+      "description": "Importance of every gate for one class (``target_class``).",
       "properties": {
         "method": {
           "title": "Method",
@@ -495,6 +507,41 @@
         "completeness_error"
       ],
       "title": "Explanation",
+      "type": "object"
+    },
+    "Generation": {
+      "additionalProperties": false,
+      "description": "How a circuit that is not in the dataset was generated (P2).",
+      "properties": {
+        "generator": {
+          "title": "Generator",
+          "type": "string"
+        },
+        "num_qubits": {
+          "title": "Num Qubits",
+          "type": "integer"
+        },
+        "depth": {
+          "title": "Depth",
+          "type": "integer"
+        },
+        "max_operands": {
+          "title": "Max Operands",
+          "type": "integer"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "generator",
+        "num_qubits",
+        "depth",
+        "max_operands",
+        "seed"
+      ],
+      "title": "Generation",
       "type": "object"
     },
     "Graph": {
@@ -825,6 +872,16 @@
           },
           "title": "Edge Features",
           "type": "array"
+        },
+        "provenance": {
+          "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test).",
+          "enum": [
+            "final",
+            "posterior",
+            "validation"
+          ],
+          "title": "Provenance",
+          "type": "string"
         }
       },
       "required": [
@@ -840,7 +897,8 @@
         "f1_macro_family",
         "architecture",
         "node_features",
-        "edge_features"
+        "edge_features",
+        "provenance"
       ],
       "title": "ModelInfo",
       "type": "object"
@@ -955,6 +1013,14 @@
           "title": "Stages",
           "type": "array"
         },
+        "stage_descriptions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Where each stage is taken in the model (P4), one entry per stage.",
+          "title": "Stage Descriptions",
+          "type": "object"
+        },
         "coordinates_method": {
           "title": "Coordinates Method",
           "type": "string"
@@ -981,6 +1047,7 @@
         "binary",
         "tensors",
         "stages",
+        "stage_descriptions",
         "coordinates_method",
         "coordinates",
         "attention"
@@ -1089,14 +1156,24 @@
   "description": "One gallery circuit (``circuito.json``).",
   "properties": {
     "schema_version": {
-      "const": "0.1.2",
-      "default": "0.1.2",
+      "default": "0.2.0",
+      "pattern": "^0\\.2\\.\\d+$",
       "title": "Schema Version",
       "type": "string"
     },
     "provisional": {
       "title": "Provisional",
       "type": "boolean"
+    },
+    "provenance": {
+      "description": "Origin of the figures: final (qcclass evaluar-final, phase 17), posterior (post-hoc analyses and the gallery exported with the post-hoc permit) or validation (not test).",
+      "enum": [
+        "final",
+        "posterior",
+        "validation"
+      ],
+      "title": "Provenance",
+      "type": "string"
     },
     "slug": {
       "title": "Slug",
@@ -1127,7 +1204,19 @@
       "$ref": "#/$defs/Prediction"
     },
     "explanation": {
-      "$ref": "#/$defs/Explanation"
+      "$ref": "#/$defs/Explanation",
+      "description": "Towards the predicted class."
+    },
+    "explanation_true_class": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Explanation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Towards the true class when the prediction is wrong (P3); null otherwise."
     },
     "unknown": {
       "$ref": "#/$defs/UnknownCheck"
@@ -1135,6 +1224,7 @@
   },
   "required": [
     "provisional",
+    "provenance",
     "slug",
     "selection",
     "model",
@@ -1145,6 +1235,7 @@
     "trace",
     "prediction",
     "explanation",
+    "explanation_true_class",
     "unknown"
   ],
   "title": "CircuitExport",
