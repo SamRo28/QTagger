@@ -14,8 +14,8 @@ estado: exports/servicio/estado.npz
 red:
   host: 127.0.0.1
   puerto: 8000
-  # Origins allowed to call the API from a browser: the development server of QTaggerDemo (Vite).
-  cors: ["http://localhost:5173", "http://127.0.0.1:5173"]
+  # Origins allowed to call the API from a browser: the development server of QTaggerDemo (Vite, 5173) and its preview of the build (npm run preview, 4173).
+  cors: ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"]
 
 limites:
   bytes_archivo: 1048576        # the largest QASM of the dataset is 0.6 MB

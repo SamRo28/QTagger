@@ -8,6 +8,7 @@ export says, and nothing asks for the evaluation permit.
 
 import base64
 import json
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -212,6 +213,9 @@ def test_cors_only_for_configured_origins(client: TestClient) -> None:
     assert preflight("http://localhost:5173").headers["access-control-allow-origin"] == (
         "http://localhost:5173"
     )
+    assert preflight("http://localhost:4173").headers["access-control-allow-origin"] == (
+        "http://localhost:4173"
+    )
     assert "access-control-allow-origin" not in preflight("http://evil.example").headers
 
 
@@ -220,9 +224,7 @@ def test_wildcard_cors_is_not_accepted(tmp_path: Path) -> None:
 
     text = (REPO / "configs" / "servicio.yaml").read_text(encoding="utf-8")
     bad = tmp_path / "servicio.yaml"
-    bad.write_text(
-        text.replace('cors: ["http://localhost:5173", "http://127.0.0.1:5173"]', 'cors: ["*"]')
-    )
+    bad.write_text(re.sub(r"cors: \[.*\]", 'cors: ["*"]', text))
     with pytest.raises(ConfigError):
         load_service_settings(bad, REPO)
 
@@ -353,3 +355,18 @@ def test_the_analysis_never_asks_for_the_evaluation_permit(
     monkeypatch.setattr(versionado, "split_ids", only_open_sets)
     exported = json.loads((CIRCUITS / SLUGS[0] / "circuito.json").read_text(encoding="utf-8"))
     Analyzer(settings(torch_threads=2)).analyze(exported["original"]["qasm"].encode())
+
+
+@needs_models
+def test_the_threshold_is_the_one_stored_by_phase_16(analyzer: Any) -> None:
+    """The detector's threshold is the saved one, not what the CPU refit gives (the phase 16
+    was computed on a GPU); the refit only has to reproduce it within the tolerance."""
+    from qcclass.final.ejecutar import phase16_summary
+    from qcclass.servicio.analisis import _paths
+
+    config, _, _, final = _paths(settings())
+    summary = phase16_summary(config)
+    stored = summary["desconocidos"]["umbrales"]["mahalanobis"]["por_semilla"][
+        list(summary["semillas"]).index(final.reference_seed)
+    ]
+    assert analyzer.context.detector.threshold == float(stored)
