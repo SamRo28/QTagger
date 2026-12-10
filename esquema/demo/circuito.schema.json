@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "qtagger/demo/0.2.0/circuito.schema.json",
-  "x-schema-version": "0.2.0",
+  "$id": "qtagger/demo/0.2.1/circuito.schema.json",
+  "x-schema-version": "0.2.1",
   "$defs": {
     "Architecture": {
       "additionalProperties": false,
@@ -881,9 +881,16 @@
           "type": "string"
         },
         "cv_block": {
-          "description": "Cross-validation block held out when training.",
-          "title": "Cv Block",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cross-validation block held out when training; null for a final model.",
+          "title": "Cv Block"
         },
         "device": {
           "title": "Device",
@@ -898,13 +905,77 @@
           "type": "integer"
         },
         "f1_macro_algorithm": {
-          "description": "Macro F1 on the held-out block.",
+          "description": "Macro F1 on its evaluation set: the held-out block (provisional model) or the test of its protocol (final model, mean of results/final).",
           "title": "F1 Macro Algorithm",
           "type": "number"
         },
         "f1_macro_family": {
           "title": "F1 Macro Family",
           "type": "number"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final model: its protocol.",
+          "title": "Protocol"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final model: its seed.",
+          "title": "Seed"
+        },
+        "trained_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final model: train or train+val.",
+          "title": "Trained On"
+        },
+        "weights": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final model: its weights file (path in the model package).",
+          "title": "Weights"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
         },
         "architecture": {
           "$ref": "#/$defs/Architecture"
@@ -975,6 +1046,32 @@
           },
           "title": "Blocks",
           "type": "array"
+        },
+        "qasm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "OpenQASM 3 of the F1 circuit.",
+          "title": "Qasm"
+        },
+        "drawing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SVG drawing of the F1 circuit (file next to circuito.json).",
+          "title": "Drawing"
         }
       },
       "required": [
@@ -983,6 +1080,53 @@
         "blocks"
       ],
       "title": "OriginalCircuit",
+      "type": "object"
+    },
+    "PartSource": {
+      "additionalProperties": false,
+      "description": "Which network produced a part of the circuit file.",
+      "properties": {
+        "part": {
+          "title": "Part",
+          "type": "string"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Protocol"
+        },
+        "seeds": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Seeds",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "part",
+        "protocol",
+        "seeds"
+      ],
+      "title": "PartSource",
       "type": "object"
     },
     "Prediction": {
@@ -1003,6 +1147,73 @@
       "title": "Prediction",
       "type": "object"
     },
+    "SeedAgreement": {
+      "additionalProperties": false,
+      "description": "What the 10 final models of a protocol say of the circuit (saved predictions and\nunknown verdicts of the final evaluation; nothing recomputed).",
+      "properties": {
+        "protocol": {
+          "title": "Protocol",
+          "type": "string"
+        },
+        "seeds": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Seeds",
+          "type": "array"
+        },
+        "correct": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seeds whose predicted class is the true one.",
+          "title": "Correct"
+        },
+        "unknown": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seeds whose detector marks it unknown.",
+          "title": "Unknown"
+        },
+        "unknown_protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Protocol of the unknown verdicts.",
+          "title": "Unknown Protocol"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol",
+        "seeds",
+        "correct",
+        "unknown",
+        "unknown_protocol",
+        "source"
+      ],
+      "title": "SeedAgreement",
+      "type": "object"
+    },
     "Selection": {
       "additionalProperties": false,
       "description": "Why a circuit is in the gallery.",
@@ -1011,7 +1222,9 @@
           "enum": [
             "main",
             "family",
+            "class",
             "error",
+            "reserved",
             "unknown"
           ],
           "title": "Role",
@@ -1207,7 +1420,7 @@
   "description": "One gallery circuit (``circuito.json``).",
   "properties": {
     "schema_version": {
-      "default": "0.2.0",
+      "default": "0.2.1",
       "pattern": "^0\\.2\\.\\d+$",
       "title": "Schema Version",
       "type": "string"
@@ -1286,6 +1499,26 @@
     },
     "unknown": {
       "$ref": "#/$defs/UnknownCheck"
+    },
+    "seeds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SeedAgreement"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The 10 final models in context; null for the provisional."
+    },
+    "parts": {
+      "description": "Protocol and seeds behind every part.",
+      "items": {
+        "$ref": "#/$defs/PartSource"
+      },
+      "title": "Parts",
+      "type": "array"
     }
   },
   "required": [

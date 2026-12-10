@@ -1665,6 +1665,7 @@ def linea_base(
 
 
 DEFAULT_DEMO_CONFIG = Path("configs/experimentos/demo_provisional.yaml")
+FINAL_DEMO_CONFIG = Path("configs/experimentos/demo_final.yaml")
 
 
 @app.command("esquema-demo")
@@ -1723,7 +1724,13 @@ def exportar_codigo(
 def exportar_demo(
     config: ConfigOption = DEFAULT_DATASET_CONFIG,
     splits: SplitsOption = DEFAULT_SPLITS_CONFIG,
-    experimento: Annotated[Path, typer.Option(help="Export configuration.")] = DEFAULT_DEMO_CONFIG,
+    experimento: Annotated[
+        Path | None,
+        typer.Option(
+            help="Export configuration (default: demo_final.yaml, or "
+            "demo_provisional.yaml with --provisional)."
+        ),
+    ] = None,
     provisional: Annotated[
         bool,
         typer.Option(
@@ -1731,23 +1738,28 @@ def exportar_demo(
         ),
     ] = False,
 ) -> None:
-    """Export the data of QTaggerDemo (schema esquema/demo/); before phase 18 only the
-    provisional export exists. Never reads test nor the unknown set."""
+    """Export the data of QTaggerDemo (schema esquema/demo/). The final export (phase 18)
+    reads the final models and test with the post-hoc permit of its configuration (logged in
+    results/accesos_test.log); the provisional one never reads test nor the unknown set."""
     from qcclass.config import ConfigError
+    from qcclass.demo.definitiva import export_final
     from qcclass.demo.exportar import export_demo, load_demo_config, validate_export
     from qcclass.seguimiento.entorno import load_env
     from qcclass.versionado import VersionError
 
-    if not provisional:
-        typer.echo("Error: before phase 18 only --provisional exists", err=True)
-        raise typer.Exit(code=1)
+    if experimento is None:
+        experimento = DEFAULT_DEMO_CONFIG if provisional else FINAL_DEMO_CONFIG
     dataset = _load_dataset_config(config)
     split_config = _load_splits_config(splits, dataset)
     try:
         load_env(dataset.rutas.raiz)
         demo = load_demo_config(experimento, dataset.rutas.raiz)
+        if provisional and "definitiva" in demo.raw:
+            raise ValueError(f"{experimento} is a final export configuration: drop --provisional")
+        if not provisional and "definitiva" not in demo.raw:
+            raise ValueError(f"{experimento} has no 'definitiva' section: use --provisional")
         client = None
-        if demo.phases is not None:  # compute hours of the phases: MLflow is only read
+        if demo.phases is not None or not provisional:  # MLflow is only read
             import mlflow
 
             from qcclass.seguimiento.mlflow_cliente import tracking_uri
@@ -1767,14 +1779,19 @@ def exportar_demo(
             if name is None:
                 raise ValueError("globales.busqueda is needed with globales.historial_optuna")
             study = optuna.load_study(study_name=name, storage=connect())
-        report = export_demo(
-            dataset,
-            split_config,
-            demo,
-            provisional=True,
-            mlflow_client=client,
-            optuna_study=study,
-        )
+        if provisional:
+            report = export_demo(
+                dataset,
+                split_config,
+                demo,
+                provisional=True,
+                mlflow_client=client,
+                optuna_study=study,
+            )
+        else:
+            report = export_final(
+                dataset, split_config, demo, mlflow_client=client, optuna_study=study
+            )
         checked = validate_export(report.directory)
     except (ConfigError, VersionError, ValueError, FileNotFoundError) as exc:
         typer.echo(f"Error: {exc}", err=True)

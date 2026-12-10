@@ -23,6 +23,7 @@ Steps:
 import json
 import logging
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -88,8 +89,8 @@ class DemoExportConfig:
     name: str
     seed: int
     output: Path
-    experiment: Path
-    block: int
+    experiment: Path | None  # provisional reference (None in the final export)
+    block: int | None
     run_directory: Path | None
     main_algorithm: str
     main_qubits: tuple[int, ...]
@@ -160,8 +161,8 @@ def load_demo_config(path: Path | str, root: Path) -> DemoExportConfig:
             name=str(data["nombre"]),
             seed=int(data["semilla"]),
             output=root / str(data["salida"]),
-            experiment=root / str(model["experimento"]),
-            block=int(model["bloque"]),
+            experiment=root / str(model["experimento"]) if model.get("experimento") else None,
+            block=int(model["bloque"]) if model.get("bloque") is not None else None,
             run_directory=root / directory if directory else None,
             main_algorithm=str(gallery["principal"]["algoritmo"]),
             main_qubits=tuple(int(q) for q in gallery["principal"]["cubits"]),
@@ -283,6 +284,9 @@ class Choice:
     row: dict[str, Any] | None  # metadata row (None for the generated circuit)
     original: QuantumCircuit
     generation: s.Generation | None = None  # how the generated circuit was made (P2)
+    provenance: str | None = None  # None: the provenance of the configuration
+    seeds: s.SeedAgreement | None = None  # final export: the 10 models in context
+    parts: tuple[s.PartSource, ...] = ()  # final export: which network made each part
 
 
 def _candidates(
@@ -415,6 +419,13 @@ def choose_gallery(
             "Error: the readable mispredicted candidate with the highest wrong probability "
             "(any candidate if none is readable)."
         )
+    chosen.append(generated_choice(demo))
+    criteria.append(f"Unknown: a {chosen[-1].reason}.")
+    return chosen, criteria
+
+
+def generated_choice(demo: DemoExportConfig, **extra: Any) -> Choice:
+    """The random circuit generated now with a seed derived from ``semilla`` (P2)."""
     seed = derive_seed(demo.seed, "demo", "aleatorio")
     generated = random_circuit(
         demo.random_qubits,
@@ -434,9 +445,7 @@ def choose_gallery(
         max_operands=demo.random_max_operands,
         seed=seed,
     )
-    chosen.append(Choice(f"unknown_{GENERATED}", "unknown", reason, None, generated, generation))
-    criteria.append(f"Unknown: a {reason}.")
-    return chosen, criteria
+    return Choice(f"unknown_{GENERATED}", "unknown", reason, None, generated, generation, **extra)
 
 
 # --------------------------------------------------------------------------------------------
@@ -470,8 +479,63 @@ class Context:
     classes: tuple[str, ...]
     families: tuple[str, ...]
     detector: Mahalanobis
-    map_pca: PCA
+    map_pca: PCA | None
     blocks: dict[str, int]
+    provisional: bool = True
+    ensemble: list[TrainedModel] = field(default_factory=list)  # IG and occlusion; [] = trained
+    unknown_model: TrainedModel | None = None  # network of the unknown check; None = trained
+    unknown_reference: str | None = None
+    map_position: Callable[[str | None, np.ndarray], list[float]] | None = None
+
+    def models(self) -> list[TrainedModel]:
+        return self.ensemble or [self.trained]
+
+    def position(self, circuit_id: str | None, summary: np.ndarray) -> list[float]:
+        if self.map_position is not None:
+            return self.map_position(circuit_id, summary)
+        assert self.map_pca is not None
+        return [round(float(v), 4) for v in self.map_pca.transform(summary)[0]]
+
+
+def _mean_std(values: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    """Mean and deviation (ddof 1) over the first axis; no deviation with one model."""
+    if len(values) == 1:
+        return values[0], None
+    return values.mean(axis=0), values.std(axis=0, ddof=1)
+
+
+def _rounded(values: np.ndarray | None, digits: int = 6) -> list[float] | None:
+    return None if values is None else [round(float(v), digits) for v in values]
+
+
+DRAWING_FILE = "circuito.svg"
+
+
+def _qasm(circuit: QuantumCircuit) -> str:
+    """OpenQASM 3 of the F1 circuit (its blocks as gate definitions), written as the dataset
+    writes its QASM files (``make_exportable``: matrix-parameter gates keep name and
+    definition)."""
+    from qiskit import qasm3
+
+    from qcclass.circuitos import make_exportable
+
+    return qasm3.dumps(make_exportable(circuit))
+
+
+def _drawing(circuit: QuantumCircuit, directory: Path) -> str:
+    """SVG drawing of the F1 circuit (Qiskit ``mpl`` drawer, no date in the file)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    directory.mkdir(parents=True, exist_ok=True)
+    figure = circuit.draw("mpl", fold=-1)
+    figure.savefig(
+        directory / DRAWING_FILE, format="svg", bbox_inches="tight", metadata={"Date": None}
+    )
+    plt.close(figure)
+    return DRAWING_FILE
 
 
 def export_circuit(choice: Choice, context: Context, directory: Path) -> s.CircuitExport:
@@ -576,34 +640,88 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
 
     # prediction, explanation, unknown
     p_alg, p_fam = traces["prob_algoritmo"][0], traces["prob_familia"][0]
-    true_class = (row or {}).get("clase") or None
     true_family = (row or {}).get("familia") or None
+    # a reserved, unknown or family-only algorithm has no class of the model (and qwalk or the
+    # negative control no family of it): the head then has no truth to compare with
+    label = (row or {}).get("clase") or None
+    true_class = label if label in context.classes else None
+    head_family = true_family if true_family in context.families else None
     prediction = s.Prediction(
         algorithm=_head(context.classes, p_alg, true_class),
-        family=_head(context.families, p_fam, true_family),
+        family=_head(context.families, p_fam, head_family),
     )
 
+    models = context.models()
+    block_ids = sorted(set(expanded.block_of_gate))
+
     def explain(target: int) -> s.Explanation:
-        importance, error, steps = integrated_gradients(trained, graph, target, demo.ig)
-        per_block = pd.Series(importance).groupby(expanded.block_of_gate).sum()
+        """Integrated gradients of every model of ``models`` (one input built with each
+        model's edge transform); mean and deviation over the models."""
+        per_gate, per_block, errors, used = [], [], [], []
+        for model in models:
+            model_graph = (
+                graph if model is trained else graph_input(gates, num_qubits, model.transform)
+            )
+            importance, error, steps = integrated_gradients(model, model_graph, target, demo.ig)
+            per_gate.append(importance)
+            sums = pd.Series(importance).groupby(expanded.block_of_gate).sum()
+            per_block.append([float(sums[b]) for b in block_ids])
+            errors.append(error)
+            used.append(steps)
+        gate_mean, gate_std = _mean_std(np.asarray(per_gate, dtype=float))
+        block_mean, block_std = _mean_std(np.asarray(per_block, dtype=float))
         return s.Explanation(
             method="integrated_gradients",
             target_class=context.classes[target],
-            steps=steps,
+            steps=max(used),
             baseline="zeros (every node attribute set to 0; edges unchanged)",
-            num_models=1,
-            gates=s.Importance(mean=[round(float(v), 6) for v in importance], std=None),
+            num_models=len(models),
+            gates=s.Importance(mean=_rounded(gate_mean) or [], std=_rounded(gate_std)),
             blocks=[
                 s.BlockImportance(
-                    block=int(b), name=expanded.instructions[b][0], mean=float(v), std=None
+                    block=int(b),
+                    name=expanded.instructions[b][0],
+                    mean=float(block_mean[k]),
+                    std=None if block_std is None else float(block_std[k]),
                 )
-                for b, v in per_block.items()
+                for k, b in enumerate(block_ids)
             ],
-            completeness_error=round(error, 6),
+            completeness_error=round(max(errors), 6),
         )
 
     def occlude(target: int) -> s.Explanation:
-        drops = occlusion_drops(trained, gates, num_qubits, labels, target)
+        """Block occlusion of every model; mean and deviation over the models that give a
+        value (NaN when removing the label leaves no gate)."""
+        names = [name for name, _, _ in expanded.instructions]
+        drops = np.asarray(
+            [
+                [d.get(name, np.nan) for name in names]  # a block without F2 gates: none
+                for d in (
+                    occlusion_drops(model, gates, num_qubits, labels, target) for model in models
+                )
+            ],
+            dtype=float,
+        )
+
+        def summary(column: np.ndarray) -> tuple[float | None, float | None]:
+            values = column[~np.isnan(column)]
+            if len(values) == 0:
+                return None, None
+            std = None if len(models) == 1 or len(values) < 2 else float(values.std(ddof=1))
+            return round(float(values.mean()), 6), None if std is None else round(std, 6)
+
+        blocks_out = []
+        for b, name in enumerate(names):
+            mean, std = summary(drops[:, b])
+            blocks_out.append(
+                s.BlockImportance(
+                    block=b,
+                    name=name,
+                    mean=mean,
+                    std=std,
+                    removed_gates=[i for i, label in enumerate(labels) if label == name],
+                )
+            )
         return s.Explanation(
             method="occlusion",
             target_class=context.classes[target],
@@ -612,18 +730,9 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
                 "every gate with the block's F7 label removed, F4 graph rebuilt (phase 16); "
                 "importance = logit(full) - logit(without the label)"
             ),
-            num_models=1,
+            num_models=len(models),
             gates=None,
-            blocks=[
-                s.BlockImportance(
-                    block=b,
-                    name=name,
-                    mean=None if np.isnan(drops[name]) else round(float(drops[name]), 6),
-                    std=None,
-                    removed_gates=[i for i, label in enumerate(labels) if label == name],
-                )
-                for b, (name, _, _) in enumerate(expanded.instructions)
-            ],
+            blocks=blocks_out,
             completeness_error=None,
         )
 
@@ -634,11 +743,15 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
     real = context.classes.index(true_class) if wrong else None
     explanation_true = explain(real) if real is not None else None
     summary = traces["resumen"]
+    if context.unknown_model is not None and context.unknown_model is not trained:
+        other = context.unknown_model
+        summary = run_traced(other, graph_input(gates, num_qubits, other.transform))["resumen"]
     distances = context.detector.distances(summary)[0]
     nearest = int(np.argmin(distances))
     unknown = s.UnknownCheck(
         method="mahalanobis",
-        reference=f"class means and Ledoit-Wolf covariance of the training part of block "
+        reference=context.unknown_reference
+        or f"class means and Ledoit-Wolf covariance of the training part of block "
         f"{demo.block}; threshold accepting {demo.acceptance:.0%} of its held-out circuits",
         distances=[
             s.ClassDistance(class_name=c, distance=round(float(d), 4))
@@ -649,7 +762,7 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         threshold=round(context.detector.threshold, 4),
         acceptance=demo.acceptance,
         verdict="unknown" if distances[nearest] > context.detector.threshold else "known",
-        map_position=[round(float(v), 4) for v in context.map_pca.transform(summary)[0]],
+        map_position=context.position(row["id"] if row else None, summary),
     )
 
     edges = stored_graph.edge_index.numpy()
@@ -669,8 +782,8 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         generation=choice.generation,
     )
     export = s.CircuitExport(
-        provisional=True,
-        provenance=demo.provenance,  # type: ignore[arg-type]
+        provisional=context.provisional,
+        provenance=choice.provenance or demo.provenance,  # type: ignore[arg-type]
         slug=choice.slug,
         selection=s.Selection(role=choice.role, reason=choice.reason),
         model=context.model_info,
@@ -679,6 +792,8 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
             num_columns=max(f1_columns) + 1 if f1_columns else 0,
             instructions=instructions,
             blocks=blocks,
+            qasm=_qasm(choice.original),
+            drawing=_drawing(choice.original, directory),
         ),
         canonical=canonical_part,
         graph=s.Graph(
@@ -709,6 +824,8 @@ def export_circuit(choice: Choice, context: Context, directory: Path) -> s.Circu
         explanation_occlusion=occlude(predicted),
         explanation_occlusion_true_class=occlude(real) if real is not None else None,
         unknown=unknown,
+        seeds=choice.seeds,
+        parts=list(choice.parts),
     )
     write_text_atomic(public_json(export, demo.repository), directory / CIRCUIT_FILE)
     return export
@@ -1237,14 +1354,20 @@ def check_provenance(output: Path) -> None:
 
 
 def check_privacy(output: Path) -> None:
-    """No private IP nor home path left in any exported JSON (:mod:`qcclass.demo.privacidad`).
+    """No private IP nor home path left in any exported JSON or SVG drawing
+    (:mod:`qcclass.demo.privacidad`).
 
     Raises:
         ValueError: with the first findings.
     """
     from qcclass.demo.privacidad import findings
 
-    for path in sorted(output.rglob("*.json")):
-        found = list(findings(json.loads(path.read_text(encoding="utf-8"))))
-        if found:
+    for path in sorted(output.rglob("*")):
+        if path.suffix == ".json":
+            value = json.loads(path.read_text(encoding="utf-8"))
+        elif path.suffix == ".svg":  # the drawings of the circuits (text)
+            value = path.read_text(encoding="utf-8")
+        else:
+            continue
+        if found := list(findings(value)):
             raise ValueError(f"{path.relative_to(output)}: private data left: {found[:3]}")

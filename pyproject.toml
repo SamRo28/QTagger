@@ -32,6 +32,7 @@ dependencies = [
     "scipy",  # Procrustes alignment of the demo traces
     "pydantic>=2.14,<3",  # data contract of QTaggerDemo (esquema/demo/)
     "jsonschema",  # validation of the demo export against its JSON Schema
+    "umap-learn",  # 2D map of the summary vectors in the final demo export (phase 18)
 ]
 
 [project.optional-dependencies]

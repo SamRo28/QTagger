@@ -47,14 +47,14 @@ def test_schema_files_are_up_to_date(repo_root: Path) -> None:
         stored = (repo_root / s.SCHEMA_DIR / name).read_text(encoding="utf-8")
         assert stored == s.schema_text(model), f"run qcclass esquema-demo ({name})"
         jsonschema.Draft202012Validator.check_schema(json.loads(stored))
-    assert s.SCHEMA_VERSION == "0.2.0"
+    assert s.SCHEMA_VERSION == "0.2.1"
 
 
 def test_any_compatible_version_validates_and_others_do_not() -> None:
     """P1: the schemas accept any 0.2.x and keep the exact version in x-schema-version."""
     for model in s.SCHEMAS.values():
         schema = s.json_schema(model)
-        assert schema["x-schema-version"] == "0.2.0"
+        assert schema["x-schema-version"] == s.SCHEMA_VERSION
         pattern = schema["properties"]["schema_version"]["pattern"]
         validator = jsonschema.Draft202012Validator({"type": "string", "pattern": pattern})
         assert validator.is_valid("0.2.0") and validator.is_valid("0.2.17")
@@ -343,10 +343,18 @@ def test_global_example_is_valid(tmp_path: Path, repo_root: Path) -> None:
             _validator(s.GlobalExport).validate(broken)
 
 
-def test_export_demo_needs_provisional() -> None:
-    result = CliRunner().invoke(app, ["exportar-demo"])
-    assert result.exit_code == 1
-    assert "--provisional" in result.output
+def test_export_demo_flag_must_match_its_configuration() -> None:
+    """The final configuration refuses --provisional and the provisional one needs it; both
+    stop before reading any model or data (no access to test from the tests)."""
+    final = CliRunner().invoke(
+        app,
+        ["exportar-demo", "--provisional", "--experimento", "configs/experimentos/demo_final.yaml"],
+    )
+    assert final.exit_code == 1 and "drop --provisional" in final.output
+    provisional = CliRunner().invoke(
+        app, ["exportar-demo", "--experimento", "configs/experimentos/demo_provisional.yaml"]
+    )
+    assert provisional.exit_code == 1 and "use --provisional" in provisional.output
 
 
 class _Linear(torch.nn.Module):
@@ -979,3 +987,48 @@ def test_unmeasured_hours_are_null_with_their_note(repo_root: Path) -> None:
     assert row.compute_hours is None
     assert row.compute_hours_note == "not measured: analyses ran outside MLflow runs"
     assert [(h.machine, h.hours) for h in row.lost_hours] == [("m3pro", 0.0002)]
+
+
+def test_ensemble_explanations_and_a_block_without_gates(tmp_path: Path, repo_root: Path) -> None:
+    """Final export: importances are mean and deviation over the models of the ensemble; a
+    block without F2 gates (``permutation`` of ae) has no occlusion and removes no gate."""
+    first, second = _trained(tmp_path / "a"), _trained(tmp_path / "b")
+    with torch.no_grad():
+        for parameter in second.model.parameters():
+            parameter.add_(0.05 * torch.randn_like(parameter))
+    demo = load_demo_config(repo_root / "configs/experimentos/demo_provisional.yaml", repo_root)
+    demo = replace(demo, ig=_ig(16), output=tmp_path / "out")
+    rng = np.random.default_rng(3)
+    vectors = rng.normal(size=(60, 2 * first.config.dim))
+    detector = Mahalanobis.fit(vectors, rng.integers(0, 3, 60), CLASSES, vectors, 0.95)
+    context = Context(
+        config=None,
+        demo=demo,
+        trained=first,
+        model_info=model_info(first, demo),
+        classes=CLASSES,
+        families=FAMILIES,
+        detector=detector,
+        map_pca=None,
+        blocks={},
+        provisional=False,
+        ensemble=[first, second],
+        unknown_model=second,
+        unknown_reference="the other network",
+        map_position=lambda circuit_id, summary: [1.0, 2.0],
+    )
+    circuit = _blocky_circuit().remove_final_measurements(inplace=False)
+    circuit.append(QuantumCircuit(1, name="vacio").to_gate(), [0])  # no F2 gate
+    circuit.measure_all()
+    choice = Choice("c", "unknown", "test", None, circuit, None, provenance="posterior")
+    export = export_circuit(choice, context, tmp_path / "out" / "c")
+    assert export.provenance == "posterior" and not export.provisional
+    ig = export.explanation
+    assert ig.num_models == 2 and ig.gates.std is not None
+    assert all(b.std is not None for b in ig.blocks)
+    empty = [b for b in export.explanation_occlusion.blocks if b.name == "vacio"]
+    assert len(empty) == 1 and empty[0].mean is None and empty[0].removed_gates == []
+    assert export.unknown.reference == "the other network"
+    assert export.unknown.map_position == [1.0, 2.0]
+    assert export.original.qasm.startswith("OPENQASM 3") and export.original.drawing
+    assert (tmp_path / "out" / "c" / export.original.drawing).is_file()

@@ -1,0 +1,94 @@
+# Phase 18, task 3: final export for QTaggerDemo (qcclass exportar-demo).
+# Models: the GNN final models of phase 15, seeds 100-109, read as phase 17 evaluated them
+# (SHA-256 of results/final/modelos.json); reference network: seed 100 of each protocol.
+# Gallery from test, read with the post-hoc permit `exportacion-demo` (logged in
+# results/accesos_test.log); aggregate figures read from results/final and results/posterior.
+# See the docstring of qcclass.demo.definitiva and D-18-13 to D-18-16.
+
+nombre: demo_final
+semilla: 42                            # random circuit and UMAP
+salida: exports/demo/final             # relative to the repository root
+
+modelo: {}                             # no provisional reference: see definitiva
+
+definitiva:
+  protocolo_conocidos: aleatorio       # prediction, traces and importances of known circuits
+  protocolo_desconocidos: abierto      # reserved algorithms, unknown check and map
+  semilla_referencia: 100              # the first final seed, fixed before any result
+  permiso_posterior: exportacion-demo  # name of the post-hoc access (sec. 7)
+  posterior: configs/experimentos/posterior.yaml          # SHA-256 of the phase 17 backup
+  evaluacion_final: configs/experimentos/evaluacion_final.yaml  # threshold tolerance
+  puesta_a_punto: configs/experimentos/puesta_a_punto.yaml      # acceptance of phase 16
+  reservados: [qwalk, hrs_cumulative_multiplier, hhl]
+  por_clase: 2                         # the second one only within legibilidad.max_cubits
+  excepciones:                         # chosen on purpose, outside the rule (D-18-14)
+    - id: alg_qnn_n2_p1_cetiquetada
+      motivo: "chosen on purpose to show disagreement between seeds (the reference network gets it right, other seeds fail it); documented exception to never choosing by the prediction"
+  umap: {vecinos: 15, distancia_minima: 0.1}
+  fuentes:
+    resumen_final: results/final/resumen.json
+    metricas_finales: results/final/metricas.csv
+    comparaciones_finales: results/final/comparaciones.csv
+    posterior: results/posterior
+    importancia_optuna: results/busqueda_gnn/gnn_aleatorio_v1/importancia.csv
+    ablaciones_tablas:
+      validacion_cruzada: results/ablaciones/gnn_ablaciones/validacion_cruzada.csv
+      por_tamano: results/ablaciones/gnn_ablaciones/por_tamano.csv
+
+galeria:                               # 'etiquetada' variants of test (see definitiva)
+  principal: {algoritmo: grover, cubits: [3, 4]}   # small Grover: the smallest one
+  candidatos:                          # every gallery circuit: F2 gates in range (phase 11b)
+    min_puertas: 20
+    max_puertas: 1500
+  legibilidad:                         # ladder of phase 11b
+    max_cubits: 10
+    min_puertas: 30
+    max_puertas: 400
+    puertas_objetivo: 120
+  columnas_por_rango: true
+  aleatorio:                           # the "unknown" example, generated now (P2)
+    cubits: 4
+    profundidad: 8
+    max_operandos: 2
+
+explicacion:                           # integrated gradients of phase 16 (puesta_a_punto.yaml)
+  pasos: 256                           # midpoint Riemann sum
+  pasos_reintento: 1024                # if completeness fails
+  error_relativo: 0.05                 # accepted if e / |Δf| <= 5 %
+  error_absoluto: 0.05                 # ... or e <= 0.05 logits
+
+desconocidos:
+  aceptacion: 0.95                     # must equal phase 16 (puesta_a_punto.yaml)
+
+procedencia: posterior                 # gallery and map: test read with the post-hoc permit;
+                                       # the other sections carry their own (final, validation)
+
+globales:                              # sections of the global file filled from reports
+  historial_optuna: results/busqueda_gnn/gnn_aleatorio_v1/historial.csv   # phase 12 report
+                                       # (qcclass informe-busqueda-gnn); intermediate values
+                                       # from the Optuna storage (read only)
+  zona_horaria_optuna: Europe/Madrid   # the storage keeps the times of its machine (m1pro)
+                                       # without offset; checked against MLflow: +1 h of UTC
+  fases: docs/FASES.yaml               # phases of the project; the compute hours are read
+                                       # from MLflow (read only)
+  busqueda: configs/experimentos/gnn_busqueda.yaml          # P6-P8: search and fixed settings
+  modelos_finales: configs/experimentos/modelos_finales.yaml  # P11: solo_train
+  modelos_evaluados: results/final/modelos.json            # P11: GNN seeds and protocols read
+                                       # by the final evaluation (phase 17)
+  ablaciones: results/ablaciones/gnn_ablaciones/ejecuciones.csv   # P11: ablations run
+  accesos_test: results/accesos_test.log                   # P11: final evaluations of test
+
+niveles:                               # P5: a train group of aleatorio in its four levels,
+                                       # readable as the gallery (legibilidad: qubits, gates at
+                                       # every level, the mapped one closest to the target),
+                                       # whose mapped circuit adds two-qubit gates (routing)
+  variante: c0                         # compiler variant of the four circuits
+
+equipos:                               # P11, by alias only (no address, user or path)
+  - {id: m3pro, memoria_gb: 18, memoria_gpu_gb: null, dispositivo: cpu, papel: "development, baselines, WL and analyses; origin of the data"}
+  - {id: rtx3050, memoria_gb: 11, memoria_gpu_gb: 4, dispositivo: cuda, papel: "main GNN machine: search, ablations and final models"}
+  - {id: m1pro, memoria_gb: 16, memoria_gpu_gb: null, dispositivo: cpu, papel: "MLflow and Optuna servers; second worker of the search"}
+
+limites:                               # guide per circuit (a warning above them)
+  json_mb: 2
+  binario_mb: 5

@@ -1,4 +1,4 @@
-"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.2.0).
+"""Data contract with QTaggerDemo: pydantic models of the exported files (schema 0.2.1).
 
 Three kinds of files, each with its JSON Schema in ``esquema/demo/`` (written by
 :func:`write_schemas`, ``qcclass esquema-demo``):
@@ -44,6 +44,16 @@ file that changes nothing in the other two.
   ``posterior`` (``results/posterior/`` and the gallery exported with the post-hoc permit) or
   ``validation`` (everything that is not test: search, cross-validation, noise repetitions,
   dev). Sections without figures (decisions, classes, configuration) carry ``null``.
+
+0.2.1 (phase 18, final export; only optional fields, a 0.2.0 reader still works):
+
+* ``model``: ``cv_block`` may be null and ``protocol``, ``seed``, ``trained_on``, ``weights``
+  and ``weights_sha256`` describe a final model.
+* Circuit file: ``seeds`` (what the 10 final models of the protocol say of it), ``parts``
+  (protocol and seeds behind every part), ``original.qasm`` and ``original.drawing``; the
+  roles ``class`` and ``reserved`` in the gallery.
+* Global file: ``reference_models``, ``final_metrics``, ``comparisons``,
+  ``optuna_importance`` and ``posterior_analyses``, read as they are from ``results/``.
 """
 
 import json
@@ -52,7 +62,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.2.1"
 VERSION_PATTERN = r"^0\.2\.\d+$"  # any compatible version validates (P1)
 DATETIME_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)$"
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"  # a calendar day (no time, so no time zone)
@@ -121,12 +131,24 @@ class ModelInfo(_Model):
     description: str
     fingerprint: str = Field(description="Fingerprint of the training run (run_identity).")
     training_code: str = Field(description="Version of the training code (source hash).")
-    cv_block: int = Field(description="Cross-validation block held out when training.")
+    cv_block: int | None = Field(
+        description="Cross-validation block held out when training; null for a final model."
+    )
     device: str
     precision: str
     epochs: int
-    f1_macro_algorithm: float = Field(description="Macro F1 on the held-out block.")
+    f1_macro_algorithm: float = Field(
+        description="Macro F1 on its evaluation set: the held-out block (provisional model) "
+        "or the test of its protocol (final model, mean of results/final)."
+    )
     f1_macro_family: float
+    protocol: str | None = Field(default=None, description="Final model: its protocol.")
+    seed: int | None = Field(default=None, description="Final model: its seed.")
+    trained_on: str | None = Field(default=None, description="Final model: train or train+val.")
+    weights: str | None = Field(
+        default=None, description="Final model: its weights file (path in the model package)."
+    )
+    weights_sha256: str | None = None
     architecture: Architecture
     node_features: list[str]
     edge_features: list[str] = Field(description="Edge attributes the model reads.")
@@ -136,7 +158,7 @@ class ModelInfo(_Model):
 class Selection(_Model):
     """Why a circuit is in the gallery."""
 
-    role: Literal["main", "family", "error", "unknown"]
+    role: Literal["main", "family", "class", "error", "reserved", "unknown"]
     reason: str
 
 
@@ -201,6 +223,10 @@ class OriginalCircuit(_Model):
     num_columns: int
     instructions: list[Instruction]
     blocks: list[Block]
+    qasm: str | None = Field(default=None, description="OpenQASM 3 of the F1 circuit.")
+    drawing: str | None = Field(
+        default=None, description="SVG drawing of the F1 circuit (file next to circuito.json)."
+    )
 
 
 class CanonicalGate(_Model):
@@ -378,6 +404,27 @@ class UnknownCheck(_Model):
     map_position: list[float] = Field(description="[x, y] in the global reference map.")
 
 
+class SeedAgreement(_Model):
+    """What the 10 final models of a protocol say of the circuit (saved predictions and
+    unknown verdicts of the final evaluation; nothing recomputed)."""
+
+    protocol: str
+    seeds: list[int]
+    correct: int | None = Field(description="Seeds whose predicted class is the true one.")
+    unknown: int | None = Field(description="Seeds whose detector marks it unknown.")
+    unknown_protocol: str | None = Field(description="Protocol of the unknown verdicts.")
+    source: str
+
+
+class PartSource(_Model):
+    """Which network produced a part of the circuit file."""
+
+    part: str
+    protocol: str | None
+    seeds: list[int]
+    note: str | None = None
+
+
 class CircuitExport(_Model):
     """One gallery circuit (``circuito.json``)."""
 
@@ -404,6 +451,12 @@ class CircuitExport(_Model):
         description="Block occlusion towards the true class when the prediction is wrong (P3)."
     )
     unknown: UnknownCheck
+    seeds: SeedAgreement | None = Field(
+        default=None, description="The 10 final models in context; null for the provisional."
+    )
+    parts: list[PartSource] = Field(
+        default_factory=list, description="Protocol and seeds behind every part."
+    )
 
 
 # --------------------------------------------------------------------------------------------
@@ -546,7 +599,7 @@ class GalleryEntry(_Model):
     """A circuit file of the export."""
 
     slug: str
-    role: Literal["main", "family", "error", "unknown"]
+    role: Literal["main", "family", "class", "error", "reserved", "unknown"]
     path: str
     algorithm: str
     family: str | None
@@ -824,6 +877,25 @@ class GlobalExport(_Model):
     phases: Section[list[PhaseInfo]]
     levels_example: Section[LevelsExample]
     training: Section[TrainingInfo]
+    reference_models: list[ModelInfo] = Field(
+        default_factory=list, description="Final export: the reference network of each protocol."
+    )
+    final_metrics: Section[list[dict[str, Any]]] = Field(
+        default_factory=lambda: Section(status="pending"),
+        description="results/final/metricas.csv as it is.",
+    )
+    comparisons: Section[list[dict[str, Any]]] = Field(
+        default_factory=lambda: Section(status="pending"),
+        description="results/final/comparaciones.csv as it is.",
+    )
+    optuna_importance: Section[list[dict[str, Any]]] = Field(
+        default_factory=lambda: Section(status="pending"),
+        description="Hyperparameter importance of the search (fANOVA, phase 12 report).",
+    )
+    posterior_analyses: Section[dict[str, Any]] = Field(
+        default_factory=lambda: Section(status="pending"),
+        description="results/posterior/<name>/resumen.json of every post-hoc analysis (17b).",
+    )
 
 
 # --------------------------------------------------------------------------------------------
