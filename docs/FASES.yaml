@@ -329,7 +329,7 @@ fases:
     estado: closed
     inicio: "2026-12-10"
     cierre: "2026-12-10"
-    commit_cierre: 24bbf47        # se sustituye por el commit del código
+    commit_cierre: 4273ad9        # último commit con código de la fase (servicio, esquema 0.2.2)
     equipos: [m3pro]
     # Sin experimentos de MLflow: el servicio solo lee los modelos finales.
     metricas: []

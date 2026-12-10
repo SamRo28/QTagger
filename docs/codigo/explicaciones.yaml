@@ -369,11 +369,11 @@ qcclass.circuitos.write_text_durable:
   why: A crash leaves the old file or the new one, never an empty one.
 qcclass.cli:
   inputs: The command typed by a person and its options.
-  outputs: Files, MLflow runs, packages and short summaries printed on screen.
-  source_hash: 92a2ede2c5eac25c
+  outputs: Files, MLflow runs, packages, short summaries printed on screen, or a running web service.
+  source_hash: f891623b43d48396
   summary: The qcclass command line - one command per step of the project, from generating circuits to
-    the final evaluation, the post-hoc analyses, the demo exports and the publication packages, each loading
-    its settings and calling the module that does the work.
+    the final evaluation, the post-hoc analyses, the demo exports, the publication packages and the live
+    service, each loading its settings and calling the module that does the work.
 qcclass.cli._check_version:
   plain: Prints whether the data and libraries match VERSION.json and exits with an error if not.
   source_hash: 62bffbf7041510ab
@@ -1413,6 +1413,44 @@ qcclass.cli.servidores:
   - Start, stop or report the servers.
   title: qcclass servidores
   why: One command manages the processes the other computers depend on.
+qcclass.cli.servir:
+  decision_ids:
+  - D-19-04
+  - D-19-07
+  inputs:
+  - name: host
+    text: Address.
+  - name: port
+    text: Port.
+  - name: config
+    text: Dataset settings file.
+  - name: servicio
+    text: Service settings file.
+  - name: preparar
+    text: Only prepare.
+  key_lines:
+  - line: 36
+    note: Prepare.
+  - line: 46
+    note: Prepare only.
+  - line: 67
+    note: Application.
+  - line: 69
+    note: Run.
+  output: A running server.
+  plain: 'Starts the live service: prepares the detector and the limits, checks the service libraries
+    and runs the web server (or only prepares with --preparar).'
+  see_also: []
+  source_hash: 486cf12473425e16
+  steps:
+  - Read the service settings and the command-line address.
+  - Prepare the detector and the limits.
+  - With --preparar, stop here.
+  - Load the web libraries.
+  - Describe the service for /v1/health.
+  - Run the server.
+  title: qcclass servir
+  why: One command for a laptop and for a work server.
 qcclass.cli.todo:
   decision_ids:
   - D-8-01
@@ -6148,7 +6186,7 @@ qcclass.demo.definitiva:
   inputs: The final models, the saved predictions and unknown tables of phase 17, and the demo settings.
   outputs: The demo folder with one JSON per circuit, the global JSON, traces and drawings; or only its
     phases and decisions, rebuilt.
-  source_hash: 57026e0eb0a5b465
+  source_hash: 4e8700234741eac5
   summary: The final demo export - loads the reference network of each protocol, chooses the gallery from
     test by a fixed rule, explains it with every seed and writes the public JSON files; it can also rebuild
     only the phases and decisions of an export already written.
@@ -6427,13 +6465,13 @@ qcclass.demo.definitiva.export_final:
     note: Gallery.
   - line: 123
     note: Map.
-  - line: 277
+  - line: 273
     note: Global file.
   output: The export summary.
   plain: Loads the reference networks, adds phase 17 results to test, chooses the gallery, fits the detector
     and the map, explains every circuit and writes the files.
   see_also: []
-  source_hash: c591bbe383e8242e
+  source_hash: 9ede0dbfe78e6b3b
   steps:
   - Load settings, models and phase 17 results.
   - Choose the gallery by the rule.
@@ -6858,6 +6896,31 @@ qcclass.demo.definitiva.umap_map:
   - Return the section and positions.
   title: Two-dimensional map
   why: A fixed seed makes the map the same on every run.
+qcclass.demo.definitiva.unknown_reference_text:
+  decision_ids:
+  - D-19-03
+  inputs:
+  - name: protocol
+    text: Protocol of the unknown network.
+  - name: seed
+    text: Its seed.
+  - name: acceptance
+    text: Acceptance of phase 16.
+  key_lines:
+  - line: 3
+    note: Text.
+  - line: 5
+    note: Acceptance.
+  output: The sentence.
+  plain: 'The sentence that goes in unknown.reference: network, protocol, threshold and acceptance.'
+  see_also: []
+  source_hash: a2f6132ffd498ebd
+  steps:
+  - Name the protocol and the seed.
+  - Add the threshold of phase 16.
+  - Add the acceptance and return the sentence.
+  title: Say how the unknown check was made
+  why: The gallery and the live service say the same.
 qcclass.demo.definitiva.unknown_tables:
   decision_ids: []
   inputs:
@@ -7145,9 +7208,10 @@ qcclass.demo.disposicion.columns:
 qcclass.demo.esquema:
   inputs: Nothing at run time; it describes the files the exporters write.
   outputs: Validated records and the JSON Schema files in esquema/demo/.
-  source_hash: df78fb44bb30d021
-  summary: The data contract with QTaggerDemo - the exact shape of every exported file (circuit, global
-    and code), checked by pydantic and published as JSON Schema; version 0.2.1 adds only optional fields.
+  source_hash: 759182f773f8c897
+  summary: 'The data contract with the website: pydantic records for every file the exporters write (a
+    circuit, the global file, the code), the JSON Schema files made from them and, from 0.2.2, the fields
+    of a circuit uploaded to the live service.'
 qcclass.demo.esquema.AfterSearch:
   decision_ids: []
   inputs:
@@ -7379,6 +7443,7 @@ qcclass.demo.esquema.CircuitExport:
   decision_ids:
   - D-11b-01
   - D-18-15
+  - D-19-02
   inputs:
   - name: schema_version
     text: Schema version.
@@ -7418,6 +7483,8 @@ qcclass.demo.esquema.CircuitExport:
     text: Agreement of the final models.
   - name: parts
     text: Source of each part.
+  - name: live
+    text: What only an uploaded circuit has.
   key_lines:
   - line: 4
     note: Version.
@@ -7434,7 +7501,7 @@ qcclass.demo.esquema.CircuitExport:
     part.
   see_also:
   - page:/lab
-  source_hash: e2b6f49ee48b68c5
+  source_hash: ff81a293909c9a31
   steps: []
   title: One gallery circuit
   why: One file feeds the whole laboratory for one circuit.
@@ -7476,10 +7543,10 @@ qcclass.demo.esquema.CircuitInfo:
     note: Generation.
   output: A record.
   plain: Id, group, algorithm, family, class, level, qubits, depth, gates, source, block, canonical variant
-    and, for a generated circuit, how it was generated.
+    and, for a generated circuit, how it was generated. An uploaded circuit has source 'subido'.
   see_also:
   - scene:1
-  source_hash: b8c6f8cdb6d7a7f0
+  source_hash: cdcfef06e848ec36
   steps: []
   title: Labels and size of a circuit
   why: The laboratory's first scene shows these facts.
@@ -8480,6 +8547,44 @@ qcclass.demo.esquema.LevelsExample:
   steps: []
   title: A group in its four levels
   why: Only train circuits are shown, so nothing of test leaks.
+qcclass.demo.esquema.LiveInfo:
+  decision_ids:
+  - D-19-02
+  - D-19-08
+  inputs:
+  - name: qasm_version
+    text: 2 or 3.
+  - name: fingerprint
+    text: SHA-256 of the file.
+  - name: size_bytes
+    text: File size.
+  - name: votes_protocol
+    text: Protocol of the votes.
+  - name: reference_seed
+    text: Reference seed.
+  - name: votes
+    text: One vote per seed.
+  - name: majority_algorithm
+    text: Most voted algorithm.
+  - name: agreeing
+    text: Seeds that agree with the reference.
+  - name: timings_ms
+    text: Time of each step.
+  key_lines:
+  - line: 4
+    note: Version.
+  - line: 5
+    note: Fingerprint.
+  - line: 9
+    note: Votes.
+  output: A fixed record.
+  plain: The version of OpenQASM, the fingerprint and size of the file, what each of the ten seeds votes,
+    the majority, how many agree with the reference and the time of each step.
+  see_also: []
+  source_hash: 50d6b75380b200ce
+  steps: []
+  title: What only an uploaded circuit has
+  why: The file itself is never stored, only its fingerprint.
 qcclass.demo.esquema.LostHours:
   decision_ids: []
   inputs:
@@ -8794,6 +8899,8 @@ qcclass.demo.esquema.OriginalCircuit:
     text: OpenQASM 3 text.
   - name: drawing
     text: SVG drawing file.
+  - name: drawing_svg
+    text: The drawing itself, only in the live answer.
   key_lines:
   - line: 6
     note: Blocks.
@@ -8803,10 +8910,10 @@ qcclass.demo.esquema.OriginalCircuit:
     note: Drawing.
   output: A record.
   plain: The F1 circuit as its source produced it - number of columns, instructions, blocks, its OpenQASM
-    3 text and its SVG drawing.
+    3 text and its SVG drawing. The live answer carries the SVG drawing inside the JSON.
   see_also:
   - scene:2
-  source_hash: d20daae17708b03a
+  source_hash: f2c827faade8390e
   steps: []
   title: The original circuit
   why: The laboratory starts from it.
@@ -9226,6 +9333,33 @@ qcclass.demo.esquema.SeedAgreement:
   steps: []
   title: What the ten final models say
   why: One network is shown, but visitors see whether the others agree.
+qcclass.demo.esquema.SeedVote:
+  decision_ids:
+  - D-19-03
+  inputs:
+  - name: seed
+    text: Seed of the network.
+  - name: algorithm
+    text: Predicted algorithm.
+  - name: algorithm_probability
+    text: Its probability.
+  - name: family
+    text: Predicted family.
+  - name: family_probability
+    text: Its probability.
+  key_lines:
+  - line: 4
+    note: Seed.
+  - line: 5
+    note: Algorithm.
+  output: A fixed record.
+  plain: The algorithm and the family that one of the ten final networks predicts for an uploaded circuit,
+    with their probabilities.
+  see_also: []
+  source_hash: 6bc8c270d6c3ef33
+  steps: []
+  title: What one seed predicts
+  why: The demo shows how much the ten networks agree.
 qcclass.demo.esquema.Selection:
   decision_ids:
   - D-18-13
@@ -9240,9 +9374,9 @@ qcclass.demo.esquema.Selection:
   - line: 5
     note: Reason.
   output: A record.
-  plain: Its role (main, family, class, error, reserved or unknown) and the reason it was chosen.
+  plain: Its role (main, family, class, error, reserved, unknown or live) and the reason it was chosen.
   see_also: []
-  source_hash: 7449b30b927254cf
+  source_hash: 686b118ee4b09468
   steps: []
   title: Why a circuit is in the gallery
   why: Choices are documented, not arbitrary.
@@ -9334,6 +9468,8 @@ qcclass.demo.esquema.Trace:
     text: Attention.
   - name: stage_descriptions
     text: Where each stage is taken.
+  - name: binary_base64
+    text: The binary itself, only in the live answer.
   key_lines:
   - line: 5
     note: Half precision.
@@ -9343,12 +9479,13 @@ qcclass.demo.esquema.Trace:
     note: Stage descriptions.
   output: A record.
   plain: The binary file, its number type and byte order, its arrays, the stages and where each is taken,
-    the coordinate method, the 2D coordinates and attention.
+    the coordinate method, the 2D coordinates and attention. The live answer carries the binary inside
+    the JSON, in base64.
   see_also:
   - scene:6
   - scene:7
   - scene:8
-  source_hash: f6f4b9d26c6efcbb
+  source_hash: 8bfeb8c23bdef568
   steps: []
   title: The model's traces
   why: Everything the laboratory animates between input and prediction.
@@ -9480,10 +9617,11 @@ qcclass.demo.esquema.UnknownCheck:
     note: A key field.
   output: A record.
   plain: Method, reference, distances to every class, nearest class and distance, threshold, acceptance,
-    verdict and position on the global map.
+    verdict and position on the global map. The map position is null for a circuit that is not in the
+    map.
   see_also:
   - scene:12
-  source_hash: 701dfb96b6b8d134
+  source_hash: bdcd851e07917ca6
   steps: []
   title: Is the circuit unknown?
   why: The last scene decides whether a circuit belongs to any known class.
@@ -9607,16 +9745,37 @@ qcclass.demo.esquema.write_schemas:
   title: Write every schema file
   why: Run by qcclass esquema-demo whenever the contract changes.
 qcclass.demo.exportar:
-  inputs: The dataset and split settings, the export settings, the trained reference run and, for the
-    phases, MLflow (read only).
-  outputs: exports/demo/<provisional or final>/ with circuitos/<slug>/circuito.json, trazas.bin and circuito.svg,
-    and global.json, validated against the schema.
-  source_hash: f60d400dbeadbf92
-  summary: Builds the demo export for QTaggerDemo - the provisional one from training and validation data
-    only, and the shared pieces the final export reuses - one file per circuit with every step of the
-    laboratory and a global file, checked for schema, provenance and privacy.
+  inputs: The models, the settings of the export and the circuits to show.
+  outputs: The files of the demo folder, or a circuit's JSON, binary and drawing in memory.
+  source_hash: b76bddb238208ae5
+  summary: The circuit export shared by the gallery and the live service - builds everything the website
+    shows for one circuit (flattening, graph, traces, prediction, explanations, unknown check), writes
+    it to a folder or returns it in memory, and writes the global file.
+qcclass.demo.exportar.BuiltCircuit:
+  decision_ids:
+  - D-19-01
+  inputs:
+  - name: export
+    text: The circuit's JSON record.
+  - name: binary
+    text: The trace arrays.
+  - name: drawing_svg
+    text: The drawing.
+  key_lines:
+  - line: 4
+    note: Export.
+  - line: 5
+    note: Binary.
+  output: A fixed record.
+  plain: The export of a circuit, its trace binary and its SVG drawing, before anything is written.
+  see_also: []
+  source_hash: f2c86952170baca5
+  steps: []
+  title: A circuit built in memory
+  why: The gallery writes it to disk and the live service sends it.
 qcclass.demo.exportar.Choice:
-  decision_ids: []
+  decision_ids:
+  - D-19-01
   inputs:
   - name: slug
     text: Name.
@@ -9636,6 +9795,12 @@ qcclass.demo.exportar.Choice:
     text: Agreement of the final models.
   - name: parts
     text: Source of each part.
+  - name: kind
+    text: Generated or uploaded.
+  - name: circuit_id
+    text: Id of a circuit without a row.
+  - name: live
+    text: What only an uploaded circuit has.
   key_lines:
   - line: 7
     note: Reason.
@@ -9647,13 +9812,14 @@ qcclass.demo.exportar.Choice:
   plain: Its name, role, reason, metadata row (none for the generated circuit), original circuit and,
     in the final export, its provenance, the agreement of the final models and the source of each part.
   see_also: []
-  source_hash: 33b1f522526271fa
+  source_hash: 84a2db9d8b804ca9
   steps: []
   title: A gallery circuit to export
   why: The reason is written into the file.
 qcclass.demo.exportar.Context:
   decision_ids:
   - D-18-15
+  - D-19-09
   inputs:
   - name: config
     text: The dataset settings.
@@ -9683,6 +9849,8 @@ qcclass.demo.exportar.Context:
     text: Reference of the unknown check.
   - name: map_position
     text: Map placement function.
+  - name: occlusion
+    text: Whether to compute the block occlusion.
   key_lines:
   - line: 15
     note: Ensemble.
@@ -9695,7 +9863,7 @@ qcclass.demo.exportar.Context:
     the block of every group and, in the final export, the models whose explanations are averaged and
     the network of the unknown check.
   see_also: []
-  source_hash: 9e507953771f06df
+  source_hash: 7fd48036372dba26
   steps: []
   title: What every circuit export needs
   why: Shared by all gallery circuits.
@@ -9730,10 +9898,11 @@ qcclass.demo.exportar.Context.position:
     note: Final export.
   - line: 5
     note: PCA.
-  output: Two coordinates.
-  plain: Uses the map placement of the final export, or the PCA of the provisional one.
+  output: Two coordinates, or none.
+  plain: Uses the map placement of the final export, or the PCA of the provisional one; the live service
+    has none and answers nothing.
   see_also: []
-  source_hash: b98b697b28f71369
+  source_hash: f8dc5859dad7ae71
   steps:
   - Use the placement function if set.
   - Otherwise project with PCA.
@@ -9914,8 +10083,8 @@ qcclass.demo.exportar._decisions:
   source_hash: bdd91a7d923ddd4f
   title: Decisions section
 qcclass.demo.exportar._drawing:
-  plain: Draws the circuit as SVG next to circuito.json and returns the file name.
-  source_hash: 1ed3ae3ca3701ada
+  plain: Draws the circuit as SVG and returns the text, without writing a file.
+  source_hash: 316423bf239953d0
   title: Circuit drawing
 qcclass.demo.exportar._head:
   plain: Probabilities predicted class and whether it is right.
@@ -9970,6 +10139,44 @@ qcclass.demo.exportar._training_curve:
   plain: Loss learning rate and F1 of every epoch of the reference run.
   source_hash: 43f8e198af36b4dd
   title: Training curve
+qcclass.demo.exportar.build_circuit:
+  decision_ids:
+  - D-19-01
+  - D-19-09
+  inputs:
+  - name: choice
+    text: The circuit and why it is shown.
+  - name: context
+    text: The models and settings.
+  - name: inline
+    text: Put the binary and drawing inside the JSON.
+  - name: draw
+    text: Draw the circuit.
+  - name: expanded
+    text: The flattening, if already made.
+  key_lines:
+  - line: 2
+    note: Flattening.
+  - line: 50
+    note: Prediction.
+  - line: 150
+    note: Explanation.
+  - line: 300
+    note: Record.
+  output: The record, the binary and the drawing.
+  plain: Flattens the circuit, builds its graph, runs the reference network with traces, explains it with
+    every seed, checks whether it is unknown and returns the record, binary and drawing in memory; the
+    live service calls it for an uploaded file.
+  see_also: []
+  source_hash: 9b50673425706f32
+  steps:
+  - Flatten the circuit, unless it was already.
+  - Build the graph and run the reference network with traces.
+  - Explain it with integrated gradients over every seed.
+  - Compute the unknown check and the occlusion when it applies.
+  - Draw it and assemble the record.
+  title: Build everything for one circuit
+  why: 'One function for the gallery and the live service: they cannot differ.'
 qcclass.demo.exportar.check_privacy:
   decision_ids: []
   inputs:
@@ -10075,12 +10282,7 @@ qcclass.demo.exportar.choose_gallery:
     never saw.
 qcclass.demo.exportar.export_circuit:
   decision_ids:
-  - D-11b-03
-  - D-11b-04
-  - D-11b-05
-  - D-11b-06
-  - D-11b-07
-  - D-18-15
+  - D-19-01
   inputs:
   - name: choice
     text: The circuit.
@@ -10089,27 +10291,21 @@ qcclass.demo.exportar.export_circuit:
   - name: directory
     text: Its folder.
   key_lines:
-  - line: 8
-    note: Same gates as stored.
-  - line: 65
-    note: Traces.
-  - line: 117
-    note: Integrated gradients.
-  - line: 152
-    note: Occlusion.
+  - line: 3
+    note: Build in memory.
+  - line: 5
+    note: Binary.
+  - line: 7
+    note: JSON.
   output: The circuit's record.
-  plain: Splits the circuit into blocks, lays it out, builds its graph, runs the model with traces, explains
-    the prediction (and the true class when wrong) by integrated gradients and block occlusion, checks
-    whether it is unknown and writes circuito.json.
+  plain: Builds the circuit in memory and writes its JSON, trace binary and drawing into the folder.
   see_also:
   - page:/lab
-  source_hash: b1ca20e876a2d9d4
+  source_hash: dffb597f593e2221
   steps:
-  - Split into blocks and check the flattened gates match the stored circuit.
-  - Lay out the circuits in columns, with OpenQASM 3 and a drawing.
-  - Run the model with traces and save them as binary with 2D maps.
-  - Explain with integrated gradients and occlusion, averaged over the models.
-  - Check the unknown detector and write the file.
+  - Build the circuit in memory.
+  - Write the trace binary and the drawing.
+  - Write the JSON through the privacy filter.
   title: Export one circuit
   why: One file holds everything the twelve scenes of the laboratory show.
 qcclass.demo.exportar.export_demo:
@@ -11277,11 +11473,11 @@ qcclass.demo.secciones.workers:
   title: Search workers
   why: An undescribed machine must stop the export.
 qcclass.demo.trazas:
-  inputs: Arrays of internal vectors per stage.
-  outputs: trazas.bin with its index, and 2D coordinates per stage.
-  source_hash: 34bbea9c3b4370be
-  summary: Stores the network's internal vectors in a compact binary file and projects the gates of each
-    stage onto a 2D map that stays steady from one stage to the next.
+  inputs: A trained network and a graph.
+  outputs: The traces, as a binary and its index.
+  source_hash: 2481958e7cb19537
+  summary: The traces of a circuit through the network - runs the reference network keeping every stage,
+    packs the arrays as 16-bit floats and describes where each one lies.
 qcclass.demo.trazas._project:
   plain: PCA to two dimensions then centred and scaled to unit RMS.
   source_hash: 25d3f762f46c5702
@@ -11311,6 +11507,28 @@ qcclass.demo.trazas.aligned_pca:
   - Align it with the previous stage (rotation or reflection only).
   title: Steady 2D maps of every stage
   why: PCA may flip or rotate its axes from one stage to the next; the alignment undoes that.
+qcclass.demo.trazas.pack_binary:
+  decision_ids:
+  - D-19-01
+  inputs:
+  - name: tensors
+    text: The arrays by name.
+  key_lines:
+  - line: 5
+    note: 16-bit floats.
+  - line: 6
+    note: Index entry.
+  output: The bytes and the index.
+  plain: Turns arrays into one block of 16-bit floats (little-endian) and says where each starts and its
+    shape.
+  see_also: []
+  source_hash: 4f7d6ecf2adc5e46
+  steps:
+  - Convert each array to 16-bit floats.
+  - Note its offset and shape.
+  - Join the bytes.
+  title: Pack vectors as binary
+  why: The live answer carries them in memory, the gallery saves them.
 qcclass.demo.trazas.read_tensor:
   decision_ids: []
   inputs:
@@ -11341,21 +11559,20 @@ qcclass.demo.trazas.write_binary:
   - name: path
     text: The file.
   key_lines:
+  - line: 4
+    note: Pack.
   - line: 5
-    note: 16-bit floats.
-  - line: 6
-    note: Index entry.
+    note: Save.
   output: The index.
-  plain: Writes arrays one after another as 16-bit floats (little-endian) and returns where each one starts
-    and its shape.
+  plain: Writes the packed arrays to a file and returns where each starts and its shape.
   see_also:
   - scene:6
   - scene:7
-  source_hash: 4f45b73e71dd03eb
+  source_hash: 947d8784c44abada
   steps:
-  - Convert each array to 16-bit floats.
-  - Note its offset and shape.
-  - Join the bytes and save the file.
+  - Pack the arrays as 16-bit floats.
+  - Save the bytes in the file.
+  - Return the index of offsets and shapes.
   title: Save vectors as binary
   why: 16-bit floats halve the size; the website reads each array from its offset.
 qcclass.entrenamiento:
@@ -28685,6 +28902,991 @@ qcclass.semillas.derive_seed:
   why: Python's built-in hash changes between runs, so the seed is computed from the text of the labels
     with SHA-256, which never changes. The 31-bit limit is what NumPy, random, networkx and the Qiskit
     transpiler all accept.
+qcclass.servicio:
+  inputs: An OpenQASM 2 or 3 file sent over HTTP.
+  outputs: The circuit JSON of the demo, or an error with a code.
+  source_hash: e3b0c44298fc1c14
+  summary: The live inference service - reads an uploaded OpenQASM file, analyses it with the final models
+    exactly as the demo export does and answers with the same JSON, with limits, a time limit and nothing
+    stored.
+qcclass.servicio.analisis:
+  inputs: An uploaded file's bytes and the service settings.
+  outputs: The circuit JSON as bytes.
+  source_hash: 46d756aed0a0e796
+  summary: The analysis of one uploaded circuit - reads the file, flattens it as the dataset does, collects
+    the vote of every seed, builds the circuit record with the shared export function and adds what only
+    a live circuit has.
+qcclass.servicio.analisis.Analyzer:
+  decision_ids:
+  - D-19-01
+  - D-19-03
+  inputs:
+  - name: settings
+    text: Service settings.
+  key_lines:
+  - line: 20
+    note: Load once.
+  - line: 60
+    note: Flatten.
+  - line: 120
+    note: Analyse.
+  output: An object that answers requests.
+  plain: Holds the ten final networks, the unknown network, the detector and the limits, loaded once,
+    and analyses one uploaded file at a time.
+  see_also: []
+  source_hash: cc920b10b593dbc7
+  steps: []
+  title: The analyzer
+  why: Loading the models once makes a request cost seconds, not a minute.
+qcclass.servicio.analisis.Analyzer.__init__:
+  decision_ids:
+  - D-19-03
+  - D-19-09
+  inputs:
+  - name: settings
+    text: Service settings.
+  key_lines:
+  - line: 9
+    note: State.
+  - line: 27
+    note: Networks.
+  - line: 34
+    note: Context.
+  - line: 48
+    note: No map.
+  output: Nothing.
+  plain: Loads the ten networks of the known protocol and the reference network of the open one, the detector
+    and the limits, and builds the export context without the map or the occlusion.
+  see_also: []
+  source_hash: cc493e53d4d00315
+  steps:
+  - Read the saved state.
+  - Load the ten networks.
+  - Load the open protocol network.
+  - Build the export context.
+  - Describe the models.
+  title: Load the models
+  why: Fails early, naming the command that prepares the state.
+qcclass.servicio.analisis.Analyzer.analyze:
+  decision_ids:
+  - D-19-01
+  - D-19-08
+  inputs:
+  - name: data
+    text: The bytes of the file.
+  key_lines:
+  - line: 8
+    note: Fingerprint.
+  - line: 24
+    note: Flatten.
+  - line: 45
+    note: Choice.
+  - line: 68
+    note: Live.
+  output: The JSON as bytes.
+  plain: Checks the file, reads it, flattens it, collects the votes, builds the circuit record with the
+    shared export function and adds what only a live circuit has.
+  see_also: []
+  source_hash: 92d637cb2112bef5
+  steps:
+  - Refuse an empty or too large file.
+  - Read the OpenQASM.
+  - Flatten and check it.
+  - Collect the votes.
+  - Build the record with the export function.
+  - Add the live information and the times.
+  title: Analyse an uploaded file
+  why: Same function as the gallery, so the website reuses its pages.
+qcclass.servicio.analisis.Analyzer.flatten:
+  decision_ids:
+  - D-19-05
+  - D-19-06
+  inputs:
+  - name: circuit
+    text: The parsed circuit.
+  key_lines:
+  - line: 8
+    note: Qubits.
+  - line: 15
+    note: Flatten.
+  - line: 30
+    note: Gates.
+  output: The flattening.
+  plain: Checks the qubits, refuses what the flattening does not accept, flattens the circuit as the dataset
+    does and checks the gates.
+  see_also: []
+  source_hash: 7a81220b8e393cd1
+  steps:
+  - Refuse too many qubits.
+  - Refuse non-unitary operations.
+  - Flatten each instruction to rz, sx, x and cx.
+  - Refuse an empty or too large result.
+  title: Flatten and check
+  why: A circuit above the training limits would give an answer nothing supports.
+qcclass.servicio.analisis.Analyzer.votes:
+  decision_ids:
+  - D-19-03
+  inputs:
+  - name: expanded
+    text: The flattening.
+  - name: num_qubits
+    text: Qubits of the circuit.
+  key_lines:
+  - line: 4
+    note: Graph.
+  - line: 6
+    note: Predict.
+  - line: 9
+    note: Vote.
+  output: One vote per seed.
+  plain: Runs every seed's network on the graph and keeps its algorithm, family and probabilities.
+  see_also: []
+  source_hash: 1b0dd948b6766582
+  steps:
+  - Build the graph for the seed.
+  - Run its network.
+  - Take the most probable algorithm and family.
+  title: Collect the votes
+  why: It shows how much the ten networks agree.
+qcclass.servicio.analisis.Limits:
+  decision_ids:
+  - D-19-05
+  inputs:
+  - name: max_bytes
+    text: File size.
+  - name: max_qubits
+    text: Qubits.
+  - name: max_gates
+    text: Gates after flattening.
+  - name: max_drawing_instructions
+    text: Largest drawn circuit.
+  key_lines:
+  - line: 4
+    note: Bytes.
+  - line: 6
+    note: Gates.
+  output: A fixed record.
+  plain: The largest file, qubits and gates after flattening, and the largest circuit that is still drawn.
+  see_also: []
+  source_hash: 9c1771436c74f65a
+  steps: []
+  title: Limits of a request
+  why: A request above them gets a clear error.
+qcclass.servicio.analisis._detector_inputs:
+  plain: Reads the acceptance of phase 16 and the tolerance of the threshold, as the final export does.
+  source_hash: b25c61e1aef6abdd
+  title: Acceptance and tolerance
+qcclass.servicio.analisis._paths:
+  plain: Loads the dataset, split and export settings the service reuses.
+  source_hash: 824c7d7a209f35c4
+  title: Read the settings files
+qcclass.servicio.analisis.build_analyzer:
+  decision_ids:
+  - D-19-07
+  inputs:
+  - name: settings
+    text: Service settings.
+  key_lines:
+  - line: 2
+    note: Docstring.
+  - line: 3
+    note: Create.
+  output: The analyzer.
+  plain: Creates the analyzer inside a worker process.
+  see_also: []
+  source_hash: d305fcf3073abdbe
+  steps:
+  - Receive the settings in the worker.
+  - Call the constructor, which loads the models.
+  - Return the analyzer.
+  title: Make an analyzer
+  why: A worker needs a function it can import by name.
+qcclass.servicio.analisis.limits_of:
+  decision_ids:
+  - D-19-05
+  inputs:
+  - name: settings
+    text: Service settings.
+  - name: state
+    text: The detector and training maximum.
+  key_lines:
+  - line: 3
+    note: Cap.
+  - line: 8
+    note: Gates.
+  output: The limits.
+  plain: Uses the configured qubits and gates, never above the largest circuit of training.
+  see_also: []
+  source_hash: 23d40abb8d1853a2
+  steps:
+  - Take the configured value, if any.
+  - Cap it at the training maximum.
+  - Return the file, qubit and gate limits.
+  title: Pick the limits
+  why: The networks have not seen bigger circuits.
+qcclass.servicio.analisis.live_parts:
+  decision_ids:
+  - D-19-03
+  inputs:
+  - name: known
+    text: Known protocol.
+  - name: unknown
+    text: Open protocol.
+  - name: reference
+    text: Reference seed.
+  - name: seeds
+    text: Final seeds.
+  key_lines:
+  - line: 3
+    note: Prediction.
+  - line: 16
+    note: Votes.
+  - line: 21
+    note: Unknown.
+  output: One source per part.
+  plain: Says which protocol and seeds lie behind the prediction, the explanation, the votes and the unknown
+    check.
+  see_also: []
+  source_hash: 19658b111045abb1
+  steps:
+  - Name the prediction source.
+  - Name the explanation source.
+  - Name the votes and the unknown check.
+  title: Source of each part
+  why: The unknown check uses a different network and the file says so.
+qcclass.servicio.analisis.prepare_state:
+  decision_ids:
+  - D-19-04
+  - D-19-05
+  inputs:
+  - name: settings
+    text: Service settings.
+  key_lines:
+  - line: 14
+    note: Key.
+  - line: 19
+    note: Cached.
+  - line: 31
+    note: Detector.
+  - line: 40
+    note: Save.
+  output: The detector and the limits.
+  plain: Reads the saved state if it matches, otherwise rebuilds the unknown detector from the train circuits,
+    measures the largest training circuit and saves both.
+  see_also: []
+  source_hash: 6f28545168e4732e
+  steps:
+  - Compute what the state depends on.
+  - Return the saved one if it matches.
+  - Load the unknown network.
+  - Refit the detector.
+  - Measure the largest training circuit.
+  - Save the state.
+  title: Prepare the detector and the limits
+  why: The refit takes half a minute and needs the dataset; a server should do it once.
+qcclass.servicio.analisis.state_key:
+  decision_ids:
+  - D-19-04
+  inputs:
+  - name: config
+    text: Dataset settings.
+  - name: final
+    text: Final export settings.
+  - name: acceptance
+    text: Acceptance.
+  - name: tolerance
+    text: Threshold tolerance.
+  key_lines:
+  - line: 8
+    note: Dataset.
+  - line: 9
+    note: Weights.
+  - line: 11
+    note: Phase 16.
+  output: The record.
+  plain: Collects the dataset fingerprint, the weights, the acceptance, the tolerance and the phase 16
+    summary into one record.
+  see_also: []
+  source_hash: c9272d15103bd1b1
+  steps:
+  - Read the dataset version.
+  - Read the weights hash of the unknown network.
+  - Hash the phase 16 summary.
+  title: What the saved state depends on
+  why: If any of them changes, the saved state is rebuilt.
+qcclass.servicio.api:
+  inputs: HTTP requests and the worker pool.
+  outputs: The circuit JSON, or an error with a code.
+  source_hash: 04e6d1edae53c1bd
+  summary: The web application - one route that analyses an uploaded file, one that reports the state,
+    the error format and the allowed origins.
+qcclass.servicio.api._error_response:
+  plain: Builds the JSON answer of an error with its HTTP status.
+  source_hash: b91c95a3f6de55a9
+  title: An error answer
+qcclass.servicio.api.create_app:
+  decision_ids:
+  - D-19-07
+  - D-19-08
+  inputs:
+  - name: settings
+    text: Service settings.
+  - name: pool
+    text: The workers.
+  - name: meta
+    text: Versions and limits for health.
+  key_lines:
+  - line: 11
+    note: CORS.
+  - line: 24
+    note: Errors.
+  - line: 55
+    note: Analyse.
+  output: The application.
+  plain: Builds the application with CORS for the configured origins, the error handlers, the health route
+    and the analyse route.
+  see_also: []
+  source_hash: 3ca7401d97776433
+  steps:
+  - Start and stop the workers with the application.
+  - Allow only the configured origins.
+  - Turn every error into the same JSON.
+  - Answer the health route.
+  - Answer the analyse route with the worker's JSON.
+  title: Make the web application
+  why: The error codes are the contract with the demo.
+qcclass.servicio.api.read_body:
+  decision_ids:
+  - D-19-05
+  inputs:
+  - name: request
+    text: The request.
+  - name: limit
+    text: Largest size in bytes.
+  key_lines:
+  - line: 4
+    note: Declared length.
+  - line: 7
+    note: Chunks.
+  - line: 9
+    note: Limit.
+  output: The bytes.
+  plain: Reads the file sent as the body and refuses it as soon as it is known to be too large.
+  see_also: []
+  source_hash: 835b822e91044253
+  steps:
+  - Check the declared length.
+  - Read the chunks.
+  - Stop above the limit.
+  title: Read the request body
+  why: A huge upload never fills the memory.
+qcclass.servicio.configuracion:
+  inputs: The settings file.
+  outputs: A record of settings.
+  source_hash: '9132530154360472'
+  summary: The service settings - reads configs/servicio.yaml into one record with the paths, the network
+    address, the allowed origins and the limits.
+qcclass.servicio.configuracion.ServiceSettings:
+  decision_ids:
+  - D-19-05
+  - D-19-07
+  inputs:
+  - name: root
+    text: Repository.
+  - name: dataset_config
+    text: Dataset settings.
+  - name: state_file
+    text: Saved state.
+  - name: host
+    text: Address.
+  - name: port
+    text: Port.
+  - name: cors_origins
+    text: Allowed origins.
+  - name: max_bytes
+    text: File size.
+  - name: max_qubits
+    text: Qubits.
+  - name: max_gates
+    text: Gates.
+  - name: timeout_seconds
+    text: Time per request.
+  - name: workers
+    text: Simultaneous requests.
+  key_lines:
+  - line: 4
+    note: Paths.
+  - line: 11
+    note: Origins.
+  - line: 14
+    note: Limits.
+  output: A fixed record.
+  plain: The paths of the settings the service reuses, the address, the allowed origins and the limits.
+  see_also: []
+  source_hash: 31cb10c6f80143af
+  steps: []
+  title: Service settings
+  why: Nothing is hard-coded.
+qcclass.servicio.configuracion._optional:
+  plain: Reads a setting that may be empty.
+  source_hash: fde6837400d587c8
+  title: An optional number
+qcclass.servicio.configuracion._positive:
+  plain: Reads a setting as a number and refuses zero or less.
+  source_hash: 7d9f8b7f99e34229
+  title: A positive number
+qcclass.servicio.configuracion.load_service_settings:
+  decision_ids:
+  - D-19-07
+  inputs:
+  - name: path
+    text: Settings file.
+  - name: root
+    text: Repository root.
+  key_lines:
+  - line: 5
+    note: Read.
+  - line: 9
+    note: No wildcard.
+  - line: 14
+    note: Paths.
+  output: The settings.
+  plain: Reads the settings file, refuses the wildcard origin and turns the paths into paths under the
+    repository.
+  see_also: []
+  source_hash: 1f9dade612f3c047
+  steps:
+  - Read the file.
+  - Refuse the wildcard origin.
+  - Build the paths.
+  - Check every number.
+  title: Load the service settings
+  why: An open origin would let any page call the service.
+qcclass.servicio.errores:
+  inputs: A code, a message and a status.
+  outputs: The JSON body of an error.
+  source_hash: 4b35e97a9e93e0de
+  summary: The errors of the service - one kind of error with a stable code, an English message and an
+    HTTP status.
+qcclass.servicio.errores.ErrorKind:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: code
+    text: Stable code.
+  - name: status
+    text: HTTP status.
+  key_lines:
+  - line: 5
+    note: Code.
+  - line: 6
+    note: Status.
+  output: A fixed record.
+  plain: The code and the status of one kind of error.
+  see_also: []
+  source_hash: 0c615358e8a1b046
+  steps: []
+  title: A kind of error
+  why: The table of errors reads like a list.
+qcclass.servicio.errores.ServiceError:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: code
+    text: Stable code.
+  - name: message
+    text: English message.
+  - name: status
+    text: HTTP status.
+  key_lines:
+  - line: 4
+    note: Constructor.
+  - line: 9
+    note: Payload.
+  output: An exception.
+  plain: 'An error the person can act on: a code, a message and an HTTP status.'
+  see_also: []
+  source_hash: ea74ab574cb7514a
+  steps: []
+  title: A service error
+  why: The demo reacts to the code, not to the text.
+qcclass.servicio.errores.ServiceError.__init__:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: code
+    text: Stable code.
+  - name: message
+    text: English message.
+  - name: status
+    text: HTTP status.
+  key_lines:
+  - line: 2
+    note: Base.
+  - line: 3
+    note: Code.
+  output: Nothing.
+  plain: Stores the code, the message and the status.
+  see_also: []
+  source_hash: f8e007300812b0b3
+  steps:
+  - Call the base constructor.
+  - Store the code.
+  - Store the message and the status.
+  title: Make a service error
+  why: Every error has the same three parts.
+qcclass.servicio.errores.ServiceError.to_payload:
+  decision_ids:
+  - D-19-06
+  inputs: []
+  key_lines:
+  - line: 2
+    note: Docstring.
+  - line: 3
+    note: Body.
+  output: A dictionary.
+  plain: 'The body of the error answer: its code and message.'
+  see_also: []
+  source_hash: 38a8cea35be9402f
+  steps:
+  - Take the code and the message.
+  - Wrap them under the error key.
+  - Return the dictionary.
+  title: The JSON of the error
+  why: One shape for every error.
+qcclass.servicio.errores.error:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: kind
+    text: Kind of error.
+  - name: message
+    text: English message.
+  key_lines:
+  - line: 2
+    note: Docstring.
+  - line: 3
+    note: Build.
+  output: The error.
+  plain: Builds a service error of a kind with a message.
+  see_also: []
+  source_hash: 27e74ee58150dd97
+  steps:
+  - Take the code and status of the kind.
+  - Add the message.
+  - Return the error to raise.
+  title: Make an error
+  why: Short at the places that raise it.
+qcclass.servicio.estado:
+  inputs: A detector, its limits and what they depend on.
+  outputs: A small file and the record read from it.
+  source_hash: 468592852f519402
+  summary: The saved state - the unknown detector and the largest training circuit, written once to a
+    small file so a server does not need the dataset.
+qcclass.servicio.estado.ServiceState:
+  decision_ids:
+  - D-19-04
+  inputs:
+  - name: detector
+    text: Unknown detector.
+  - name: max_qubits
+    text: Largest qubits.
+  - name: max_gates
+    text: Largest gates.
+  - name: key
+    text: What it was built from.
+  key_lines:
+  - line: 4
+    note: Detector.
+  - line: 7
+    note: Key.
+  output: A fixed record.
+  plain: The detector, the largest qubits and gates seen in training and what they were built from.
+  see_also: []
+  source_hash: bce15d3422f73bdd
+  steps: []
+  title: The service state
+  why: Kept together because they come from the same dataset.
+qcclass.servicio.estado.load_state:
+  decision_ids:
+  - D-19-04
+  inputs:
+  - name: path
+    text: The file.
+  - name: key
+    text: What it must depend on.
+  key_lines:
+  - line: 3
+    note: Missing.
+  - line: 6
+    note: Key.
+  - line: 8
+    note: Detector.
+  output: The state or nothing.
+  plain: Reads the state if the file exists and was built with the same key.
+  see_also: []
+  source_hash: 31ad0b58a6536762
+  steps:
+  - Return nothing if the file is missing.
+  - Compare the stored key.
+  - Rebuild the detector and the limits.
+  title: Load the state
+  why: A state for other data is never used.
+qcclass.servicio.estado.save_state:
+  decision_ids:
+  - D-19-04
+  inputs:
+  - name: path
+    text: The file.
+  - name: state
+    text: What to save.
+  key_lines:
+  - line: 3
+    note: Temporary.
+  - line: 5
+    note: Arrays.
+  - line: 16
+    note: Rename.
+  output: Nothing.
+  plain: Writes the detector, the limits and the key to a file, through a temporary one.
+  see_also: []
+  source_hash: 07b01492bc92ced6
+  steps:
+  - Create the folder.
+  - Write the arrays to a temporary file.
+  - Rename it into place.
+  title: Save the state
+  why: A half-written file is never read.
+qcclass.servicio.estado.training_limits:
+  decision_ids:
+  - D-19-05
+  inputs:
+  - name: config
+    text: Dataset settings.
+  - name: splits
+    text: Split settings.
+  - name: protocols
+    text: Sets each protocol trained on.
+  key_lines:
+  - line: 10
+    note: Permitted sets.
+  - line: 13
+    note: Validation.
+  - line: 20
+    note: Smaller.
+  output: Qubits and gates.
+  plain: Finds the largest qubits and gates among the train and validation circuits each final protocol
+    trained on, and keeps the smaller of the maxima.
+  see_also: []
+  source_hash: 9afdbd1089db534c
+  steps:
+  - Load the permitted sets.
+  - Take train, and validation when trained on it.
+  - Take the maximum of each protocol.
+  - Keep the smaller.
+  title: Largest training circuit
+  why: Only sets that never include test or unknown.
+qcclass.servicio.qasm:
+  inputs: The text of a file.
+  outputs: A circuit and the OpenQASM version, or an error.
+  source_hash: 2cfd14e923378992
+  summary: Safe reading of an uploaded OpenQASM file - checks the header and the includes on the text,
+    parses it without reading the disk and refuses anything that is not a unitary gate.
+qcclass.servicio.qasm.ParsedQasm:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: circuit
+    text: The circuit.
+  - name: version
+    text: 2 or 3.
+  key_lines:
+  - line: 4
+    note: Circuit.
+  - line: 5
+    note: Version.
+  output: A fixed record.
+  plain: The circuit of the file and its OpenQASM version.
+  see_also: []
+  source_hash: 9e6755a22e2e4ad7
+  steps: []
+  title: A parsed file
+  why: The version goes into the answer.
+qcclass.servicio.qasm._short:
+  plain: Collapses spaces and cuts a parser message so it fits in an error.
+  source_hash: a1fb9b4b23accf21
+  title: Shorten a message
+qcclass.servicio.qasm.check_supported:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: circuit
+    text: The circuit.
+  key_lines:
+  - line: 8
+    note: Strip.
+  - line: 9
+    note: Parameters.
+  - line: 14
+    note: Names.
+  output: Nothing, or an error.
+  plain: Refuses unbound parameters and everything that is not a unitary gate, after removing final measurements
+    and barriers as the dataset does.
+  see_also: []
+  source_hash: fc92e5b17902e6de
+  steps:
+  - Remove final measurements and barriers.
+  - Refuse free parameters.
+  - Name the operations that are not gates.
+  title: Check the operations
+  why: The flattening of the dataset cannot represent them.
+qcclass.servicio.qasm.parse_qasm:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: text
+    text: The file text.
+  key_lines:
+  - line: 9
+    note: Version.
+  - line: 12
+    note: OpenQASM 2.
+  - line: 14
+    note: OpenQASM 3.
+  output: The circuit and the version.
+  plain: Checks the text and parses it with the OpenQASM 2 or 3 reader, turning every parser failure into
+    an error with a code.
+  see_also: []
+  source_hash: 9668abf2fa01eb71
+  steps:
+  - Check the text and the version.
+  - Parse as OpenQASM 2 or 3.
+  - Turn failures into errors.
+  - Refuse a circuit without qubits.
+  title: Parse OpenQASM
+  why: No parser message reaches the person unshortened.
+qcclass.servicio.qasm.qasm_version:
+  decision_ids:
+  - D-19-06
+  inputs:
+  - name: text
+    text: The file text.
+  key_lines:
+  - line: 10
+    note: Empty.
+  - line: 12
+    note: Header.
+  - line: 22
+    note: Includes.
+  output: 2 or 3.
+  plain: Removes comments, refuses an empty file, reads the OPENQASM header and refuses any include that
+    is not a standard library.
+  see_also: []
+  source_hash: 6594b4e7feac4076
+  steps:
+  - Remove the comments.
+  - Refuse an empty file.
+  - Read the header.
+  - List the includes.
+  - Refuse the ones that are not standard.
+  title: Check the text and the version
+  why: Nothing can make the server read a file.
+qcclass.servicio.trabajadores:
+  inputs: Uploaded files and the settings.
+  outputs: The JSON of each analysis, or a timeout, busy or other error.
+  source_hash: 9ffe690fb25f9f8d
+  summary: The worker processes - each holds its own copy of the models, takes one request at a time,
+    is stopped and replaced if it takes too long, and the pool queues a few requests and refuses the rest.
+qcclass.servicio.trabajadores.WorkerPool:
+  decision_ids:
+  - D-19-07
+  inputs:
+  - name: settings
+    text: Service settings.
+  - name: factory
+    text: Name of the analyzer maker.
+  - name: start_method
+    text: How processes start.
+  key_lines:
+  - line: 30
+    note: Start.
+  - line: 100
+    note: Analyse.
+  - line: 140
+    note: Replace.
+  output: A pool.
+  plain: Starts the worker processes, hands each request to a free one, queues a few, stops the ones that
+    take too long and starts replacements.
+  see_also: []
+  source_hash: 929911d03fdb1e4b
+  steps: []
+  title: The workers
+  why: Only a process can be stopped while it is busy in a library.
+qcclass.servicio.trabajadores.WorkerPool.__init__:
+  decision_ids:
+  - D-19-07
+  inputs:
+  - name: settings
+    text: Service settings.
+  - name: factory
+    text: Name of the analyzer maker.
+  - name: start_method
+    text: How processes start.
+  key_lines:
+  - line: 8
+    note: Process context.
+  - line: 9
+    note: Queue.
+  output: Nothing.
+  plain: Stores the settings and prepares the queue of free workers.
+  see_also: []
+  source_hash: 6705f48e2f471701
+  steps:
+  - Store the settings.
+  - Choose how processes start.
+  - Create the queue of free workers.
+  title: Make the pool
+  why: Nothing runs until start.
+qcclass.servicio.trabajadores.WorkerPool._acquire:
+  plain: Takes a free worker, queues the request when there is none, and refuses it when the queue is
+    full or the wait is too long.
+  source_hash: 818fdd08b599d280
+  title: Get a free worker
+qcclass.servicio.trabajadores.WorkerPool._exchange:
+  plain: Sends the file to the worker and waits for the answer; past the time limit it kills the process.
+  source_hash: a93180657b04b575
+  title: Send and wait
+qcclass.servicio.trabajadores.WorkerPool._replace:
+  plain: Starts a new worker in the background to take the place of a stopped one.
+  source_hash: d928a3cd50fbea86
+  title: Replace a worker
+qcclass.servicio.trabajadores.WorkerPool._run:
+  plain: Sends the file, frees the worker, or replaces it if it died or timed out, and turns the answer
+    into a result or an error.
+  source_hash: 4571f5df9facff70
+  title: Run on a worker
+qcclass.servicio.trabajadores.WorkerPool._spawn:
+  plain: Starts a process and waits until it has loaded its models.
+  source_hash: 30f66078c539475f
+  title: Start one worker
+qcclass.servicio.trabajadores.WorkerPool.analyze:
+  decision_ids:
+  - D-19-07
+  inputs:
+  - name: data
+    text: The file bytes.
+  key_lines:
+  - line: 6
+    note: Free worker.
+  - line: 7
+    note: Task.
+  - line: 10
+    note: Shield.
+  output: The JSON.
+  plain: Waits for a free worker, runs the file on it and returns the JSON; the work goes on even if the
+    client leaves.
+  see_also: []
+  source_hash: d5a999764a3100d1
+  steps:
+  - Get a free worker.
+  - Run the file in a task.
+  - Wait for its result.
+  title: Analyse with a worker
+  why: A worker is never left stuck by a client that left.
+qcclass.servicio.trabajadores.WorkerPool.close:
+  decision_ids:
+  - D-19-07
+  inputs: []
+  key_lines:
+  - line: 3
+    note: Cancel.
+  - line: 6
+    note: Kill.
+  output: Nothing.
+  plain: Cancels the pending tasks and stops every process.
+  see_also: []
+  source_hash: 5a4d696a2da2ddcf
+  steps:
+  - Cancel the tasks.
+  - Kill each process.
+  - Wait for them.
+  title: Stop the workers
+  why: The server leaves nothing running.
+qcclass.servicio.trabajadores.WorkerPool.start:
+  decision_ids:
+  - D-19-07
+  inputs: []
+  key_lines:
+  - line: 3
+    note: Start.
+  - line: 6
+    note: Free.
+  output: Nothing.
+  plain: Starts every worker at once and marks them free.
+  see_also: []
+  source_hash: 949e8a9fc965abe0
+  steps:
+  - Start each worker in a thread.
+  - Wait until all are ready.
+  - Mark them free.
+  title: Start the workers
+  why: They load in parallel.
+qcclass.servicio.trabajadores.WorkerPool.status:
+  decision_ids:
+  - D-19-07
+  inputs: []
+  key_lines:
+  - line: 3
+    note: Ready.
+  - line: 6
+    note: Busy.
+  output: The counts.
+  plain: Reports how many workers exist, are ready, are busy and how many requests wait.
+  see_also: []
+  source_hash: e54b96ab2139f396
+  steps:
+  - Count the ready workers.
+  - Count the busy ones.
+  - Add the waiting requests.
+  title: Count the workers
+  why: Health shows whether it can answer.
+qcclass.servicio.trabajadores._Worker:
+  plain: A process, its pipe and what it reported when it was ready.
+  source_hash: 4009cd701229b86b
+  title: A worker
+qcclass.servicio.trabajadores._resolve:
+  plain: Turns 'module:function' into the function.
+  source_hash: 92d882e7f24414b3
+  title: Find a function by name
+qcclass.servicio.trabajadores.worker_main:
+  decision_ids:
+  - D-19-07
+  - D-19-08
+  inputs:
+  - name: conn
+    text: Pipe to the parent.
+  - name: settings
+    text: Service settings.
+  - name: factory
+    text: Name of the analyzer maker.
+  key_lines:
+  - line: 8
+    note: Ready.
+  - line: 15
+    note: Wait.
+  - line: 18
+    note: Answer.
+  output: Nothing.
+  plain: Builds the analyzer, says it is ready and then answers requests until the pipe closes.
+  see_also: []
+  source_hash: 755575b28ecf4eb9
+  steps:
+  - Set up logging.
+  - Build the analyzer and say it is ready.
+  - Wait for a file.
+  - Answer with the result or the error code.
+  title: Body of a worker
+  why: Errors never include the file's content.
 qcclass.versionado:
   inputs: The metadata table, the split files, the label numbering and the git tags of the repository.
   outputs: data/VERSION.json, version stamps for every result and the only door to the split lists, with
