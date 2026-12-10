@@ -318,7 +318,7 @@ fases:
     estado: closed
     inicio: "2026-12-10"
     cierre: "2026-12-10"
-    commit_cierre: 64c78b2        # codigo.json final (bloque 3); paquetes y este cierre, en el commit siguiente
+    commit_cierre: 26fc544        # último commit con código de la fase (publicacion.py, empaquetar, --solo-fases)
     equipos: [m3pro]
     # Sin experimentos de MLflow: la exportación y los paquetes solo leen el servidor.
     metricas: []
