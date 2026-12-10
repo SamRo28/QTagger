@@ -1,317 +1,526 @@
 {
+ "version": 2,
  "seed": 42,
+ "frames": {
+  "core": [
+   0.4908,
+   0.5347,
+   0.7396,
+   0.7622
+  ],
+  "data": [
+   0.7596,
+   0.5347,
+   0.97,
+   0.7622
+  ],
+  "demo": [
+   0.03,
+   0.3467,
+   0.6163,
+   0.5147
+  ],
+  "entrenamiento": [
+   0.3,
+   0.03,
+   0.67,
+   0.3267
+  ],
+  "evaluacion": [
+   0.03,
+   0.5347,
+   0.1636,
+   0.7622
+  ],
+  "final": [
+   0.03,
+   0.7822,
+   0.3757,
+   0.97
+  ],
+  "formatos": [
+   0.6363,
+   0.3467,
+   0.97,
+   0.5147
+  ],
+  "lineabase": [
+   0.1836,
+   0.5347,
+   0.4708,
+   0.7622
+  ],
+  "medicion": [
+   0.87,
+   0.03,
+   0.97,
+   0.3267
+  ],
+  "modelos": [
+   0.69,
+   0.03,
+   0.85,
+   0.3267
+  ],
+  "posterior": [
+   0.3957,
+   0.7822,
+   0.5586,
+   0.97
+  ],
+  "puesta_a_punto": [
+   0.5786,
+   0.7822,
+   0.97,
+   0.97
+  ],
+  "seguimiento": [
+   0.03,
+   0.03,
+   0.28,
+   0.3267
+  ]
+ },
  "positions": {
   "qcclass": [
-   0.3204,
-   0.4116
+   0.6152,
+   0.5747
   ],
   "qcclass.circuitos": [
-   0.3348,
-   0.469
+   0.6066,
+   0.5859
   ],
   "qcclass.cli": [
-   0.4518,
-   0.416
+   0.6076,
+   0.5943
   ],
   "qcclass.config": [
-   0.3456,
-   0.4087
+   0.6098,
+   0.5933
   ],
   "qcclass.data": [
-   0.1283,
-   0.4613
+   0.8648,
+   0.5747
   ],
   "qcclass.data.calidad": [
-   0.1296,
-   0.4805
+   0.8634,
+   0.662
   ],
   "qcclass.data.deduplicar": [
-   0.098,
-   0.5071
+   0.8848,
+   0.7349
   ],
   "qcclass.data.generar_mqt": [
-   0.1046,
-   0.4227
+   0.8685,
+   0.582
   ],
   "qcclass.data.normalizar": [
-   0.1704,
-   0.5315
+   0.7848,
+   0.6358
   ],
   "qcclass.data.oraculos": [
-   0.0866,
-   0.3883
+   0.9448,
+   0.6453
   ],
   "qcclass.data.particiones": [
-   0.1805,
-   0.4376
+   0.8329,
+   0.7318
   ],
   "qcclass.demo": [
-   0.6038,
-   0.837
+   0.3231,
+   0.3867
   ],
   "qcclass.demo.codigo": [
-   0.7021,
-   0.7966
+   0.4655,
+   0.4945
   ],
   "qcclass.demo.decisiones": [
-   0.712,
-   0.8922
+   0.5459,
+   0.4665
+  ],
+  "qcclass.demo.definitiva": [
+   0.2363,
+   0.4566
   ],
   "qcclass.demo.desconocidos": [
-   0.584,
-   0.96
+   0.1004,
+   0.4516
   ],
   "qcclass.demo.disposicion": [
-   0.4541,
-   0.7993
+   0.4788,
+   0.3869
   ],
   "qcclass.demo.esquema": [
-   0.649,
-   0.7928
+   0.4371,
+   0.4482
   ],
   "qcclass.demo.exportar": [
-   0.4862,
-   0.655
+   0.3407,
+   0.4375
   ],
   "qcclass.demo.fases": [
-   0.6395,
-   0.9196
+   0.3705,
+   0.4742
   ],
   "qcclass.demo.modelo": [
-   0.5312,
-   0.7783
+   0.1454,
+   0.4202
+  ],
+  "qcclass.demo.privacidad": [
+   0.2857,
+   0.4904
+  ],
+  "qcclass.demo.secciones": [
+   0.5273,
+   0.4146
   ],
   "qcclass.demo.trazas": [
-   0.6761,
-   0.9389
+   0.3563,
+   0.404
   ],
   "qcclass.entrenamiento": [
-   0.5661,
-   0.5123
+   0.485,
+   0.07
+  ],
+  "qcclass.entrenamiento.ablaciones": [
+   0.3582,
+   0.0915
   ],
   "qcclass.entrenamiento.bloques": [
-   0.4558,
-   0.4703
+   0.3488,
+   0.0903
   ],
   "qcclass.entrenamiento.busqueda_gnn": [
-   0.5335,
-   0.4341
+   0.3537,
+   0.0879
   ],
   "qcclass.entrenamiento.calibracion": [
-   0.517,
-   0.5484
+   0.3473,
+   0.0956
+  ],
+  "qcclass.entrenamiento.copias": [
+   0.6256,
+   0.2911
   ],
   "qcclass.entrenamiento.gnn": [
-   0.4734,
-   0.524
+   0.3518,
+   0.0956
   ],
   "qcclass.entrenamiento.gnn_experimento": [
-   0.6,
-   0.4738
+   0.3535,
+   0.091
+  ],
+  "qcclass.entrenamiento.informe_ablaciones": [
+   0.3595,
+   0.0877
   ],
   "qcclass.entrenamiento.informe_busqueda": [
-   0.402,
-   0.417
+   0.3573,
+   0.0856
   ],
   "qcclass.entrenamiento.microlotes": [
-   0.6717,
-   0.5873
+   0.3444,
+   0.0993
+  ],
+  "qcclass.entrenamiento.modelos_finales": [
+   0.3483,
+   0.0937
   ],
   "qcclass.entrenamiento.puntos_guardado": [
-   0.7033,
-   0.6145
+   0.3503,
+   0.1007
   ],
   "qcclass.entrenamiento.reproducibilidad": [
-   0.7376,
-   0.5413
+   0.354,
+   0.1032
   ],
   "qcclass.evaluacion": [
-   0.1845,
-   0.2365
+   0.0968,
+   0.5747
   ],
   "qcclass.evaluacion.bootstrap": [
-   0.1187,
-   0.1453
+   0.1476,
+   0.6844
   ],
   "qcclass.evaluacion.informe": [
-   0.1674,
-   0.2447
+   0.0973,
+   0.6791
   ],
   "qcclass.evaluacion.metricas": [
-   0.2162,
-   0.3007
+   0.1314,
+   0.582
   ],
   "qcclass.evaluacion.predicciones": [
-   0.2359,
-   0.2551
+   0.046,
+   0.7349
+  ],
+  "qcclass.final": [
+   0.2028,
+   0.8222
+  ],
+  "qcclass.final.comparaciones": [
+   0.0715,
+   0.8826
+  ],
+  "qcclass.final.configuracion": [
+   0.3342,
+   0.9055
+  ],
+  "qcclass.final.datos": [
+   0.1737,
+   0.8247
+  ],
+  "qcclass.final.desconocidos": [
+   0.1206,
+   0.8582
+  ],
+  "qcclass.final.ejecutar": [
+   0.2088,
+   0.8829
+  ],
+  "qcclass.final.informe": [
+   0.2381,
+   0.9475
+  ],
+  "qcclass.final.predicciones": [
+   0.3167,
+   0.8435
+  ],
+  "qcclass.final.rendimiento": [
+   0.1133,
+   0.9057
   ],
   "qcclass.formatos": [
-   0.1609,
-   0.6684
+   0.8032,
+   0.3867
   ],
   "qcclass.formatos.caracteristicas": [
-   0.0625,
-   0.6874
+   0.9118,
+   0.4886
   ],
   "qcclass.formatos.comun": [
-   0.2769,
-   0.6657
+   0.8777,
+   0.445
   ],
   "qcclass.formatos.construir": [
-   0.2339,
-   0.5589
+   0.8134,
+   0.4406
   ],
   "qcclass.formatos.etiquetas_puerta": [
-   0.1336,
-   0.6354
+   0.6763,
+   0.4312
   ],
   "qcclass.formatos.grafo_cubits": [
-   0.0869,
-   0.7867
+   0.93,
+   0.4074
   ],
   "qcclass.formatos.grafo_dag": [
-   0.2923,
-   0.5911
+   0.8024,
+   0.4945
   ],
   "qcclass.formatos.tokens": [
-   0.04,
-   0.7539
+   0.8263,
+   0.3869
   ],
   "qcclass.lineabase": [
-   0.3484,
-   0.2056
+   0.3272,
+   0.5747
   ],
   "qcclass.lineabase.caracteristicas": [
-   0.2869,
-   0.2587
+   0.2181,
+   0.625
   ],
   "qcclass.lineabase.clasificadores": [
-   0.3142,
-   0.04
+   0.3842,
+   0.7349
   ],
   "qcclass.lineabase.configuracion": [
-   0.3924,
-   0.1806
+   0.3346,
+   0.623
   ],
   "qcclass.lineabase.diagnosticos": [
-   0.3362,
-   0.2771
+   0.2674,
+   0.6834
   ],
   "qcclass.lineabase.ejecutar": [
-   0.4225,
-   0.2644
+   0.4261,
+   0.582
   ],
   "qcclass.lineabase.estudio": [
-   0.4052,
-   0.2326
+   0.349,
+   0.6618
+  ],
+  "qcclass.lineabase.finales": [
+   0.4363,
+   0.6491
   ],
   "qcclass.lineabase.resumen": [
-   0.2813,
-   0.186
+   0.3136,
+   0.5902
   ],
   "qcclass.medicion": [
-   0.5359,
-   0.2054
+   0.92,
+   0.07
   ],
   "qcclass.medicion.equipo": [
-   0.5908,
-   0.1327
+   0.9568,
+   0.0933
   ],
   "qcclass.medicion.medir": [
-   0.4497,
-   0.3566
+   0.958,
+   0.0861
   ],
   "qcclass.medicion.monitor": [
-   0.6117,
-   0.1889
+   0.9558,
+   0.0856
   ],
   "qcclass.medicion.resumen": [
-   0.4915,
-   0.1433
+   0.882,
+   0.2911
   ],
   "qcclass.metadatos": [
-   0.2561,
-   0.458
+   0.6056,
+   0.582
   ],
   "qcclass.modelos": [
-   0.4241,
-   0.7098
+   0.77,
+   0.07
   ],
   "qcclass.modelos.aristas": [
-   0.3992,
-   0.7895
+   0.783,
+   0.2911
   ],
   "qcclass.modelos.gnn": [
-   0.5405,
-   0.6862
+   0.8182,
+   0.1196
   ],
   "qcclass.modelos.lotes": [
-   0.4061,
-   0.6455
+   0.7565,
+   0.0856
   ],
   "qcclass.modelos.memoria": [
-   0.4817,
-   0.6824
+   0.7092,
+   0.157
   ],
   "qcclass.modelos.referencia": [
-   0.3289,
-   0.7582
+   0.8308,
+   0.222
   ],
   "qcclass.modelos.tiempo": [
-   0.3884,
-   0.6972
+   0.7219,
+   0.2592
   ],
   "qcclass.paralelo": [
-   0.1376,
-   0.3825
+   0.7097,
+   0.7093
+  ],
+  "qcclass.posterior": [
+   0.4771,
+   0.8222
+  ],
+  "qcclass.posterior.clases_c1": [
+   0.5391,
+   0.9475
+  ],
+  "qcclass.posterior.comun": [
+   0.4909,
+   0.8917
+  ],
+  "qcclass.posterior.deteccion_wl": [
+   0.5185,
+   0.8247
+  ],
+  "qcclass.posterior.por_nivel": [
+   0.4152,
+   0.9028
+  ],
+  "qcclass.puesta_a_punto": [
+   0.7743,
+   0.8222
+  ],
+  "qcclass.puesta_a_punto.atribucion": [
+   0.8427,
+   0.9386
+  ],
+  "qcclass.puesta_a_punto.configuracion": [
+   0.9098,
+   0.9166
+  ],
+  "qcclass.puesta_a_punto.datos": [
+   0.7057,
+   0.828
+  ],
+  "qcclass.puesta_a_punto.desconocidos": [
+   0.6256,
+   0.8666
+  ],
+  "qcclass.puesta_a_punto.ejecutar": [
+   0.7772,
+   0.8856
+  ],
+  "qcclass.puesta_a_punto.firmas": [
+   0.6384,
+   0.9177
+  ],
+  "qcclass.puesta_a_punto.metricas": [
+   0.923,
+   0.8593
+  ],
+  "qcclass.puesta_a_punto.modelos": [
+   0.7594,
+   0.9475
+  ],
+  "qcclass.puesta_a_punto.motivos": [
+   0.8297,
+   0.8247
   ],
   "qcclass.seguimiento": [
-   0.7796,
-   0.2699
+   0.155,
+   0.07
   ],
   "qcclass.seguimiento.entorno": [
-   0.8217,
-   0.3169
+   0.064,
+   0.0894
   ],
   "qcclass.seguimiento.mlflow_cliente": [
-   0.6738,
-   0.3384
+   0.0643,
+   0.0921
   ],
   "qcclass.seguimiento.optuna_cliente": [
-   0.735,
-   0.2319
+   0.06,
+   0.0895
   ],
   "qcclass.seguimiento.procedencia": [
-   0.646,
-   0.3019
+   0.064,
+   0.0972
   ],
   "qcclass.seguimiento.proxy_optuna": [
-   0.96,
-   0.1767
+   0.25,
+   0.2911
   ],
   "qcclass.seguimiento.prueba": [
-   0.6682,
-   0.2618
+   0.0601,
+   0.0962
   ],
   "qcclass.seguimiento.registro": [
-   0.7651,
-   0.3502
+   0.0686,
+   0.0886
   ],
   "qcclass.seguimiento.reintentos": [
-   0.9211,
-   0.2452
+   0.0652,
+   0.0859
   ],
   "qcclass.seguimiento.servidores": [
-   0.8257,
-   0.206
+   0.0609,
+   0.0856
   ],
   "qcclass.semillas": [
-   0.3189,
-   0.3732
+   0.5207,
+   0.7349
   ],
   "qcclass.versionado": [
-   0.3983,
-   0.3736
+   0.6078,
+   0.5904
   ]
  }
 }
