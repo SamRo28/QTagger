@@ -22,10 +22,10 @@ limites:
   # Qubits and gates after flattening: null = the largest seen in train (the networks have
   # not seen bigger circuits); a number lowers it.
   cubits: null
-  puertas: 3000                 # measured: ~15 ms per gate, 1190 gates = 18 s, 4850 = 73 s (> timeout)
+  puertas: 15000                # measured: ~15 ms per gate (16 115 gates = 244 s), so tiempo_segundos must allow ~230 s
   # Raw (F1) instructions above which the SVG drawing is left out (Qiskit draws slowly).
   dibujo_instrucciones: 600
-  tiempo_segundos: 60           # per request, parsing and analysis; the worker is stopped
+  tiempo_segundos: 300          # per request, parsing and analysis; the worker is stopped
   peticiones_simultaneas: 2     # one worker process each, with its own copy of the models
   cola_maxima: 2                # requests waiting for a free worker; more are refused (busy)
   espera_cola_segundos: 10
